@@ -608,3 +608,14 @@ test('messe : les PNJ arrivent un par un et disent une seule phrase, puis la mes
   assert.ok(fin.at - messe.at >= 60, `la messe dure environ une minute (${fin.at - messe.at} s)`);
   assert.ok(fin.at - said[0]!.at < 7 * 60, 'pas de longue attente');
 });
+
+test('messe : l’ambiance de l’église se tait pendant la messe, puis revient', () => {
+  const { engine } = started();
+  engine.eventSeek('scenario', 169.9);
+  assert.equal(engine.ambienceFor('eglise'), 'eglise-calme');
+  engine.eventSeek('scenario', 170.2);
+  assert.equal(engine.ambienceFor('eglise'), undefined, 'silence pendant la messe');
+  assert.equal(engine.musicFor('eglise'), undefined);
+  engine.eventSeek('scenario', 171.2);
+  assert.equal(engine.ambienceFor('eglise'), 'eglise-calme', 'fin de séance : l’ambiance revient');
+});

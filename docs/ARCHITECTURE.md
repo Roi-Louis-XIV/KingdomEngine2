@@ -201,7 +201,7 @@ Voir `packages/engine/src/model.ts`.
 
 ## Bande finale de la bêta
 
-- Fin de soirée (Louis, 30 novembre). Messe : appel à 160 min ; Anselme accueille à 166,5 ; les 6 autres PNJ arrivent à l'église un par un toutes les 30 s (variable `arrivees`, déplacements des personnages), chacun dit sa phrase de messe une seule fois 10 s après son arrivée ; plus aucun bavardage à partir de 165 min. À 170 min, la messe d'environ une minute (`anselme-messe-longue-<fin>`). Fin de séance vers 171 min.
+- Fin de soirée (Louis, 30 novembre). Messe : appel à 160 min ; Anselme accueille à 168:45 ; les 6 autres PNJ arrivent à l'église un par un toutes les 10 s (variable `arrivees`, déplacements des personnages), chacun dit sa phrase de messe une seule fois 6 s après son arrivée ; plus aucun bavardage à partir de 165 min. À 170 min, la messe d'environ une minute (`anselme-messe-longue-<fin>`), ambiance de l'église coupée jusqu'à la fin de séance. Fin de séance vers 171 min.
 - Finale : `scripts/content/sainte-pelle-finale.mjs` (ffmpeg) mixe `finale-apocalypse.mp3` (grondement synthétisé, puis le cri de la bête qui le coupe) et les quatre messes. À 172 min la bande joue dans tous les lieux ; quand le cri s'éteint, les PNJ hurlent un par un avec leur propre voix (Roland d'abord, une phrase toutes les 6 s) et chacun quitte le vocal 10 s après le début de sa phrase (variable `fuite`). Silence, puis musique d'attente et message du narrateur ; le monde est fermé vers 173 min.
 - À relancer si une des voix sources (`*-panique`, `roland-il-est-revenu`, `monstre-cri`) est réenregistrée, puis régénérer le monde.
 

@@ -875,13 +875,13 @@
           "announce": "🔔 **Dans dix minutes, le Père Anselme célèbre la messe de la Sainte Pelle.** Dernières livraisons !"
         },
         {
-          "afterMinutes": 166.5,
+          "afterMinutes": 168.75,
           "name": "Anselme accueille",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 166.5
+              "value": 168.75
             },
             {
               "type": "audio.play",
@@ -892,13 +892,13 @@
           ]
         },
         {
-          "afterMinutes": 167,
+          "afterMinutes": 168.93333333333334,
           "name": "Arrivée : maelis",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 167
+              "value": 168.93333333333334
             },
             {
               "type": "variable.set",
@@ -908,13 +908,13 @@
           ]
         },
         {
-          "afterMinutes": 167.16666666666666,
+          "afterMinutes": 169.03333333333333,
           "name": "Phrase de messe : maelis",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 167.16666666666666
+              "value": 169.03333333333333
             },
             {
               "type": "audio.play",
@@ -925,13 +925,13 @@
           ]
         },
         {
-          "afterMinutes": 167.5,
+          "afterMinutes": 169.1,
           "name": "Arrivée : edgar",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 167.5
+              "value": 169.1
             },
             {
               "type": "variable.set",
@@ -941,13 +941,13 @@
           ]
         },
         {
-          "afterMinutes": 167.66666666666666,
+          "afterMinutes": 169.2,
           "name": "Phrase de messe : edgar",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 167.66666666666666
+              "value": 169.2
             },
             {
               "type": "audio.play",
@@ -958,13 +958,13 @@
           ]
         },
         {
-          "afterMinutes": 168,
+          "afterMinutes": 169.26666666666668,
           "name": "Arrivée : roland",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 168
+              "value": 169.26666666666668
             },
             {
               "type": "variable.set",
@@ -974,13 +974,13 @@
           ]
         },
         {
-          "afterMinutes": 168.16666666666666,
+          "afterMinutes": 169.36666666666667,
           "name": "Phrase de messe : roland",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 168.16666666666666
+              "value": 169.36666666666667
             },
             {
               "type": "audio.play",
@@ -991,13 +991,13 @@
           ]
         },
         {
-          "afterMinutes": 168.5,
+          "afterMinutes": 169.43333333333334,
           "name": "Arrivée : wagner",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 168.5
+              "value": 169.43333333333334
             },
             {
               "type": "variable.set",
@@ -1007,13 +1007,13 @@
           ]
         },
         {
-          "afterMinutes": 168.66666666666666,
+          "afterMinutes": 169.53333333333333,
           "name": "Phrase de messe : wagner",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 168.66666666666666
+              "value": 169.53333333333333
             },
             {
               "type": "audio.play",
@@ -1024,13 +1024,13 @@
           ]
         },
         {
-          "afterMinutes": 169,
+          "afterMinutes": 169.6,
           "name": "Arrivée : sylvain",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 169
+              "value": 169.6
             },
             {
               "type": "variable.set",
@@ -1040,13 +1040,13 @@
           ]
         },
         {
-          "afterMinutes": 169.16666666666666,
+          "afterMinutes": 169.7,
           "name": "Phrase de messe : sylvain",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 169.16666666666666
+              "value": 169.7
             },
             {
               "type": "audio.play",
@@ -1057,13 +1057,13 @@
           ]
         },
         {
-          "afterMinutes": 169.5,
+          "afterMinutes": 169.76666666666668,
           "name": "Arrivée : agathe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 169.5
+              "value": 169.76666666666668
             },
             {
               "type": "variable.set",
@@ -1073,13 +1073,13 @@
           ]
         },
         {
-          "afterMinutes": 169.66666666666666,
+          "afterMinutes": 169.86666666666667,
           "name": "Phrase de messe : agathe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 169.66666666666666
+              "value": 169.86666666666667
             },
             {
               "type": "audio.play",
@@ -24746,6 +24746,27 @@
                 ]
               },
               "sound": "eglise-tempete",
+              "music": ""
+            },
+            {
+              "when": {
+                "type": "all",
+                "conditions": [
+                  {
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 170
+                  },
+                  {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "releve"
+                  }
+                ]
+              },
+              "sound": "",
               "music": ""
             },
             {

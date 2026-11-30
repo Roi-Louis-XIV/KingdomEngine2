@@ -1503,7 +1503,7 @@ const PANIC_START = Math.ceil(FINALE_TIMING.duration - 3); // le cri s'éteint :
 const PANIC = [['roland', 'roland-il-est-revenu'], ['maelis', 'maelis-panique'], ['edgar', 'edgar-panique'], ['agathe', 'agathe-panique'], ['wagner', 'wagner-panique'], ['sylvain', 'sylvain-panique'], ['anselme', 'anselme-panique']];
 const PANIC_LEAVE = 10; // secondes entre le début de sa phrase et son départ du vocal
 const PANIC_END = PANIC_START + (PANIC.length - 1) * PANIC_GAP + PANIC_LEAVE; // le dernier est parti
-// Arrivées à la messe : un PNJ toutes les 30 s (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
+// Arrivées à la messe : un PNJ toutes les 10 s dans la minute qui précède (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
 const ARRIVALS = ['maelis', 'edgar', 'roland', 'wagner', 'sylvain', 'agathe'];
 const MESSE_AT = 170;
 
@@ -1644,9 +1644,10 @@ const scenario = {
     step(135, 'Point d’étape', [voice('maelis-etape', 'place')], '📜 **Point d’étape de Maëlis :** chantier à {objective.eglise.chantier} %, arbre dégagé à {objective.eglise.arbre} %, éclats {var.eclats}/6. Plus que 35 minutes avant la messe !'),
     step(160, 'Appel à la messe', [voice('anselme-appel-messe', 'eglise')], '🔔 **Dans dix minutes, le Père Anselme célèbre la messe de la Sainte Pelle.** Dernières livraisons !'),
     // Les PNJ arrivent à l'église un par un et disent leur phrase une seule fois ; ensuite, silence jusqu'à la panique.
-    step(166.5, 'Anselme accueille', [voice(MESSE_LINES.anselme, 'eglise')]),
-    // Le Voice Worker change de salon à l'arrivée : la phrase vient 10 s plus tard, une fois installé à l'église.
-    ...ARRIVALS.flatMap((id, i) => [step(167 + i * 0.5, `Arrivée : ${id}`, [set('arrivees', i + 1)]), step(167 + i * 0.5 + 10 / 60, `Phrase de messe : ${id}`, [voice(MESSE_LINES[id], 'eglise')])]),
+    // Juste avant la messe, les PNJ arrivent toutes les 10 s et parlent dès qu'ils sont là (6 s plus tard, le temps
+    // que leur Voice Worker change de salon), chacun une seule fois.
+    step(MESSE_AT - 75 / 60, 'Anselme accueille', [voice(MESSE_LINES.anselme, 'eglise')]),
+    ...ARRIVALS.flatMap((id, i) => [step(MESSE_AT - (64 - i * 10) / 60, `Arrivée : ${id}`, [set('arrivees', i + 1)]), step(MESSE_AT - (58 - i * 10) / 60, `Phrase de messe : ${id}`, [voice(MESSE_LINES[id], 'eglise')])]),
     // La messe : environ une minute (chant, parole d'Anselme selon la fin, chants, envoi ; scripts/content/sainte-pelle-finale.mjs).
     step(MESSE_AT, 'La messe', [
       ifThen(all(obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)), [set('eglise_ok', 'oui')]),
@@ -1769,7 +1770,8 @@ const AMBIENCES = {
   foret: [[STORM, 'foret-tempete'], [null, 'foret-calme']],
   ferme: [[STORM, 'ferme-tempete'], [null, 'ferme-calme']],
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],
-  eglise: [[STORM, 'eglise-tempete'], [T('gte', 160), 'eglise-calme', ''], [null, 'eglise-calme']], // pas de musique au hasard autour de la messe
+  // Pendant la messe (de 170 min à la fin de séance), l'ambiance se tait ; pas de musique au hasard autour de la messe.
+  eglise: [[STORM, 'eglise-tempete'], [all(T('gte', 170), v('acte', 'releve')), '', ''], [T('gte', 160), 'eglise-calme', ''], [null, 'eglise-calme']],
 };
 // Musique propre à un lieu, facultative (ex. « forge-musique » : fichiers forge-musique-1, -2… enchaînés au hasard),
 // par-dessus l'ambiance en temps normal. À ajouter ici, lieu par lieu, quand une musique existe.
