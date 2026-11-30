@@ -1370,13 +1370,13 @@
           ]
         },
         {
-          "afterMinutes": 172.10833333333332,
+          "afterMinutes": 172.05833333333334,
           "name": "Le cri de la bête",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.10833333333332
+              "value": 172.05833333333334
             },
             {
               "type": "variable.set",
@@ -1386,57 +1386,29 @@
           ]
         },
         {
-          "afterMinutes": 172.31666666666666,
-          "name": "Panique : roland",
+          "afterMinutes": 172.181,
+          "name": "La panique",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.31666666666666
+              "value": 172.181
             },
             {
               "type": "variable.set",
               "variable": "apocalypse",
               "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "roland-il-est-revenu",
-              "building": "eglise",
-              "character": "roland"
             }
           ]
         },
         {
-          "afterMinutes": 172.41666666666666,
-          "name": "Panique : maelis",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.41666666666666
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "maelis-panique",
-              "building": "eglise",
-              "character": "maelis"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.48333333333332,
+          "afterMinutes": 172.27633333333333,
           "name": "Fuite : roland",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.48333333333332
+              "value": 172.27633333333333
             },
             {
               "type": "variable.set",
@@ -1446,35 +1418,13 @@
           ]
         },
         {
-          "afterMinutes": 172.51666666666668,
-          "name": "Panique : edgar",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.51666666666668
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "edgar-panique",
-              "building": "eglise",
-              "character": "edgar"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.58333333333334,
+          "afterMinutes": 172.31966666666668,
           "name": "Fuite : maelis",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.58333333333334
+              "value": 172.31966666666668
             },
             {
               "type": "variable.set",
@@ -1484,35 +1434,13 @@
           ]
         },
         {
-          "afterMinutes": 172.61666666666667,
-          "name": "Panique : agathe",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.61666666666667
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "agathe-panique",
-              "building": "eglise",
-              "character": "agathe"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.68333333333334,
+          "afterMinutes": 172.36116666666666,
           "name": "Fuite : edgar",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.68333333333334
+              "value": 172.36116666666666
             },
             {
               "type": "variable.set",
@@ -1522,35 +1450,13 @@
           ]
         },
         {
-          "afterMinutes": 172.71666666666667,
-          "name": "Panique : wagner",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.71666666666667
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "wagner-panique",
-              "building": "eglise",
-              "character": "wagner"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.78333333333333,
+          "afterMinutes": 172.42383333333333,
           "name": "Fuite : agathe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.78333333333333
+              "value": 172.42383333333333
             },
             {
               "type": "variable.set",
@@ -1560,35 +1466,13 @@
           ]
         },
         {
-          "afterMinutes": 172.81666666666666,
-          "name": "Panique : sylvain",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.81666666666666
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "sylvain-panique",
-              "building": "eglise",
-              "character": "sylvain"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.88333333333333,
+          "afterMinutes": 172.46616666666668,
           "name": "Fuite : wagner",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.88333333333333
+              "value": 172.46616666666668
             },
             {
               "type": "variable.set",
@@ -1598,35 +1482,13 @@
           ]
         },
         {
-          "afterMinutes": 172.91666666666666,
-          "name": "Panique : anselme",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 172.91666666666666
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            },
-            {
-              "type": "audio.play",
-              "sound": "anselme-panique",
-              "building": "eglise",
-              "character": "anselme"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 172.98333333333332,
+          "afterMinutes": 172.53366666666668,
           "name": "Fuite : sylvain",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.98333333333332
+              "value": 172.53366666666668
             },
             {
               "type": "variable.set",
@@ -1636,13 +1498,13 @@
           ]
         },
         {
-          "afterMinutes": 173.08333333333334,
+          "afterMinutes": 172.6055,
           "name": "Fuite : anselme",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 173.08333333333334
+              "value": 172.6055
             },
             {
               "type": "variable.set",
@@ -1652,13 +1514,13 @@
           ]
         },
         {
-          "afterMinutes": 173.18333333333334,
+          "afterMinutes": 172.63883333333334,
           "name": "Le silence retombe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 173.18333333333334
+              "value": 172.63883333333334
             },
             {
               "type": "variable.set",

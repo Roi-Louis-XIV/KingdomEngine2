@@ -1,5 +1,41 @@
 {
-  "duration": 21.22,
-  "cry": 6.5,
-  "cryPeak": 11.5
+  "duration": 35.33,
+  "cry": 3.5,
+  "voices": [
+    {
+      "key": "roland-il-est-revenu",
+      "at": 10.86,
+      "end": 15.58
+    },
+    {
+      "key": "maelis-panique",
+      "at": 14.26,
+      "end": 18.18
+    },
+    {
+      "key": "edgar-panique",
+      "at": 17.08,
+      "end": 20.67
+    },
+    {
+      "key": "agathe-panique",
+      "at": 19.67,
+      "end": 24.43
+    },
+    {
+      "key": "wagner-panique",
+      "at": 23.1,
+      "end": 26.97
+    },
+    {
+      "key": "sylvain-panique",
+      "at": 25.88,
+      "end": 31.02
+    },
+    {
+      "key": "anselme-panique",
+      "at": 29.58,
+      "end": 34.33
+    }
+  ]
 }

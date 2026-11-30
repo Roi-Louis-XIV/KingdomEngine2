@@ -1492,17 +1492,18 @@ const FINALE_TIMING = (() => {
   try {
     return JSON.parse(readFileSync(new URL('../../content/sainte-pelle/sons/finale-apocalypse.json', import.meta.url), 'utf8'));
   } catch {
-    return { duration: 21, cry: 6.5, cryPeak: 11.5 };
+    return { duration: 36, cry: 3.5, voices: [] };
   }
 })();
-// Le monde avance toutes les 5 s : des étapes espacées de 6 s tombent chacune sur un pas différent.
 const FINALE_AT = 172; // minute du grondement
-const PANIC_GAP = 6; // secondes entre deux PNJ qui hurlent puis s'enfuient
-const PANIC_START = Math.ceil(FINALE_TIMING.duration - 3); // le cri s'éteint : les PNJ hurlent ensuite
-// Ordre de la panique : Roland d'abord (« Il est revenu ! »), puis les autres. Chacun dit sa phrase, puis quitte le vocal.
+// Ordre de la panique dans la bande : Roland d'abord (« Il est revenu ! »), puis les autres.
 const PANIC = [['roland', 'roland-il-est-revenu'], ['maelis', 'maelis-panique'], ['edgar', 'edgar-panique'], ['agathe', 'agathe-panique'], ['wagner', 'wagner-panique'], ['sylvain', 'sylvain-panique'], ['anselme', 'anselme-panique']];
-const PANIC_LEAVE = 10; // secondes entre le début de sa phrase et son départ du vocal
-const PANIC_END = PANIC_START + (PANIC.length - 1) * PANIC_GAP + PANIC_LEAVE; // le dernier est parti
+// Chaque PNJ quitte le vocal 1 s après la fin de sa phrase dans la bande ; Anselme, qui joue la bande à l'église, part
+// seulement quand elle est finie (sinon elle serait coupée).
+const panicEnd = (key) => FINALE_TIMING.voices?.find((x) => x.key === key)?.end;
+const PANIC_LEAVE = PANIC.map(([id, key], i) => (id === 'anselme' ? FINALE_TIMING.duration + 1 : (panicEnd(key) ?? 12 + i * 3) + 1));
+const PANIC_AT = FINALE_TIMING.voices?.[0]?.at ?? 11;
+const FINALE_END = FINALE_TIMING.duration + 3; // 3 s de silence après la bande
 // Arrivées à la messe : un PNJ toutes les 10 s dans la minute qui précède (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
 const ARRIVALS = ['maelis', 'edgar', 'roland', 'wagner', 'sylvain', 'agathe'];
 const MESSE_AT = 170;
@@ -1662,17 +1663,15 @@ const scenario = {
       ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe'), voice('anselme-messe-longue-triomphe', 'eglise')], [set('fin', 'sans_ame'), voice('anselme-messe-longue-vide', 'eglise')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis'), voice('anselme-messe-longue-parvis', 'eglise')], [set('fin', 'report'), voice('anselme-messe-longue-report', 'eglise')])]),
     ], cases([v('fin', 'triomphe'), '🔔 **VALBRUME TRIOMPHANTE !** Messe dans la nef rebâtie ; les éclats de la pierre sont rendus à la terre au pied de l’autel. La montagne se tait, les cloches sonnent dans toute la vallée !'], [v('fin', 'sans_ame'), '⚡ **La pierre gronde encore.** Messe dans l’église neuve, mais des éclats manquent toujours. Cette nuit, on entendra encore la montagne grésiller…'], [v('fin', 'parvis'), '🙏 **La messe sur le parvis.** Messe en plein air devant les échafaudages ; les éclats réunis sont rendus à la terre. Le chantier continuera.'], [null, '🌧️ **La messe reportée.** Le Père Anselme prie depuis le pont, devant une église en ruine. Le chantier continue la semaine prochaine.'])),
     step(MESSE_AT + Math.ceil(MESSE_SEC + 3) / 60, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'eglise'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'eglise')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
-    // Finale de la bêta (Louis, 30 novembre) : le grondement monte, le cri de la bête le coupe (une bande jouée dans
-    // tous les lieux), PUIS les PNJ hurlent un par un, chacun avec sa voix, et quittent le salon vocal juste après.
-    // Enfin silence, puis musique d'attente et message du narrateur, en boucle.
+    // Finale de la bêta (Louis, 30 novembre) : UNE bande mixée à l'avance (scripts/content/sainte-pelle-finale.mjs), jouée
+    // en même temps dans tous les lieux : le grondement monte, le cri de la bête le chevauche, et vers le milieu du cri
+    // les PNJ paniquent l'un après l'autre. Chaque PNJ quitte le vocal juste après sa phrase. Puis silence, et la
+    // musique d'attente avec le message du narrateur, en boucle.
     step(FINALE_AT, 'Le grondement', [set('acte', 'apocalypse'), set('apocalypse', 'revenu'), ...BUILDING_IDS.map((b) => voice('finale-apocalypse', b))]),
     step(FINALE_AT + FINALE_TIMING.cry / 60, 'Le cri de la bête', [set('apocalypse', 'cri')]),
-    // Chacun hurle (une phrase toutes les 6 s), et quitte le vocal 10 s après le début de sa phrase.
-    ...PANIC.flatMap(([id, line], i) => [
-      step(FINALE_AT + (PANIC_START + i * PANIC_GAP) / 60, `Panique : ${id}`, [set('apocalypse', 'panique'), voice(line, 'eglise')]),
-      step(FINALE_AT + (PANIC_START + i * PANIC_GAP + PANIC_LEAVE) / 60, `Fuite : ${id}`, [set('fuite', i + 1)]),
-    ]).sort((x, y) => x.afterMinutes - y.afterMinutes),
-    step(FINALE_AT + (PANIC_END + 6) / 60, 'Le silence retombe', [set('apocalypse', 'attente'), set('monde', 'ferme')], '👹 **UN HURLEMENT INHUMAIN A DÉCHIRÉ LA NUIT SUR VALBRUME.** Les habitants ont fui, plus rien ne bouge…\n\n🔔 **La bêta est terminée — merci à tous !** Rejoignez {salon.aide} pour le récap de votre aventure, et n’oubliez pas d’envoyer votre fiche de retour.'),
+    step(FINALE_AT + PANIC_AT / 60, 'La panique', [set('apocalypse', 'panique')]),
+    ...PANIC.map(([id], i) => step(FINALE_AT + PANIC_LEAVE[i] / 60, `Fuite : ${id}`, [set('fuite', i + 1)])),
+    step(FINALE_AT + FINALE_END / 60, 'Le silence retombe', [set('apocalypse', 'attente'), set('monde', 'ferme')], '👹 **UN HURLEMENT INHUMAIN A DÉCHIRÉ LA NUIT SUR VALBRUME.** Les habitants ont fui, plus rien ne bouge…\n\n🔔 **La bêta est terminée — merci à tous !** Rejoignez {salon.aide} pour le récap de votre aventure, et n’oubliez pas d’envoyer votre fiche de retour.'),
   ],
   onEnd: [],
   announce: { start: '🔔 **La fête de la Sainte Pelle commence à Valbrume !** Rendez-vous sur la Place du village : Maëlis vous attend avec le panneau des quêtes.' },

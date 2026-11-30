@@ -201,13 +201,15 @@ test('vote, verdict, incendie, urgence maîtrisée, éclats retrouvés et fin tr
   assert.match(place.click('🏅 Tableau d’honneur').text, /Tableau d’honneur/);
   assert.equal(engine.ambienceFor('taverne'), 'taverne-calme');
 
-  // Finale, toutes les 5 s comme sur le serveur : la bande (grondement puis cri) dans tous les lieux, PUIS les PNJ
-  // hurlent un par un avec leur voix et quittent le vocal, silence, puis musique d'attente et message du narrateur.
+  // Finale, toutes les 5 s comme sur le serveur : UNE bande (grondement, cri, puis les PNJ qui paniquent) dans tous
+  // les lieux ; chaque PNJ quitte le vocal après sa phrase ; silence, puis musique d'attente et message du narrateur.
   const timeline: { at: number; e: { type: string; building?: string; sound?: string; character?: string; text?: string } }[] = [];
   const start = clock.now();
+  const gone: Record<string, number> = {};
   for (let i = 0; i < 60 && engine.variables.monde !== 'ferme'; i++) {
     clock.advance(5);
     for (const e of engine.tick()) timeline.push({ at: Math.round((clock.now() - start) / 1000), e });
+    for (const c of engine.characters()) if (gone[c.id] === undefined && engine.characterLocation(c.id) === undefined) gone[c.id] = Math.round((clock.now() - start) / 1000);
   }
   const events = timeline.map((x) => x.e);
   assert.equal(engine.variables.acte, 'apocalypse');
@@ -217,13 +219,15 @@ test('vote, verdict, incendie, urgence maîtrisée, éclats retrouvés et fin tr
   const bande = sounds.filter((x) => x.e.sound === 'finale-apocalypse');
   assert.deepEqual(bande.map((x) => x.e.building).sort(), [...BUILDINGS].sort(), 'la bande finale dans tous les lieux');
   assert.ok(bande.every((x) => !x.e.character && x.at === bande[0]!.at), 'au même instant, comme un son du lieu');
+  assert.ok(!sounds.some((x) => /-panique$|il-est-revenu$|^monstre-cri$/.test(x.e.sound!)), 'tout est dans la bande, rien de joué à part');
   const timing = JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/sons/finale-apocalypse.json', import.meta.url), 'utf8'));
-  const panic = sounds.filter((x) => /-panique$|il-est-revenu$/.test(x.e.sound!));
-  assert.deepEqual(panic.map((x) => x.e.character), ['roland', 'maelis', 'edgar', 'agathe', 'wagner', 'sylvain', 'anselme'], 'chacun sa voix, Roland d’abord');
-  assert.ok(panic[0]!.at - bande[0]!.at >= timing.duration - 5, `les PNJ hurlent après le cri (${panic[0]!.at - bande[0]!.at} s)`);
-  for (let i = 1; i < panic.length; i++) assert.ok(panic[i]!.at > panic[i - 1]!.at, 'un par un');
+  // Chaque PNJ part après sa phrase, dans l'ordre de la panique ; Anselme (qui joue la bande à l'église) en dernier, bande finie.
+  const order = ['roland', 'maelis', 'edgar', 'agathe', 'wagner', 'sylvain', 'anselme'];
+  for (let i = 1; i < order.length; i++) assert.ok(gone[order[i]!]! >= gone[order[i - 1]!]!, `${order[i]} part après ${order[i - 1]}`);
+  timing.voices.forEach((v: { key: string; end: number }, i: number) => assert.ok(gone[order[i]!]! - bande[0]!.at >= v.end, `${order[i]} part après sa phrase`));
+  assert.ok(gone.anselme! - bande[0]!.at >= timing.duration, 'Anselme attend la fin de la bande');
   const fermeAt = timeline.find((x) => x.e.type === 'announce' && x.e.text?.includes('{salon.aide}'))!.at;
-  assert.ok(fermeAt > panic.at(-1)!.at + 10, `silence après le départ du dernier, puis l'attente (${fermeAt - panic.at(-1)!.at} s)`);
+  assert.ok(fermeAt - bande[0]!.at >= timing.duration + 3, `silence après la bande, puis l'attente (${fermeAt - bande[0]!.at} s)`);
   // Silence total entre le cri et l'attente, puis musique d'attente + message en boucle partout.
   for (const b of BUILDINGS) {
     assert.equal(engine.ambienceCase(b)?.sound, 'fin-attente');
