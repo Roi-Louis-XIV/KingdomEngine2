@@ -1745,8 +1745,10 @@ const AMBIENCES = {
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],
   eglise: [[STORM, 'eglise-tempete'], [null, 'eglise-calme']],
 };
-// Musique propre à chaque lieu (« place-musique-1 », « -2 »… autant qu'on veut, enchaînées au hasard), par-dessus
-// l'ambiance en temps normal. Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
+// Musique propre à un lieu, facultative (ex. « forge-musique » : fichiers forge-musique-1, -2… enchaînés au hasard),
+// par-dessus l'ambiance en temps normal. À ajouter ici, lieu par lieu, quand une musique existe.
+const MUSIQUE_DU_LIEU = {};
+// Par défaut, en temps normal, pas de musique. Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
 // les urgences la coupent ; la finale aussi.
 for (const k of Object.keys(AMBIENCES))
   AMBIENCES[k] = AMBIENCES[k].map(([when, sound, music]) => [when, sound, music ?? (when === STORM || /eboulement|incendie/.test(sound) ? '' : undefined)]);
@@ -1758,7 +1760,8 @@ for (const b of world.buildings) {
     // Accueil dit quand quelqu'un arrive dans un lieu vide (première visite) : Edgar, Agathe, le Père Anselme.
     ...((b.audio?.welcome ?? WELCOME[b.id]) ? { welcome: b.audio?.welcome ?? WELCOME[b.id] } : {}),
     ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music !== undefined ? { music } : {}) }))] },
-    music: `${b.id}-musique`, // la finale couvre tout le reste
+    // Musique du lieu en temps normal : facultative (aucun lieu n'en a dans la bêta pour l'instant).
+    ...(MUSIQUE_DU_LIEU[b.id] ? { music: MUSIQUE_DU_LIEU[b.id] } : {}),
     volume: b.audio?.volume ?? 0.5,
   };
 }

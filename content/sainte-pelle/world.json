@@ -5563,7 +5563,6 @@
             }
           ]
         },
-        "music": "place-musique",
         "volume": 0.5
       }
     },
@@ -5640,7 +5639,6 @@
             }
           ]
         },
-        "music": "taverne-musique",
         "volume": 0.6
       },
       "modules": [
@@ -12020,7 +12018,6 @@
             }
           ]
         },
-        "music": "mine-musique",
         "volume": 0.5
       }
     },
@@ -17513,7 +17510,6 @@
             }
           ]
         },
-        "music": "forge-musique",
         "volume": 0.5
       }
     },
@@ -17585,7 +17581,6 @@
             }
           ]
         },
-        "music": "foret-musique",
         "volume": 0.5
       },
       "modules": [
@@ -21717,7 +21712,6 @@
             }
           ]
         },
-        "music": "ferme-musique",
         "volume": 0.5
       }
     },
@@ -23239,7 +23233,6 @@
             }
           ]
         },
-        "music": "pont-musique",
         "volume": 0.5
       }
     },
@@ -24245,7 +24238,6 @@
             }
           ]
         },
-        "music": "eglise-musique",
         "volume": 0.5
       }
     }

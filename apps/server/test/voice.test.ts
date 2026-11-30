@@ -253,13 +253,13 @@ test('voix : en soirée, la taverne garde son ambiance calme et joue la musique 
   const channels = Object.fromEntries(w.buildings.map((b: any) => [b.id, { voice: `v-${b.id}` }]));
   const taverne = () => desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-taverne', 1]]) }).find((p) => p.building === 'taverne' && p.holder)!;
   assert.equal(taverne().ambience, 'taverne-calme');
-  assert.equal(taverne().music, 'taverne-musique', 'en temps normal : la musique du lieu');
+  assert.equal(taverne().music, undefined, 'en temps normal : pas de musique (facultative)');
   engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'soiree', value: 'oui' }]);
   assert.equal(taverne().ambience, 'taverne-calme');
   assert.equal(taverne().music, 'taverne-soiree');
   // Incendie à la forge : le feu, et sa musique par-dessus.
   const forge = () => desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-forge', 1]]) }).find((p) => p.building === 'forge' && p.holder)!;
-  assert.equal(forge().music, 'forge-musique');
+  assert.equal(forge().music, undefined);
   engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'urgence', value: 'incendie' }]);
   assert.equal(forge().ambience, 'forge-incendie');
   assert.equal(forge().music, 'forge-incendie-musique');
