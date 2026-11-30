@@ -19,7 +19,7 @@
       "schedule": {
         "type": "manual"
       },
-      "durationMinutes": 185,
+      "durationMinutes": 175,
       "onStart": [
         {
           "type": "variable.set",
@@ -140,6 +140,16 @@
           "type": "variable.set",
           "variable": "apocalypse",
           "value": "non"
+        },
+        {
+          "type": "variable.set",
+          "variable": "arrivees",
+          "value": 0
+        },
+        {
+          "type": "variable.set",
+          "variable": "fuite",
+          "value": 0
         },
         {
           "type": "audio.play",
@@ -865,6 +875,221 @@
           "announce": "🔔 **Dans dix minutes, le Père Anselme célèbre la messe de la Sainte Pelle.** Dernières livraisons !"
         },
         {
+          "afterMinutes": 166.5,
+          "name": "Anselme accueille",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 166.5
+            },
+            {
+              "type": "audio.play",
+              "sound": "anselme-vie-8",
+              "building": "eglise",
+              "character": "anselme"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 167,
+          "name": "Arrivée : maelis",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 167
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "afterMinutes": 167.16666666666666,
+          "name": "Phrase de messe : maelis",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 167.16666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "maelis-vie-10",
+              "building": "eglise",
+              "character": "maelis"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 167.5,
+          "name": "Arrivée : edgar",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 167.5
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "afterMinutes": 167.66666666666666,
+          "name": "Phrase de messe : edgar",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 167.66666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "edgar-vie-9",
+              "building": "eglise",
+              "character": "edgar"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 168,
+          "name": "Arrivée : roland",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 168
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "afterMinutes": 168.16666666666666,
+          "name": "Phrase de messe : roland",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 168.16666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "roland-vie-8",
+              "building": "eglise",
+              "character": "roland"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 168.5,
+          "name": "Arrivée : wagner",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 168.5
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "afterMinutes": 168.66666666666666,
+          "name": "Phrase de messe : wagner",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 168.66666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "wagner-vie-8",
+              "building": "eglise",
+              "character": "wagner"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 169,
+          "name": "Arrivée : sylvain",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 169
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "afterMinutes": 169.16666666666666,
+          "name": "Phrase de messe : sylvain",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 169.16666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "sylvain-vie-8",
+              "building": "eglise",
+              "character": "sylvain"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 169.5,
+          "name": "Arrivée : agathe",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 169.5
+            },
+            {
+              "type": "variable.set",
+              "variable": "arrivees",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "afterMinutes": 169.66666666666666,
+          "name": "Phrase de messe : agathe",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 169.66666666666666
+            },
+            {
+              "type": "audio.play",
+              "sound": "agathe-vie-8",
+              "building": "eglise",
+              "character": "agathe"
+            }
+          ]
+        },
+        {
           "afterMinutes": 170,
           "name": "La messe",
           "actions": [
@@ -934,7 +1159,7 @@
                     },
                     {
                       "type": "audio.play",
-                      "sound": "anselme-messe-triomphe",
+                      "sound": "anselme-messe-longue-triomphe",
                       "building": "eglise",
                       "character": "anselme"
                     }
@@ -947,7 +1172,7 @@
                     },
                     {
                       "type": "audio.play",
-                      "sound": "anselme-messe-vide",
+                      "sound": "anselme-messe-longue-vide",
                       "building": "eglise",
                       "character": "anselme"
                     }
@@ -971,7 +1196,7 @@
                     },
                     {
                       "type": "audio.play",
-                      "sound": "anselme-messe-parvis",
+                      "sound": "anselme-messe-longue-parvis",
                       "building": "eglise",
                       "character": "anselme"
                     }
@@ -984,7 +1209,7 @@
                     },
                     {
                       "type": "audio.play",
-                      "sound": "anselme-messe-report",
+                      "sound": "anselme-messe-longue-report",
                       "building": "eglise",
                       "character": "anselme"
                     }
@@ -1029,13 +1254,13 @@
           }
         },
         {
-          "afterMinutes": 180,
+          "afterMinutes": 171.1,
           "name": "Fin de séance",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 180
+              "value": 171.1
             },
             {
               "type": "variable.set",
@@ -1045,7 +1270,7 @@
             {
               "type": "audio.play",
               "sound": "maelis-fin",
-              "building": "place",
+              "building": "eglise",
               "character": "maelis"
             },
             {
@@ -1060,7 +1285,7 @@
                 {
                   "type": "audio.play",
                   "sound": "edgar-tournee-finale",
-                  "building": "taverne",
+                  "building": "eglise",
                   "character": "edgar"
                 }
               ]
@@ -1084,13 +1309,13 @@
           }
         },
         {
-          "afterMinutes": 182,
+          "afterMinutes": 172,
           "name": "Le grondement",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 182
+              "value": 172
             },
             {
               "type": "variable.set",
@@ -1145,29 +1370,13 @@
           ]
         },
         {
-          "afterMinutes": 182.16666666666666,
-          "name": "La panique",
-          "actions": [
-            {
-              "type": "variable.set",
-              "variable": "t",
-              "value": 182.16666666666666
-            },
-            {
-              "type": "variable.set",
-              "variable": "apocalypse",
-              "value": "panique"
-            }
-          ]
-        },
-        {
-          "afterMinutes": 182.5,
+          "afterMinutes": 172.10833333333332,
           "name": "Le cri de la bête",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 182.5
+              "value": 172.10833333333332
             },
             {
               "type": "variable.set",
@@ -1177,13 +1386,279 @@
           ]
         },
         {
-          "afterMinutes": 182.75,
+          "afterMinutes": 172.31666666666666,
+          "name": "Panique : roland",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.31666666666666
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "roland-il-est-revenu",
+              "building": "eglise",
+              "character": "roland"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.41666666666666,
+          "name": "Panique : maelis",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.41666666666666
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "maelis-panique",
+              "building": "eglise",
+              "character": "maelis"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.48333333333332,
+          "name": "Fuite : roland",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.48333333333332
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.51666666666668,
+          "name": "Panique : edgar",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.51666666666668
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "edgar-panique",
+              "building": "eglise",
+              "character": "edgar"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.58333333333334,
+          "name": "Fuite : maelis",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.58333333333334
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.61666666666667,
+          "name": "Panique : agathe",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.61666666666667
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "agathe-panique",
+              "building": "eglise",
+              "character": "agathe"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.68333333333334,
+          "name": "Fuite : edgar",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.68333333333334
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.71666666666667,
+          "name": "Panique : wagner",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.71666666666667
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "wagner-panique",
+              "building": "eglise",
+              "character": "wagner"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.78333333333333,
+          "name": "Fuite : agathe",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.78333333333333
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.81666666666666,
+          "name": "Panique : sylvain",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.81666666666666
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "sylvain-panique",
+              "building": "eglise",
+              "character": "sylvain"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.88333333333333,
+          "name": "Fuite : wagner",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.88333333333333
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.91666666666666,
+          "name": "Panique : anselme",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.91666666666666
+            },
+            {
+              "type": "variable.set",
+              "variable": "apocalypse",
+              "value": "panique"
+            },
+            {
+              "type": "audio.play",
+              "sound": "anselme-panique",
+              "building": "eglise",
+              "character": "anselme"
+            }
+          ]
+        },
+        {
+          "afterMinutes": 172.98333333333332,
+          "name": "Fuite : sylvain",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 172.98333333333332
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "afterMinutes": 173.08333333333334,
+          "name": "Fuite : anselme",
+          "actions": [
+            {
+              "type": "variable.set",
+              "variable": "t",
+              "value": 173.08333333333334
+            },
+            {
+              "type": "variable.set",
+              "variable": "fuite",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "afterMinutes": 173.18333333333334,
           "name": "Le silence retombe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 182.75
+              "value": 173.18333333333334
             },
             {
               "type": "variable.set",
@@ -2800,6 +3275,16 @@
     {
       "id": "eclats",
       "name": "Éclats de la pierre retrouvés",
+      "initial": 0
+    },
+    {
+      "id": "arrivees",
+      "name": "PNJ arrivés à la messe",
+      "initial": 0
+    },
+    {
+      "id": "fuite",
+      "name": "PNJ enfuis (finale)",
       "initial": 0
     },
     {
@@ -24264,6 +24749,16 @@
               "music": ""
             },
             {
+              "when": {
+                "type": "variable",
+                "variable": "t",
+                "op": "gte",
+                "value": 160
+              },
+              "sound": "eglise-calme",
+              "music": ""
+            },
+            {
               "sound": "eglise-calme"
             }
           ]
@@ -24299,9 +24794,18 @@
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "fuite",
             "op": "gte",
-            "value": 165
+            "value": 2
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "arrivees",
+            "op": "gte",
+            "value": 1
           },
           "building": "eglise"
         }
@@ -24318,21 +24822,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -24356,21 +24849,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -24394,21 +24876,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -24645,41 +25116,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "maelis-vie-10",
-            "text": "Je n’ai jamais vu l’église aussi pleine. Le Père Anselme va en pleurer de joie.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -24703,9 +25139,18 @@
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "fuite",
             "op": "gte",
-            "value": 165
+            "value": 3
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "arrivees",
+            "op": "gte",
+            "value": 2
           },
           "building": "eglise"
         }
@@ -24792,21 +25237,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -24830,21 +25264,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -24868,21 +25291,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25060,41 +25472,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "edgar-vie-9",
-            "text": "Moi, à la messe ? Bah… pour une fois. Mais je garde un œil sur ma taverne d’ici.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -25117,30 +25494,19 @@
         },
         {
           "when": {
-            "type": "any",
-            "conditions": [
-              {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "panique"
-              },
-              {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              }
-            ]
+            "type": "variable",
+            "variable": "fuite",
+            "op": "gte",
+            "value": 1
           },
           "building": ""
         },
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "arrivees",
             "op": "gte",
-            "value": 165
+            "value": 3
           },
           "building": "eglise"
         }
@@ -25227,21 +25593,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25265,21 +25620,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25457,41 +25801,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "roland-vie-8",
-            "text": "Même un vieux mineur sait quand il faut prier. Surtout aujourd’hui.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -25515,9 +25824,18 @@
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "fuite",
             "op": "gte",
-            "value": 165
+            "value": 5
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "arrivees",
+            "op": "gte",
+            "value": 4
           },
           "building": "eglise"
         }
@@ -25569,21 +25887,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25607,21 +25914,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25799,41 +26095,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "wagner-vie-8",
-            "text": "J’ai forgé les clous de cette nef. Chaque coup de marteau était une prière, à ma façon.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -25857,9 +26118,18 @@
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "fuite",
             "op": "gte",
-            "value": 165
+            "value": 6
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "arrivees",
+            "op": "gte",
+            "value": 5
           },
           "building": "eglise"
         }
@@ -25876,21 +26146,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -25914,21 +26173,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -26106,41 +26354,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "sylvain-vie-8",
-            "text": "Je préfère la cathédrale des arbres. Mais celle-ci n’est pas mal non plus.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -26164,9 +26377,18 @@
         {
           "when": {
             "type": "variable",
-            "variable": "t",
+            "variable": "fuite",
             "op": "gte",
-            "value": 165
+            "value": 4
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "arrivees",
+            "op": "gte",
+            "value": 6
           },
           "building": "eglise"
         }
@@ -26183,21 +26405,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -26221,21 +26432,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -26413,41 +26613,6 @@
                 }
               ]
             }
-          },
-          {
-            "sound": "agathe-vie-8",
-            "text": "Si on m’avait dit que je finirais la journée à l’église en tablier… Enfin, le Bon Dieu ne regarde pas les tabliers.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
           }
         ]
       }
@@ -26465,6 +26630,15 @@
             "variable": "monde",
             "op": "eq",
             "value": "ferme"
+          },
+          "building": ""
+        },
+        {
+          "when": {
+            "type": "variable",
+            "variable": "fuite",
+            "op": "gte",
+            "value": 7
           },
           "building": ""
         }
@@ -26516,21 +26690,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -26554,21 +26717,10 @@
                 {
                   "type": "not",
                   "condition": {
-                    "type": "all",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "gte",
-                        "value": 165
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "t",
-                        "op": "lt",
-                        "value": 182
-                      }
-                    ]
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
                   }
                 },
                 {
@@ -26732,41 +26884,6 @@
                       "variable": "t",
                       "op": "lt",
                       "value": 165
-                    }
-                  ]
-                },
-                {
-                  "type": "not",
-                  "condition": {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "apocalypse"
-                  }
-                }
-              ]
-            }
-          },
-          {
-            "sound": "anselme-vie-8",
-            "text": "Approchez, approchez ! Il reste de la place au fond… et sur le parvis.",
-            "when": {
-              "type": "all",
-              "conditions": [
-                {
-                  "type": "all",
-                  "conditions": [
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "gte",
-                      "value": 165
-                    },
-                    {
-                      "type": "variable",
-                      "variable": "t",
-                      "op": "lt",
-                      "value": 182
                     }
                   ]
                 },

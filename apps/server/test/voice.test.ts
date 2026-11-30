@@ -105,8 +105,9 @@ test('personnages : un worker par PNJ présent si des joueurs sont là, le PNJ d
   assert.deepEqual(plan(['pont']).map((p) => [p.identity.name, p.holder, p.ambience]), [['Vieux pont de Valbrume', true, 'pont-calme']]);
   assert.equal(voiceNeed(engine, channels), 8, 'tous les vocaux occupés : 7 personnages + le pont');
 
-  // Messe : tous les PNJ rejoignent l'église ; on les voit dans son salon vocal, Anselme garde l'ambiance.
+  // Messe : tous les PNJ rejoignent l'église (un par un) ; on les voit dans son salon vocal, Anselme garde l'ambiance.
   engine.setVariable('t', 170);
+  engine.setVariable('arrivees', 6);
   const messe = plan(['eglise', 'taverne']);
   const eglise = messe.filter((p) => p.building === 'eglise');
   assert.equal(eglise.length, 7, 'les 7 PNJ à l’église');
@@ -144,7 +145,7 @@ test('ancien format (sans liste de personnages) : le PNJ de chaque bâtiment ave
   assert.equal(p!.character, 'npc:taverne');
 });
 
-test('finale : silence après le cri, Roland s’en va sans délai, puis musique d’attente et message en boucle là où il y a des joueurs', async () => {
+test('finale : silence après le cri, chaque PNJ s’en va sans délai après avoir hurlé, puis musique d’attente et message en boucle', async () => {
   const { readFileSync } = await import('node:fs');
   const { Engine } = await import('../../../packages/engine/src/index.ts');
   const { departedKeys } = await import('../src/voice/planner.ts');
@@ -152,12 +153,14 @@ test('finale : silence après le cri, Roland s’en va sans délai, puis musique
   const engine = new Engine(world);
   const channels = Object.fromEntries(world.buildings.map((b: { id: string }) => [b.id, { voice: `vc-${b.id}` }]));
   const plan = (occupied: string[]) => desiredPresences({ serverId: 's', guildId: 'g1', engine, channels, occupancy: new Map(occupied.map((b) => [`vc-${b}`, 1])) });
-  engine.setVariable('t', 182);
+  engine.setVariable('t', 172);
+  engine.setVariable('arrivees', 6);
   engine.setVariable('acte', 'apocalypse');
   engine.setVariable('apocalypse', 'cri');
   assert.ok(plan(['eglise', 'mine']).every((p) => p.ambience === undefined), 'silence total');
   engine.setVariable('apocalypse', 'panique');
-  assert.deepEqual([...departedKeys(engine, 's')], ['s:pnj:roland'], 'Roland est parti');
+  engine.setVariable('fuite', 1);
+  assert.deepEqual([...departedKeys(engine, 's')], ['s:pnj:roland'], 'Roland est parti après sa phrase');
   assert.equal(plan(['eglise']).length, 6, 'les 6 autres PNJ restent pour hurler');
   // Le pool libère Roland tout de suite (pas de délai de grâce).
   const p = pool(1);

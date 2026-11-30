@@ -210,6 +210,9 @@ const variables = [
   { id: 'forge_etat', name: 'État de la forge', initial: 'ok', options: [opt('ok', '🟢 En état'), opt('endommagee', '🔴 Endommagée')] },
   { id: 'mine_etat', name: 'État de la mine', initial: 'ok', options: [opt('ok', '🟢 En état'), opt('endommagee', '🔴 Galerie à 50 %')] },
   { id: 'eclats', name: 'Éclats de la pierre retrouvés', initial: 0 },
+  // Fin de soirée (Louis, 30 novembre) : les PNJ arrivent à la messe un par un, puis s'enfuient un par un après le cri.
+  { id: 'arrivees', name: 'PNJ arrivés à la messe', initial: 0 },
+  { id: 'fuite', name: 'PNJ enfuis (finale)', initial: 0 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: `eclat${n}`, name: `Éclat ${n}`, initial: 'non', options: [opt('non', '❔ Pas trouvé'), opt('oui', '✨ Retrouvé')] })),
   { id: 'eglise_ok', name: 'Église relevée', initial: 'non', options: [opt('non', 'Non'), opt('oui', 'Oui')] },
   { id: 'fin', name: 'Fin de la séance', initial: 'aucune', options: [opt('aucune', '—'), opt('triomphe', '🔔 Valbrume triomphante'), opt('sans_ame', '⚡ La pierre gronde encore'), opt('parvis', '🙏 La messe sur le parvis'), opt('report', '🌧️ La messe reportée')] },
@@ -1489,24 +1492,32 @@ const FINALE_TIMING = (() => {
   try {
     return JSON.parse(readFileSync(new URL('../../content/sainte-pelle/sons/finale-apocalypse.json', import.meta.url), 'utf8'));
   } catch {
-    return { duration: 42, cry: 27, voices: [{ at: 3.6 }, { at: 9 }] };
+    return { duration: 21, cry: 6.5, cryPeak: 11.5 };
   }
 })();
-const tick5 = (sec) => Math.ceil(sec / 5) * 5;
-const FINALE_ROLAND_GONE = tick5(FINALE_TIMING.voices[1]?.at ?? 9);
-const FINALE_CRY = tick5(FINALE_TIMING.cry);
-const FINALE_SILENCE_END = tick5(FINALE_TIMING.duration + 3); // 3 s de silence total après le cri
+// Le monde avance toutes les 5 s : des étapes espacées de 6 s tombent chacune sur un pas différent.
+const FINALE_AT = 172; // minute du grondement
+const PANIC_GAP = 6; // secondes entre deux PNJ qui hurlent puis s'enfuient
+const PANIC_START = Math.ceil(FINALE_TIMING.duration - 3); // le cri s'éteint : les PNJ hurlent ensuite
+// Ordre de la panique : Roland d'abord (« Il est revenu ! »), puis les autres. Chacun dit sa phrase, puis quitte le vocal.
+const PANIC = [['roland', 'roland-il-est-revenu'], ['maelis', 'maelis-panique'], ['edgar', 'edgar-panique'], ['agathe', 'agathe-panique'], ['wagner', 'wagner-panique'], ['sylvain', 'sylvain-panique'], ['anselme', 'anselme-panique']];
+const PANIC_LEAVE = 10; // secondes entre le début de sa phrase et son départ du vocal
+const PANIC_END = PANIC_START + (PANIC.length - 1) * PANIC_GAP + PANIC_LEAVE; // le dernier est parti
+// Arrivées à la messe : un PNJ toutes les 30 s (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
+const ARRIVALS = ['maelis', 'edgar', 'roland', 'wagner', 'sylvain', 'agathe'];
+const MESSE_AT = 170;
 
 
 // ---------------------------------------------------------------------------
 // Répliques de vie : une phrase au hasard de temps en temps quand des joueurs sont avec le PNJ.
 // Clés « <pnj>-vie-<n> » ; jamais pendant la finale. Moments : VEILLE (T+0–35), SIGNES (35–85),
-// STORM (85–110), RELEVE (110–165), MESSE (165–182, tous à l'église) ; sans moment = tout le temps sauf la messe.
+// STORM (85–110), RELEVE (110–165), MESSE (165 et après : plus de bavardage, une phrase par PNJ à son arrivée) ; sans moment = tout le temps sauf la messe.
 // ---------------------------------------------------------------------------
 const VEILLE = T('lt', 35);
 const SIGNES = between(35, 85);
 const RELEVE = between(110, 165);
-const MESSE = between(165, 182);
+const MESSE = T('gte', 165); // de l'appel à la fin : plus de bavardage, chacun dit sa phrase de messe une seule fois
+const MESSE_LINES = {}; // personnage → clé de sa phrase de messe (dite à son arrivée à l'église)
 const vie = (id, lines) => ({
   every: 75,
   // Sans moment précis : partout sauf à la messe (on y parle de la messe) et jamais pendant la finale.
@@ -1514,7 +1525,10 @@ const vie = (id, lines) => ({
   // Seules les lignes sans clé sont numérotées : ajouter une réplique nommée ne décale jamais les numéros existants.
   lines: (() => {
     let n = 0;
-    return lines.map(([when, text, key]) => ({ sound: key ?? `${id}-vie-${++n}`, text, when: all(when ?? not(MESSE), not(v('acte', 'apocalypse'))) }));
+    return lines
+      .map(([when, text, key]) => ({ sound: key ?? `${id}-vie-${++n}`, text, when: all(when ?? not(MESSE), not(v('acte', 'apocalypse'))), messe: when === MESSE }))
+      .filter((l) => (l.messe ? ((MESSE_LINES[id] = l.sound), false) : true))
+      .map(({ messe: _m, ...l }) => l);
   })(),
 });
 const CHATTER = {
@@ -1606,8 +1620,8 @@ const scenario = {
   emoji: '🔔',
   description: 'Bêta KE4 : 3 heures, de la veille de fête à la messe. À lancer depuis cette page ; la pause fige l’horloge.',
   schedule: { type: 'manual' },
-  durationMinutes: 185,
-  onStart: [set('t', 0), set('acte', 'veille'), set('phase', 'calme'), set('meteo', 'soleil'), set('pierre', 'inconnue'), set('votes_mine', 0), set('votes_forge', 0), set('fete', 'en_cours'), set('recolte', 'en_cours'), set('urgence', 'aucune'), set('urgence_res', 'aucune'), set('forge_etat', 'ok'), set('mine_etat', 'ok'), set('eclats', 0), ...[1, 2, 3, 4, 5, 6].map((n) => set(`eclat${n}`, 'non')), set('eglise_ok', 'non'), set('fin', 'aucune'), set('monde', 'ouvert'), set('apocalypse', 'non'), voice('maelis-ouverture', 'place')],
+  durationMinutes: 175, // la finale ferme le monde vers 173 min
+  onStart: [set('t', 0), set('acte', 'veille'), set('phase', 'calme'), set('meteo', 'soleil'), set('pierre', 'inconnue'), set('votes_mine', 0), set('votes_forge', 0), set('fete', 'en_cours'), set('recolte', 'en_cours'), set('urgence', 'aucune'), set('urgence_res', 'aucune'), set('forge_etat', 'ok'), set('mine_etat', 'ok'), set('eclats', 0), ...[1, 2, 3, 4, 5, 6].map((n) => set(`eclat${n}`, 'non')), set('eglise_ok', 'non'), set('fin', 'aucune'), set('monde', 'ouvert'), set('apocalypse', 'non'), set('arrivees', 0), set('fuite', 0), voice('maelis-ouverture', 'place')],
   steps: [
     step(10, 'Tournée d’ouverture', [voice('edgar-tournee', 'taverne')], '🍻 **Tournée d’ouverture à la taverne !** Edgar offre la première chope pendant 10 minutes.'),
     step(20, 'Bénédiction des outils', [voice('anselme-benediction', 'eglise')], '⛪ Le Père Anselme bénit les outils avant la fête. Passez prier à l’église !'),
@@ -1629,19 +1643,27 @@ const scenario = {
     step(130, 'Éclaircie', [set('meteo', 'soleil')], '☀️ Une éclaircie perce les nuages au-dessus de Valbrume.'),
     step(135, 'Point d’étape', [voice('maelis-etape', 'place')], '📜 **Point d’étape de Maëlis :** chantier à {objective.eglise.chantier} %, arbre dégagé à {objective.eglise.arbre} %, éclats {var.eclats}/6. Plus que 35 minutes avant la messe !'),
     step(160, 'Appel à la messe', [voice('anselme-appel-messe', 'eglise')], '🔔 **Dans dix minutes, le Père Anselme célèbre la messe de la Sainte Pelle.** Dernières livraisons !'),
-    step(170, 'La messe', [
+    // Les PNJ arrivent à l'église un par un et disent leur phrase une seule fois ; ensuite, silence jusqu'à la panique.
+    step(166.5, 'Anselme accueille', [voice(MESSE_LINES.anselme, 'eglise')]),
+    // Le Voice Worker change de salon à l'arrivée : la phrase vient 10 s plus tard, une fois installé à l'église.
+    ...ARRIVALS.flatMap((id, i) => [step(167 + i * 0.5, `Arrivée : ${id}`, [set('arrivees', i + 1)]), step(167 + i * 0.5 + 10 / 60, `Phrase de messe : ${id}`, [voice(MESSE_LINES[id], 'eglise')])]),
+    // La messe : environ une minute (chant, parole d'Anselme selon la fin, chants, envoi ; scripts/content/sainte-pelle-finale.mjs).
+    step(MESSE_AT, 'La messe', [
       ifThen(all(obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)), [set('eglise_ok', 'oui')]),
-      ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe'), voice('anselme-messe-triomphe', 'eglise')], [set('fin', 'sans_ame'), voice('anselme-messe-vide', 'eglise')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis'), voice('anselme-messe-parvis', 'eglise')], [set('fin', 'report'), voice('anselme-messe-report', 'eglise')])]),
+      ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe'), voice('anselme-messe-longue-triomphe', 'eglise')], [set('fin', 'sans_ame'), voice('anselme-messe-longue-vide', 'eglise')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis'), voice('anselme-messe-longue-parvis', 'eglise')], [set('fin', 'report'), voice('anselme-messe-longue-report', 'eglise')])]),
     ], cases([v('fin', 'triomphe'), '🔔 **VALBRUME TRIOMPHANTE !** Messe dans la nef rebâtie ; les éclats de la pierre sont rendus à la terre au pied de l’autel. La montagne se tait, les cloches sonnent dans toute la vallée !'], [v('fin', 'sans_ame'), '⚡ **La pierre gronde encore.** Messe dans l’église neuve, mais des éclats manquent toujours. Cette nuit, on entendra encore la montagne grésiller…'], [v('fin', 'parvis'), '🙏 **La messe sur le parvis.** Messe en plein air devant les échafaudages ; les éclats réunis sont rendus à la terre. Le chantier continuera.'], [null, '🌧️ **La messe reportée.** Le Père Anselme prie depuis le pont, devant une église en ruine. Le chantier continue la semaine prochaine.'])),
-    step(180, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'place'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'taverne')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
-    // Finale de la bêta (Louis, 25 novembre) : une seule bande, mixée à l'avance par scripts/content/sainte-pelle-finale.mjs
-    // et jouée en même temps dans tous les lieux (le monde n'avance que toutes les 5 s, trop gros pour décaler des voix) :
-    //   grondement de la montagne → Roland « Il est revenu ! » → les PNJ paniquent en se chevauchant légèrement
-    //   → le cri du monstre coupe tout → silence → musique d'attente et message du narrateur, en boucle.
-    step(182, 'Le grondement', [set('acte', 'apocalypse'), set('apocalypse', 'revenu'), ...BUILDING_IDS.map((b) => voice('finale-apocalypse', b))]),
-    step(182 + FINALE_ROLAND_GONE / 60, 'La panique', [set('apocalypse', 'panique')]), // Roland s'enfuit, sa phrase finie
-    step(182 + FINALE_CRY / 60, 'Le cri de la bête', [set('apocalypse', 'cri')]),
-    step(182 + FINALE_SILENCE_END / 60, 'Le silence retombe', [set('apocalypse', 'attente'), set('monde', 'ferme')], '👹 **UN HURLEMENT INHUMAIN A DÉCHIRÉ LA NUIT SUR VALBRUME.** Les habitants ont fui, plus rien ne bouge…\n\n🔔 **La bêta est terminée — merci à tous !** Rejoignez {salon.aide} pour le récap de votre aventure, et n’oubliez pas d’envoyer votre fiche de retour.'),
+    step(MESSE_AT + 1.1, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'eglise'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'eglise')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
+    // Finale de la bêta (Louis, 30 novembre) : le grondement monte, le cri de la bête le coupe (une bande jouée dans
+    // tous les lieux), PUIS les PNJ hurlent un par un, chacun avec sa voix, et quittent le salon vocal juste après.
+    // Enfin silence, puis musique d'attente et message du narrateur, en boucle.
+    step(FINALE_AT, 'Le grondement', [set('acte', 'apocalypse'), set('apocalypse', 'revenu'), ...BUILDING_IDS.map((b) => voice('finale-apocalypse', b))]),
+    step(FINALE_AT + FINALE_TIMING.cry / 60, 'Le cri de la bête', [set('apocalypse', 'cri')]),
+    // Chacun hurle (une phrase toutes les 6 s), et quitte le vocal 10 s après le début de sa phrase.
+    ...PANIC.flatMap(([id, line], i) => [
+      step(FINALE_AT + (PANIC_START + i * PANIC_GAP) / 60, `Panique : ${id}`, [set('apocalypse', 'panique'), voice(line, 'eglise')]),
+      step(FINALE_AT + (PANIC_START + i * PANIC_GAP + PANIC_LEAVE) / 60, `Fuite : ${id}`, [set('fuite', i + 1)]),
+    ]).sort((x, y) => x.afterMinutes - y.afterMinutes),
+    step(FINALE_AT + (PANIC_END + 6) / 60, 'Le silence retombe', [set('apocalypse', 'attente'), set('monde', 'ferme')], '👹 **UN HURLEMENT INHUMAIN A DÉCHIRÉ LA NUIT SUR VALBRUME.** Les habitants ont fui, plus rien ne bouge…\n\n🔔 **La bêta est terminée — merci à tous !** Rejoignez {salon.aide} pour le récap de votre aventure, et n’oubliez pas d’envoyer votre fiche de retour.'),
   ],
   onEnd: [],
   announce: { start: '🔔 **La fête de la Sainte Pelle commence à Valbrume !** Rendez-vous sur la Place du village : Maëlis vous attend avec le panneau des quêtes.' },
@@ -1699,7 +1721,7 @@ const world = {
   },
   buildings: [place, taverne, mine, forge, foret, ferme, pont, eglise],
   // Personnages en voix : chacun a son Voice Worker, à son nom, là où il se trouve (si des joueurs y sont).
-  // Pour la messe (T+165), tous rejoignent l'église : on les voit arriver dans le salon vocal.
+  // Pour la messe (T+167 à 169,5), tous rejoignent l'église un par un : on les voit arriver dans le salon vocal.
   characters: [
     ['maelis', 'place'],
     ['edgar', 'taverne'],
@@ -1712,8 +1734,10 @@ const world = {
     const b = [place, taverne, mine, forge, foret, ferme, pont, eglise].find((x) => x.id === home);
     const moves = [
       { when: v('monde', 'ferme'), building: '' }, // fin de la bêta : tout le monde est parti
-      ...(id === 'roland' ? [{ when: any(v('apocalypse', 'panique'), v('apocalypse', 'attente')), building: '' }] : []), // s'enfuit après « Il est revenu ! »
-      ...(home === 'eglise' ? [] : [{ when: T('gte', 165), building: 'eglise' }]), // la messe
+      // Finale : chacun s'enfuit (quitte le vocal) juste après avoir hurlé sa phrase.
+      { when: v('fuite', PANIC.findIndex(([p]) => p === id) + 1, 'gte'), building: '' },
+      // La messe : arrivée à l'église un par un.
+      ...(home === 'eglise' ? [] : [{ when: v('arrivees', ARRIVALS.indexOf(id) + 1, 'gte'), building: 'eglise' }]),
     ];
     return { id, name: b.npc.name, emoji: b.npc.emoji, title: b.npc.title, home, moves, chatter: CHATTER[id] };
   }),
@@ -1745,7 +1769,7 @@ const AMBIENCES = {
   foret: [[STORM, 'foret-tempete'], [null, 'foret-calme']],
   ferme: [[STORM, 'ferme-tempete'], [null, 'ferme-calme']],
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],
-  eglise: [[STORM, 'eglise-tempete'], [null, 'eglise-calme']],
+  eglise: [[STORM, 'eglise-tempete'], [T('gte', 160), 'eglise-calme', ''], [null, 'eglise-calme']], // pas de musique au hasard autour de la messe
 };
 // Musique propre à un lieu, facultative (ex. « forge-musique » : fichiers forge-musique-1, -2… enchaînés au hasard),
 // par-dessus l'ambiance en temps normal. À ajouter ici, lieu par lieu, quand une musique existe.

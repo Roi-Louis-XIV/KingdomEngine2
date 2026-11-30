@@ -190,16 +190,19 @@ test('vote, verdict, incendie, urgence maîtrisée, éclats retrouvés et fin tr
   assert.equal(engine.variables.eclats, 1);
   assert.ok(!e.buttons.includes('Ramasser l’éclat'));
   for (const n of [2, 3, 4, 5, 6]) engine.adminApply('a', undefined, [{ type: 'variable.add', variable: 'eclats', amount: 1 }, { type: 'variable.set', variable: `eclat${n}`, value: 'oui' }]);
-  minutes(engine, clock, 60);
+  minutes(engine, clock, 50);
+  for (let i = 0; i < 12 * 30 && engine.variables.acte !== 'fin'; i++) {
+    clock.advance(5);
+    engine.tick();
+  }
   assert.equal(engine.variables.fin, 'triomphe');
-  for (let i = 0; i < 15 && engine.variables.acte !== 'fin'; i++) minutes(engine, clock, 1);
   assert.equal(engine.variables.acte, 'fin');
   const place = new Player(engine, 'a', 'place');
   assert.match(place.click('🏅 Tableau d’honneur').text, /Tableau d’honneur/);
   assert.equal(engine.ambienceFor('taverne'), 'taverne-calme');
 
-  // Finale, toutes les 5 s comme sur le serveur : une bande unique (grondement, PNJ qui paniquent, cri) dans tous les lieux,
-  // silence, puis musique d'attente et message du narrateur.
+  // Finale, toutes les 5 s comme sur le serveur : la bande (grondement puis cri) dans tous les lieux, PUIS les PNJ
+  // hurlent un par un avec leur voix et quittent le vocal, silence, puis musique d'attente et message du narrateur.
   const timeline: { at: number; e: { type: string; building?: string; sound?: string; character?: string; text?: string } }[] = [];
   const start = clock.now();
   for (let i = 0; i < 60 && engine.variables.monde !== 'ferme'; i++) {
@@ -214,10 +217,13 @@ test('vote, verdict, incendie, urgence maîtrisée, éclats retrouvés et fin tr
   const bande = sounds.filter((x) => x.e.sound === 'finale-apocalypse');
   assert.deepEqual(bande.map((x) => x.e.building).sort(), [...BUILDINGS].sort(), 'la bande finale dans tous les lieux');
   assert.ok(bande.every((x) => !x.e.character && x.at === bande[0]!.at), 'au même instant, comme un son du lieu');
-  assert.ok(!sounds.some((x) => /-panique$|^monstre-cri$/.test(x.e.sound!)), 'plus de répliques séparées : tout est dans la bande');
   const timing = JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/sons/finale-apocalypse.json', import.meta.url), 'utf8'));
+  const panic = sounds.filter((x) => /-panique$|il-est-revenu$/.test(x.e.sound!));
+  assert.deepEqual(panic.map((x) => x.e.character), ['roland', 'maelis', 'edgar', 'agathe', 'wagner', 'sylvain', 'anselme'], 'chacun sa voix, Roland d’abord');
+  assert.ok(panic[0]!.at - bande[0]!.at >= timing.duration - 5, `les PNJ hurlent après le cri (${panic[0]!.at - bande[0]!.at} s)`);
+  for (let i = 1; i < panic.length; i++) assert.ok(panic[i]!.at > panic[i - 1]!.at, 'un par un');
   const fermeAt = timeline.find((x) => x.e.type === 'announce' && x.e.text?.includes('{salon.aide}'))!.at;
-  assert.ok(fermeAt - bande[0]!.at >= timing.duration + 3, `la musique d'attente vient après la bande et 3 s de silence (${fermeAt - bande[0]!.at} s)`);
+  assert.ok(fermeAt > panic.at(-1)!.at + 10, `silence après le départ du dernier, puis l'attente (${fermeAt - panic.at(-1)!.at} s)`);
   // Silence total entre le cri et l'attente, puis musique d'attente + message en boucle partout.
   for (const b of BUILDINGS) {
     assert.equal(engine.ambienceCase(b)?.sound, 'fin-attente');
@@ -570,4 +576,35 @@ test('tester vite : avancer le scénario jusqu’à une étape exécute toutes l
   engine.eventControl('scenario', 'pause');
   engine.eventSeek('scenario', 100);
   assert.equal(engine.snapshot().events.scenario!.status, 'paused');
+});
+
+test('messe : les PNJ arrivent un par un et disent une seule phrase, puis la messe dure environ une minute', () => {
+  const { engine, clock } = started();
+  engine.eventSeek('scenario', 164);
+  const lines: { at: number; who?: string; sound: string }[] = [];
+  const t0 = clock.now();
+  const where: Record<string, (string | undefined)[]> = {};
+  for (let i = 0; i < 12 * 8; i++) {
+    clock.advance(5);
+    for (const e of engine.tick()) if (e.type === 'audio.play') lines.push({ at: (clock.now() - t0) / 1000, who: e.character, sound: e.sound });
+    for (const c of engine.characters()) (where[c.id] ??= []).push(engine.characterLocation(c.id));
+    if (engine.variables.acte === 'apocalypse') break;
+  }
+  // Arrivées à l'église une par une (jamais deux PNJ dans la même seconde).
+  const arrive = Object.entries(where).filter(([id]) => id !== 'anselme').map(([id, w]) => [id, w.indexOf('eglise')] as const);
+  assert.ok(arrive.every(([, i]) => i > 0), 'tous arrivent à l’église');
+  assert.equal(new Set(arrive.map(([, i]) => i)).size, arrive.length, 'un par un');
+  // Une seule phrase de messe chacun, une à la fois ; aucun bavardage.
+  const said = lines.filter((l) => l.who && !l.sound.startsWith('anselme-messe-longue') && !['maelis-fin', 'edgar-tournee-finale'].includes(l.sound));
+  const perNpc = new Map<string, number>();
+  for (const l of said) perNpc.set(l.who!, (perNpc.get(l.who!) ?? 0) + 1);
+  assert.equal(perNpc.size, 7, 'chacun a dit sa phrase');
+  assert.ok([...perNpc.values()].every((n) => n === 1), 'une seule fois');
+  assert.equal(new Set(said.map((l) => l.at)).size, said.length, 'une à la fois');
+  // La messe : une bande d'environ une minute dite par Anselme, puis la fin de séance un peu plus d'une minute après.
+  const messe = lines.find((l) => l.sound.startsWith('anselme-messe-longue'))!;
+  assert.equal(messe.who, 'anselme');
+  const fin = lines.find((l) => l.sound === 'maelis-fin')!;
+  assert.ok(fin.at - messe.at >= 60, `la messe dure environ une minute (${fin.at - messe.at} s)`);
+  assert.ok(fin.at - said[0]!.at < 7 * 60, 'pas de longue attente');
 });
