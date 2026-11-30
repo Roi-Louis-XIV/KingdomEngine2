@@ -74,7 +74,7 @@ export function desiredPresences(input: {
         // Pas de bavardage sans public : les présences « permanentes » des salons vides se taisent.
         chatter: occupied ? engine.chatterFor(c.id) : undefined,
         // Réplique du moment : dite seulement quand des joueurs sont là.
-        line: occupied ? engine.lineFor(c.id) : undefined,
+        line: occupied ? engine.lineFor(c.id, b.id) : undefined,
         identity: { name: c.name, avatarUrl: c.home === b.id ? b.npc?.avatarUrl : undefined },
         ambience: holder ? ambience : undefined,
         music: holder ? music : undefined,

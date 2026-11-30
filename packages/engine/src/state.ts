@@ -110,7 +110,7 @@ export interface WorldState {
   objectives: Record<string, ObjectiveState>;
   weather?: { value: string; since: number; until: number; auto: boolean };
   /** Répliques répétées (audio.play avec repeat), par personnage ou par lieu (« @lieu »). */
-  lines?: Record<string, { sound: Id; until: number; every: number; since: number }>;
+  lines?: Record<string, { sound: Id; until: number; every: number; since: number; building: Id }>;
   /** Musique des lieux : jouée jusqu'à `until` ; `next` = prochain moment de musique au hasard. */
   music?: Record<Id, { until: number; next?: number }>;
   events: Record<Id, EventRunState>;

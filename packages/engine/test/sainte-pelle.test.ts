@@ -571,9 +571,13 @@ test('tester vite : avancer le scénario jusqu’à une étape exécute toutes l
   assert.equal(st.stepsDone, due, 'toutes les étapes jusqu’à 90 min');
   assert.equal(engine.ambienceFor('taverne'), 'taverne-tempete', 'on est en pleine tempête');
   assert.throws(() => engine.eventSeek('scenario', 30), /On ne peut qu’avancer/);
+  // Jamais par-dessus une séquence rapprochée : le saut s'arrête à son début (ici l'accueil d'Anselme, puis la finale).
+  engine.eventSeek('scenario', 175);
+  assert.equal(Math.round(engine.live().events.find((x) => x.id === 'scenario')!.elapsedMs / 60000 * 60), Math.round(168.75 * 60), 'arrêt à l’accueil d’Anselme');
+  assert.equal(engine.variables.arrivees, 0, 'les arrivées se joueront à leur rythme');
   // En pause : avance, puis reste en pause.
   engine.eventControl('scenario', 'pause');
-  engine.eventSeek('scenario', 100);
+  engine.eventSeek('scenario', 168.9);
   assert.equal(engine.snapshot().events.scenario!.status, 'paused');
 });
 
@@ -609,12 +613,19 @@ test('messe : les PNJ arrivent un par un et disent une seule phrase, la messe, p
 });
 
 test('messe : l’ambiance de l’église se tait pendant la messe et jusqu’à la finale', () => {
-  const { engine } = started();
-  engine.eventSeek('scenario', 169.9);
+  const { engine, clock } = started();
+  engine.eventSeek('scenario', 168);
+  const until = (m: number) => {
+    while (engine.variables.t < m) {
+      clock.advance(5);
+      engine.tick();
+    }
+  };
+  until(169.5);
   assert.equal(engine.ambienceFor('eglise'), 'eglise-calme');
-  engine.eventSeek('scenario', 170.2);
+  until(170);
   assert.equal(engine.ambienceFor('eglise'), undefined, 'silence pendant la messe');
   assert.equal(engine.musicFor('eglise'), undefined);
-  engine.eventSeek('scenario', 170.97);
+  until(170.9);
   assert.equal(engine.ambienceFor('eglise'), undefined, 'silence jusqu’à la finale');
 });

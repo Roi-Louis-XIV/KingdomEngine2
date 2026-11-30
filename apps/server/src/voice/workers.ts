@@ -424,8 +424,8 @@ export class VoiceWorkers implements VoiceBridge {
     l.line = undefined;
     if (l.chatter) clearTimeout(l.chatter.timer);
     l.chatter = undefined;
-    // Un personnage qui s'en va finit sa phrase (15 s au plus).
-    for (let i = 0; i < 75 && l.mixer?.speaking && l.connection; i++) await new Promise((r) => setTimeout(r, 200));
+    // Un personnage qui s'en va finit sa phrase ou le son en cours (ex. la bande finale) : 40 s au plus.
+    for (let i = 0; i < 200 && l.mixer?.busy && l.connection; i++) await new Promise((r) => setTimeout(r, 200));
     l.player?.stop(true);
     l.connection?.destroy();
     l.connection = undefined;

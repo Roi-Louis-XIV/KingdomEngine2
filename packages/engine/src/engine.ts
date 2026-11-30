@@ -413,8 +413,19 @@ export class Engine {
       const st = draft.events[id];
       if (!st || (st.status !== 'running' && st.status !== 'paused')) throw new RuleError('L’événement n’est pas en cours : démarre-le d’abord.');
       const now = this.elapsed(st, ctx.now);
-      const target = Math.round(toMinutes * 60_000);
+      let target = Math.round(toMinutes * 60_000);
       if (!(target > now)) throw new RuleError('On ne peut qu’avancer : redémarre l’événement pour revenir au début.');
+      // On ne saute jamais par-dessus une séquence rapprochée (étapes à moins d'une minute d'écart : arrivées, finale…) :
+      // le saut s'arrête à son début, et la séquence se joue ensuite à son vrai rythme (sinon tout partirait d'un coup).
+      const steps = [...ev.steps].map((x) => x.afterMinutes * 60_000).sort((a, b) => a - b);
+      for (let i = 0; i < steps.length - 1; i++) {
+        const t = steps[i]!;
+        if (t <= now || t > target) continue;
+        if (steps[i + 1]! - t < 60_000 && steps[i + 1]! <= target) {
+          target = t;
+          break;
+        }
+      }
       const paused = st.status === 'paused';
       st.status = 'running';
       st.elapsedMs = target;
@@ -573,10 +584,14 @@ export class Engine {
     return b?.audio?.music && st && st.until > this.now() ? b.audio.music : undefined;
   }
 
-  /** Réplique répétée en cours pour un personnage (id) ou un lieu (« @lieu »). */
-  lineFor(key: string): { sound: Id; every: number; until: number; since: number } | undefined {
+  /**
+   * Réplique répétée en cours pour un personnage (id) ou un lieu (« @lieu »), seulement dans le lieu où elle a été
+   * donnée : un PNJ parti ailleurs (ex. à la messe) ne la redit pas.
+   */
+  lineFor(key: string, building?: Id): { sound: Id; every: number; until: number; since: number } | undefined {
     const l = this.state.lines?.[key];
-    return l && l.until > this.now() ? l : undefined;
+    if (!l || l.until <= this.now() || (building && l.building && l.building !== building)) return undefined;
+    return { sound: l.sound, every: l.every, until: l.until, since: l.since };
   }
 
   /** Le monde est-il fermé (world.closure) ? */

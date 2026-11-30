@@ -193,6 +193,11 @@ export class Mixer extends Readable {
     return this.voices.length > 0;
   }
 
+  /** Une réplique ou un bruitage (ex. la bande finale) est en cours. */
+  get busy(): boolean {
+    return this.voices.length > 0 || this.effects.length > 0;
+  }
+
   /** Trame mixée suivante (exposée pour les tests). */
   nextFrame(): Buffer {
     const acc = new Int32Array(FRAME_BYTES / 2);
