@@ -80,6 +80,7 @@ export class Engine {
     this.world = world;
     this.state = state ? structuredClone(state) : createInitialState(world);
     syncStructure(world, this.state);
+    for (const id of Object.keys(this.state.players)) if (isInternal(id)) delete this.state.players[id];
     this.now = opts.now ?? Date.now;
     this.random = opts.random ?? Math.random;
     this.newId = opts.newId ?? (() => globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 10));
@@ -128,7 +129,8 @@ export class Engine {
   }
 
   private ctx(draft: WorldState, session: SessionState): Ctx {
-    const player = (draft.players[session.player] ??= newPlayer(this.world));
+    // Les identités internes (« __ambience__ »…) servent seulement à évaluer des conditions : jamais de vrai joueur.
+    const player = isInternal(session.player) ? newPlayer(this.world) : (draft.players[session.player] ??= newPlayer(this.world));
     return {
       world: this.world,
       state: draft,
@@ -874,4 +876,9 @@ export function locate(blocks: Block[], path: string): Block | undefined {
     list = found?.type === 'container' ? found.children : undefined;
   }
   return found;
+}
+
+/** Identité interne du moteur (« __ambience__ », « __pnj__ »…), jamais un joueur. */
+function isInternal(id: Id): boolean {
+  return id.startsWith('__') && id.endsWith('__');
 }

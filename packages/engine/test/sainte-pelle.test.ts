@@ -632,3 +632,13 @@ test('messe : l’ambiance de l’église se tait pendant la messe et jusqu’à
   until(170.9);
   assert.equal(engine.ambienceFor('eglise'), undefined, 'silence jusqu’à la finale');
 });
+
+test("l'ambiance n'ajoute pas de faux joueur, et un ancien « __ambience__ » est retiré", () => {
+  const world = load();
+  const st = new Engine(world, undefined, { now: () => 1_000 }).snapshot();
+  st.players['__ambience__'] = structuredClone(st.players[Object.keys(st.players)[0]!] ?? ({} as never));
+  const e = new Engine(world, st, { now: () => 1_000 });
+  for (const b of world.buildings) e.ambienceCase(b.id);
+  e.tick();
+  assert.deepEqual(Object.keys(e.snapshot().players).filter((k) => k.startsWith('__')), []);
+});
