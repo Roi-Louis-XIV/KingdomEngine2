@@ -114,3 +114,28 @@ test('mixeur : les bruitages se superposent sans attendre la réplique en cours 
   for (let i = 0; i < 9; i++) m.effect(tone(dir, `e${i}`, 300, 0.4), 1);
   assert.ok((m as any).effects.length <= 6, 'six bruitages au plus à la fois');
 });
+
+test('mixeur : ambiance en plusieurs morceaux = liste de lecture aléatoire, jamais deux fois le même de suite', { skip: !hasFfmpeg && 'ffmpeg absent' }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mix-'));
+  const songs = [tone(dir, 'soiree-1', 330, 0.3), tone(dir, 'soiree-2', 440, 0.3), tone(dir, 'soiree-3', 550, 0.3)];
+  const m = new Mixer(FFMPEG, () => 0.4);
+  t.after(() => m.destroy());
+  m.setAmbience(songs, 1);
+  const first = m.ambienceNow;
+  assert.ok(first && songs.includes(first));
+  // Même liste (dans un autre ordre) et même volume : le morceau en cours continue.
+  m.setAmbience([...songs].reverse(), 1);
+  assert.equal(m.ambienceNow, first);
+  const played = [first];
+  for (let i = 0; i < 4; i++) {
+    await decoded(m);
+    await frames(m, 25); // 0,5 s : le morceau de 0,3 s est fini
+    m.nextFrame();
+    if (m.ambienceNow !== played.at(-1)) played.push(m.ambienceNow);
+  }
+  assert.ok(played.length >= 3, `les morceaux s’enchaînent (${played.length})`);
+  for (let i = 1; i < played.length; i++) assert.notEqual(played[i], played[i - 1], 'jamais le même deux fois de suite');
+  // Un seul fichier : boucle (comme avant).
+  m.setAmbience(songs[0], 1);
+  assert.equal(m.ambienceNow, songs[0]);
+});

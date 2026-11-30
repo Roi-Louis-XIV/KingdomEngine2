@@ -90,7 +90,12 @@ export class Track {
 }
 
 export class Mixer extends Readable {
-  private ambience?: { path: string; track: Track };
+  /**
+   * Ambiance de fond. Un seul fichier : joué en boucle. Plusieurs (variantes numérotées, ex. 4 musiques) :
+   * liste de lecture, un morceau au hasard puis un autre, jamais le même deux fois de suite.
+   */
+  private ambience?: { key: string; paths: string[]; current: string; track: Track };
+  private readonly random: () => number;
   /** Répliques en file : toutes décodées d'avance (pas de blanc entre deux), seule la première est jouée. */
   private voices: Track[] = [];
   /** Bruitages : joués tous en même temps, par-dessus l'ambiance et les répliques (deux bûcherons = deux haches). */
@@ -99,16 +104,40 @@ export class Mixer extends Readable {
   /** Terminer le flux quand il n'y a plus ni ambiance ni réplique. */
   endWhenIdle = false;
 
-  constructor(ffmpeg: string) {
+  constructor(ffmpeg: string, random: () => number = Math.random) {
     super({ highWaterMark: FRAME_BYTES * 5 });
     this.ffmpeg = ffmpeg;
+    this.random = random;
   }
 
-  /** Change l'ambiance en boucle (même fichier : rien ne change ; undefined : silence de fond). */
-  setAmbience(path: string | undefined, volume: number): void {
-    if (this.ambience?.path === path && this.ambience.track.volume === volume) return;
+  /**
+   * Change l'ambiance (mêmes fichiers et même volume : rien ne change, le morceau en cours continue ;
+   * undefined ou liste vide : silence de fond). Plusieurs fichiers : liste de lecture aléatoire.
+   */
+  setAmbience(src: string | string[] | undefined, volume: number): void {
+    const paths = (Array.isArray(src) ? src : src ? [src] : []).slice().sort();
+    const key = `${paths.join('|')}@${volume}`;
+    if (this.ambience?.key === key) return;
     this.ambience?.track.stop();
-    this.ambience = path ? { path, track: new Track(this.ffmpeg, path, volume, true) } : undefined;
+    if (!paths.length) {
+      this.ambience = undefined;
+      return;
+    }
+    const current = paths.length > 1 ? paths[Math.floor(this.random() * paths.length)]! : paths[0]!;
+    this.ambience = { key, paths, current, track: new Track(this.ffmpeg, current, volume, paths.length === 1) };
+  }
+
+  /** Morceau d'ambiance en cours (exposé pour les tests). */
+  get ambienceNow(): string | undefined {
+    return this.ambience?.current;
+  }
+
+  /** Liste de lecture : morceau fini, on enchaîne sur un autre au hasard (jamais le même deux fois de suite). */
+  private nextAmbience() {
+    const a = this.ambience!;
+    const pool = a.paths.filter((x) => x !== a.current);
+    a.current = pool[Math.floor(this.random() * pool.length)] ?? a.current;
+    a.track = new Track(this.ffmpeg, a.current, a.track.volume, false);
   }
 
   /** Réplique ou effet par-dessus l'ambiance ; s'il y en a déjà une, elle attend son tour (10 au plus). */
@@ -129,6 +158,7 @@ export class Mixer extends Readable {
   /** Trame mixée suivante (exposée pour les tests). */
   nextFrame(): Buffer {
     const acc = new Int32Array(FRAME_BYTES / 2);
+    if (this.ambience && this.ambience.paths.length > 1 && this.ambience.track.finished) this.nextAmbience();
     const amb = this.ambience?.track.frame();
     if (amb) mixInto(acc, amb, this.ambience!.track.volume);
     const v = this.voices[0];

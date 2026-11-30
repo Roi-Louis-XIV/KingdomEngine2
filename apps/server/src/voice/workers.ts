@@ -4,7 +4,7 @@
  * Chaque worker mixe l'ambiance et les répliques (mixer.ts) : on parle par-dessus le fond sonore.
  * L'allocation est décidée par VoicePool (testé) ; ce fichier applique ses décisions sur Discord.
  */
-import { VariantPicker, isProvided } from './variants.ts';
+import { VariantPicker, isProvided, variantsOf } from './variants.ts';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 import {
   generateDependencyReport,
@@ -208,6 +208,20 @@ export class VoiceWorkers implements VoiceBridge {
     return path;
   }
 
+  /**
+   * Fichiers d'une ambiance : la clé exacte (jouée en boucle), sinon toutes ses variantes numérotées
+   * (« taverne-soiree-1 » à « -4 ») jouées en liste de lecture aléatoire.
+   */
+  private ambiencePaths(serverId: string, key: string | undefined): string[] {
+    if (!key) return [];
+    const list = this.platform.audioList(serverId);
+    const exact = list.find((x) => x.key === key);
+    const keys = exact ? [key] : variantsOf(key, list.map((x) => x.key));
+    const paths = keys.map((k) => join(this.audioDir, serverId, list.find((x) => x.key === k)!.file)).filter((x) => existsSync(x));
+    if (!paths.length) console.warn(`🔇 Ambiance « ${key} » introuvable dans la médiathèque de ${serverId} (le jeu continue sans).`);
+    return paths;
+  }
+
   private async join(workerKey: string, p: Presence, fresh: boolean) {
     const l = this.live.get(workerKey)!;
     const guild = l.client.guilds.cache.get(p.guildId);
@@ -240,8 +254,8 @@ export class VoiceWorkers implements VoiceBridge {
       }
       const before = l.presence;
       l.presence = p;
-      const ambience = this.soundPath(p.serverId, p.ambience);
-      if (ambience) this.mixer(l).setAmbience(ambience, p.volume);
+      const ambience = this.ambiencePaths(p.serverId, p.ambience);
+      if (ambience.length) this.mixer(l).setAmbience(ambience, p.volume);
       else if (l.mixer) {
         l.mixer.setAmbience(undefined, p.volume);
         l.mixer.endWhenIdle = true;
@@ -287,7 +301,7 @@ export class VoiceWorkers implements VoiceBridge {
       l.player ??= this.createPlayer(l);
       l.player.play(createAudioResource(m, { inputType: StreamType.Raw }));
     }
-    l.mixer.endWhenIdle = !this.soundPath(l.presence?.serverId ?? '', l.presence?.ambience, true);
+    l.mixer.endWhenIdle = !l.presence?.ambience || !isProvided(l.presence.ambience, new Set(this.platform.audioList(l.presence.serverId).map((a) => a.key)));
     return l.mixer;
   }
 
