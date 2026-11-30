@@ -240,9 +240,14 @@ test('modèle : reprendre la dernière version d’un modèle en brouillon, prog
   assert.deepEqual((await louis.post(`/api/servers/${id}/audio/update-from-template`, {})).data.keys, ['edgar-vie-1']);
   const after = await louis.get(`/api/servers/${id}/audio`);
   assert.deepEqual(after.data.outdated, []);
+  // « Reprendre la dernière version du modèle » remet aussi les sons retravaillés à jour (on ne peut plus l'oublier).
+  writeFileSync(join(tmp, 'audio', id, 'edgar-vie-1.mp3'), 'ancienne version');
+  const again = await louis.post(`/api/servers/${id}/content/from-template`, { template: 'sainte-pelle' });
+  assert.equal(again.data.soundsUpdated, 1);
+  assert.deepEqual((await louis.get(`/api/servers/${id}/audio`)).data.outdated, []);
   assert.equal(after.data.sounds.find((a: any) => a.key === 'edgar-vie-1').size, stored.size);
   const versions = await louis.get(`/api/servers/${id}/content`);
-  assert.deepEqual(versions.data.versions.map((v: any) => v.status), ['published', 'archived'], 'l’ancienne version reste restaurable');
+  assert.deepEqual(versions.data.versions.map((v: any) => v.status), ['draft', 'published', 'archived'], 'l’ancienne version reste restaurable');
   assert.equal((await louis.post(`/api/servers/${id}/content/from-template`, { template: '../etc' })).status, 400);
   await louis.del(`/api/servers/${id}`, { confirm: 'Valbrume' });
 });

@@ -216,7 +216,7 @@ Voir `packages/engine/src/model.ts`.
 
 ## Répliques du scénario répétées
 
-- `audio.play` avec `repeat: { forSec, everySec }` : la réplique n'est pas jouée une seule fois mais gardée (`WorldState.lines`, par personnage ou « @lieu », `Engine.lineFor`). Les Voice Workers la disent dès qu'un joueur est avec le personnage (sa présence n'existe que si le salon est occupé), puis toutes les `everySec` secondes jusqu'à la fin de la fenêtre (`Presence.line`, `repeatLine`). Personne : elle attend qu'un joueur arrive. Une nouvelle réplique du même personnage remplace la précédente. Bêta : toutes les répliques des étapes et des objectifs collectifs (`story()` du générateur), redites toutes les 2 min 30 pendant 8 min ; pas les phrases de messe, la messe ni la finale.
+- `audio.play` avec `repeat: { forSec, everySec }` : la réplique n'est pas jouée une seule fois mais gardée (`WorldState.lines`, par personnage ou « @lieu », `Engine.lineFor`). Les Voice Workers la disent dès qu'un joueur est avec le personnage (sa présence n'existe que si le salon est occupé), puis toutes les `everySec` secondes jusqu'à la fin de la fenêtre (`Presence.line`, `repeatLine`). Personne : elle attend qu'un joueur arrive. Une nouvelle réplique du même personnage remplace la précédente. La fenêtre suit l’heure du scénario : après un saut dans le temps (`eventSeek`, `Ctx.lagMs`), une réplique déjà passée n’est plus redite. Bêta : toutes les répliques des étapes et des objectifs collectifs (`story()` du générateur), redites toutes les 2 min 30 pendant 8 min ; pas les phrases de messe, la messe ni la finale.
 
 ## Salut d'arrivée
 

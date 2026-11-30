@@ -279,7 +279,9 @@ export class Engine {
     const steps = [...ev.steps].sort((a, b) => a.afterMinutes - b.afterMinutes);
     while (st.stepsDone < steps.length && steps[st.stepsDone]!.afterMinutes * 60_000 <= el) {
       const step = steps[st.stepsDone]!;
+      ctx.lagMs = el - step.afterMinutes * 60_000;
       this.runWorldActions(ctx, step.actions, st);
+      ctx.lagMs = undefined;
       this.announce(ctx, step.announce, ev.name);
       st.stepsDone += 1;
     }
@@ -425,6 +427,11 @@ export class Engine {
           target = t;
           break;
         }
+      }
+      // Les répliques répétées déjà en cours vieillissent du même saut (une réplique d'il y a une heure est finie).
+      for (const [k, l] of Object.entries(draft.lines ?? {})) {
+        l.until -= target - now;
+        if (l.until <= ctx.now) delete draft.lines![k];
       }
       const paused = st.status === 'paused';
       st.status = 'running';

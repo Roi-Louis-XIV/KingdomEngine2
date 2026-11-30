@@ -152,9 +152,10 @@ async function templateSection(serverId: string, current: string, dirty: boolean
             if (!t) return;
             const msg = dirty ? `Ton brouillon actuel sera remplacé par le modèle « ${t.name} ». ` : '';
             if (!(await confirmDialog('Reprendre le modèle ?', `${msg}Tu pourras tout vérifier (Tester), puis publier.`, 'Reprendre le modèle'))) return;
-            await post(`/api/servers/${serverId}/content/from-template`, { template: t.id });
+            const r = await post<{ sounds?: number; soundsUpdated?: number }>(`/api/servers/${serverId}/content/from-template`, { template: t.id });
             state.draft = null;
-            toast(`Modèle « ${t.name} » mis en brouillon : vérifie-le puis publie.`);
+            const sons = [r.sounds ? `${r.sounds} son(s) ajouté(s)` : '', r.soundsUpdated ? `${r.soundsUpdated} son(s) mis à jour` : ''].filter(Boolean).join(', ');
+            toast(`Modèle « ${t.name} » mis en brouillon${sons ? ` (${sons})` : ''} : vérifie-le puis publie.`);
             refresh();
           },
         },

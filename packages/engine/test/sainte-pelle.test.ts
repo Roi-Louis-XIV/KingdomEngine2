@@ -575,6 +575,9 @@ test('tester vite : avancer le scénario jusqu’à une étape exécute toutes l
   engine.eventSeek('scenario', 175);
   assert.equal(Math.round(engine.live().events.find((x) => x.id === 'scenario')!.elapsedMs / 60000 * 60), Math.round(168.75 * 60), 'arrêt à l’accueil d’Anselme');
   assert.equal(engine.variables.arrivees, 0, 'les arrivées se joueront à leur rythme');
+  // Les répliques des étapes sautées ne sont pas redites (leur fenêtre est passée, à l'heure du scénario).
+  assert.equal(engine.lineFor('anselme'), undefined, 'l’appel à la messe (160 min) est passé');
+  assert.equal(engine.lineFor('maelis'), undefined);
   // En pause : avance, puis reste en pause.
   engine.eventControl('scenario', 'pause');
   engine.eventSeek('scenario', 168.9);

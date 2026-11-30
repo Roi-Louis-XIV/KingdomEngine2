@@ -199,9 +199,12 @@ export function registerApi(router: Router, deps: ApiDeps) {
   router.post('/api/servers/:id/content/from-template', (r) => {
     const s = server(r, 'editor');
     const res = platform.fromTemplate(s.id, me(r), String(r.body.template ?? s.template));
-    // Les sons fournis avec le modèle arrivent en même temps (seulement ceux qui manquent).
-    const sounds = ROLE_RANK[platform.roleOf(me(r), s.id) ?? 'viewer'] >= ROLE_RANK.manager ? importBundled(s.id, me(r)).length : 0;
-    return { ...res, sounds };
+    // Les sons fournis avec le modèle arrivent en même temps : ceux qui manquent, et la nouvelle version de ceux
+    // qui ont été retravaillés dans le modèle (sinon on oublie « Mettre à jour les sons » et l'ancienne version joue).
+    const manager = ROLE_RANK[platform.roleOf(me(r), s.id) ?? 'viewer'] >= ROLE_RANK.manager;
+    const sounds = manager ? importBundled(s.id, me(r)).length : 0;
+    const soundsUpdated = manager ? updateBundled(s.id, me(r)).length : 0;
+    return { ...res, sounds, soundsUpdated };
   });
 
   router.post('/api/servers/:id/content/restore', (r) => {
