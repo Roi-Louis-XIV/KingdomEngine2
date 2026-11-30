@@ -1737,7 +1737,8 @@ const AMBIENCES = {
   // Soirée : l'ambiance calme continue et les musiques de soirée (taverne-soiree-1 à -4) passent par-dessus, au hasard.
   taverne: [[STORM, 'taverne-tempete'], [v('soiree', 'oui'), 'taverne-calme', 'taverne-soiree'], [null, 'taverne-calme']],
   mine: [[v('urgence', 'eboulement'), 'mine-eboulement'], [STORM, 'mine-tempete'], [null, 'mine-calme']],
-  forge: [[v('urgence', 'incendie'), 'forge-incendie'], [STORM, 'forge-tempete'], [null, 'forge-calme']],
+  // Incendie : le feu (forge-incendie) et une musique de fond par-dessus (forge-incendie-musique-1 et -2, au hasard).
+  forge: [[v('urgence', 'incendie'), 'forge-incendie', 'forge-incendie-musique'], [STORM, 'forge-tempete'], [null, 'forge-calme']],
   foret: [[STORM, 'foret-tempete'], [null, 'foret-calme']],
   ferme: [[STORM, 'ferme-tempete'], [null, 'ferme-calme']],
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],

@@ -17468,7 +17468,8 @@
                 "op": "eq",
                 "value": "incendie"
               },
-              "sound": "forge-incendie"
+              "sound": "forge-incendie",
+              "music": "forge-incendie-musique"
             },
             {
               "when": {
