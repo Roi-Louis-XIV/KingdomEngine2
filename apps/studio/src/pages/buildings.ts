@@ -1200,7 +1200,10 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
                   ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!audio.musicMoments, onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? (audio.musicMoments = { gapMin: 15, gapMax: 35, durationMin: 5, durationMax: 10 }) : delete audio.musicMoments; changed(); draw(); } }), 'Moments de musique au hasard')
                   : null,
                 audio.music && audio.musicMoments
-                  ? (['gapMin', 'gapMax', 'durationMin', 'durationMax'] as const).map((k) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, { gapMin: 'Pause min (min)', gapMax: 'Pause max (min)', durationMin: 'Musique min (min)', durationMax: 'Musique max (min)' }[k]), h('input', { type: 'number', min: 1, value: String(audio.musicMoments![k]), onchange: (e: Event) => { audio.musicMoments![k] = Math.max(1, Number((e.target as HTMLInputElement).value) || 1); changed(); } })))
+                  ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!audio.musicMoments.single, onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? (audio.musicMoments!.single = true) : delete audio.musicMoments!.single; changed(); draw(); } }), 'Un seul morceau à chaque fois')
+                  : null,
+                audio.music && audio.musicMoments
+                  ? (audio.musicMoments.single ? (['gapMin', 'gapMax'] as const) : (['gapMin', 'gapMax', 'durationMin', 'durationMax'] as const)).map((k) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, { gapMin: 'Pause min (min)', gapMax: 'Pause max (min)', durationMin: 'Musique min (min)', durationMax: 'Musique max (min)' }[k]), h('input', { type: 'number', min: 1, value: String(audio.musicMoments![k]), onchange: (e: Event) => { audio.musicMoments![k] = Math.max(1, Number((e.target as HTMLInputElement).value) || 1); changed(); } })))
                   : null,
                 h(
                   'label',

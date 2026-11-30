@@ -150,6 +150,8 @@ export class Mixer extends Readable {
   private readonly ffmpeg: string;
   /** Terminer le flux quand il n'y a plus ni ambiance ni réplique. */
   endWhenIdle = false;
+  /** Flux terminé : plus rien ne peut y être joué, il faut un nouveau mixeur. */
+  finished = false;
 
   constructor(ffmpeg: string, random: () => number = Math.random) {
     super({ highWaterMark: FRAME_BYTES * 5 });
@@ -221,7 +223,10 @@ export class Mixer extends Readable {
     // Jamais en boucle synchrone : laisse ffmpeg livrer ses données entre deux trames.
     setImmediate(() => {
       if (this.destroyed) return;
-      if (this.endWhenIdle && this.idle) this.push(null);
+      if (this.endWhenIdle && this.idle) {
+        this.finished = true;
+        this.push(null);
+      }
       else this.push(this.nextFrame());
     });
   }

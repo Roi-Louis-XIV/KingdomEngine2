@@ -300,6 +300,8 @@ export class VoiceWorkers implements VoiceBridge {
    * après la dernière réplique (le personnage ne paraît parler que lorsqu'il parle).
    */
   private mixer(l: Live): Mixer {
+    // Un mixeur qui s'est arrêté faute de son (ex. après la messe, ambiance coupée) ne joue plus rien : on en recrée un.
+    if (l.mixer && (l.mixer.finished || l.mixer.destroyed)) l.mixer = undefined;
     if (!l.mixer) {
       const m = new Mixer(ffmpegPath());
       l.mixer = m;

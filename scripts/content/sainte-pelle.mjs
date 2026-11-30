@@ -1495,7 +1495,18 @@ const FINALE_TIMING = (() => {
     return { duration: 36, cry: 3.5, voices: [] };
   }
 })();
-const FINALE_AT = 172; // minute du grondement
+const MESSE_AT = 170;
+// Durée de la messe la plus longue (scripts/content/sainte-pelle-finale.mjs) : la fin de séance vient juste après.
+const MESSE_SEC = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL('../../content/sainte-pelle/sons/messe.json', import.meta.url), 'utf8')).duration;
+  } catch {
+    return 56;
+  }
+})();
+// Fin de séance juste après la messe, et la finale s'enchaîne aussitôt.
+const FIN_AT = MESSE_AT + Math.ceil(MESSE_SEC + 1) / 60;
+const FINALE_AT = FIN_AT + 3 / 60; // le grondement, juste après la messe
 // Ordre de la panique dans la bande : Roland d'abord (« Il est revenu ! »), puis les autres.
 const PANIC = [['roland', 'roland-il-est-revenu'], ['maelis', 'maelis-panique'], ['edgar', 'edgar-panique'], ['agathe', 'agathe-panique'], ['wagner', 'wagner-panique'], ['sylvain', 'sylvain-panique'], ['anselme', 'anselme-panique']];
 // Chaque PNJ quitte le vocal 1 s après la fin de sa phrase dans la bande ; Anselme, qui joue la bande à l'église, part
@@ -1506,15 +1517,6 @@ const PANIC_AT = FINALE_TIMING.voices?.[0]?.at ?? 11;
 const FINALE_END = FINALE_TIMING.duration + 3; // 3 s de silence après la bande
 // Arrivées à la messe : un PNJ toutes les 10 s dans la minute qui précède (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
 const ARRIVALS = ['maelis', 'edgar', 'roland', 'wagner', 'sylvain', 'agathe'];
-const MESSE_AT = 170;
-// Durée de la messe la plus longue (scripts/content/sainte-pelle-finale.mjs) : la fin de séance vient juste après.
-const MESSE_SEC = (() => {
-  try {
-    return Math.max(...Object.values(JSON.parse(readFileSync(new URL('../../content/sainte-pelle/sons/messe.json', import.meta.url), 'utf8'))));
-  } catch {
-    return 72;
-  }
-})();
 
 
 // ---------------------------------------------------------------------------
@@ -1660,9 +1662,11 @@ const scenario = {
     // La messe : environ une minute (chant, parole d'Anselme selon la fin, chants, envoi ; scripts/content/sainte-pelle-finale.mjs).
     step(MESSE_AT, 'La messe', [
       ifThen(all(obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)), [set('eglise_ok', 'oui')]),
-      ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe'), voice('anselme-messe-longue-triomphe', 'eglise')], [set('fin', 'sans_ame'), voice('anselme-messe-longue-vide', 'eglise')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis'), voice('anselme-messe-longue-parvis', 'eglise')], [set('fin', 'report'), voice('anselme-messe-longue-report', 'eglise')])]),
+      ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe')], [set('fin', 'sans_ame')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis')], [set('fin', 'report')])]),
+      // La même messe quelle que soit la fin : un morceau d'église, puis le sermon d'Anselme (≈ 56 s).
+      voice('anselme-messe', 'eglise'),
     ], cases([v('fin', 'triomphe'), '🔔 **VALBRUME TRIOMPHANTE !** Messe dans la nef rebâtie ; les éclats de la pierre sont rendus à la terre au pied de l’autel. La montagne se tait, les cloches sonnent dans toute la vallée !'], [v('fin', 'sans_ame'), '⚡ **La pierre gronde encore.** Messe dans l’église neuve, mais des éclats manquent toujours. Cette nuit, on entendra encore la montagne grésiller…'], [v('fin', 'parvis'), '🙏 **La messe sur le parvis.** Messe en plein air devant les échafaudages ; les éclats réunis sont rendus à la terre. Le chantier continuera.'], [null, '🌧️ **La messe reportée.** Le Père Anselme prie depuis le pont, devant une église en ruine. Le chantier continue la semaine prochaine.'])),
-    step(MESSE_AT + Math.ceil(MESSE_SEC + 3) / 60, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'eglise'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'eglise')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
+    step(FIN_AT, 'Fin de séance', [set('acte', 'fin')], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
     // Finale de la bêta (Louis, 30 novembre) : UNE bande mixée à l'avance (scripts/content/sainte-pelle-finale.mjs), jouée
     // en même temps dans tous les lieux : le grondement monte, le cri de la bête le chevauche, et vers le milieu du cri
     // les PNJ paniquent l'un après l'autre. Chaque PNJ quitte le vocal juste après sa phrase. Puis silence, et la
@@ -1778,14 +1782,19 @@ const AMBIENCES = {
   ferme: [[STORM, 'ferme-tempete'], [null, 'ferme-calme']],
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],
   // Pendant la messe (de 170 min à la fin de séance), l'ambiance se tait ; pas de musique au hasard autour de la messe.
-  eglise: [[STORM, 'eglise-tempete'], [all(T('gte', 170), v('acte', 'releve')), '', ''], [T('gte', 160), 'eglise-calme', ''], [null, 'eglise-calme']],
+  eglise: [[STORM, 'eglise-tempete'], [all(T('gte', 170), any(v('acte', 'releve'), v('acte', 'fin'))), '', ''], [T('gte', 160), 'eglise-calme', ''], [null, 'eglise-calme']],
 };
 // Musique propre à un lieu, facultative (ex. « forge-musique » : fichiers forge-musique-1, -2… enchaînés au hasard),
 // par-dessus l'ambiance en temps normal. À ajouter ici, lieu par lieu, quand une musique existe.
 // Louis, 30 novembre : pas de musique en temps normal, sauf par moments au hasard (5 à 10 minutes), et à la taverne
 // quand un joueur demande à Edgar. Les musiques de la taverne : taverne-soiree-1 à -5 ; de l'église : eglise-musique-1 à -4.
 const MUSIQUE_DU_LIEU = { taverne: 'taverne-soiree', eglise: 'eglise-musique' };
-const MOMENTS_DE_MUSIQUE = { gapMin: 15, gapMax: 35, durationMin: 5, durationMax: 10 };
+// Taverne : 5 à 10 minutes de musique toutes les 15 à 35 min. Église : un seul morceau à la fois, au hasard toutes les
+// 10 à 25 min (jamais autour de la messe, ni pendant la tempête).
+const MOMENTS_DE_MUSIQUE = {
+  taverne: { gapMin: 15, gapMax: 35, durationMin: 5, durationMax: 10 },
+  eglise: { gapMin: 10, gapMax: 25, durationMin: 1, durationMax: 1, single: true },
+};
 // Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
 // les urgences la coupent ; la finale aussi.
 for (const k of Object.keys(AMBIENCES))
@@ -1799,7 +1808,7 @@ for (const b of world.buildings) {
     ...((b.audio?.welcome ?? WELCOME[b.id]) ? { welcome: b.audio?.welcome ?? WELCOME[b.id] } : {}),
     ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music !== undefined ? { music } : {}) }))] },
     // Musique du lieu : seulement par moments (au hasard, ou à la demande à la taverne).
-    ...(MUSIQUE_DU_LIEU[b.id] ? { music: MUSIQUE_DU_LIEU[b.id], musicMoments: MOMENTS_DE_MUSIQUE } : {}),
+    ...(MUSIQUE_DU_LIEU[b.id] ? { music: MUSIQUE_DU_LIEU[b.id], musicMoments: MOMENTS_DE_MUSIQUE[b.id] } : {}),
     volume: b.audio?.volume ?? 0.5,
   };
 }

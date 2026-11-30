@@ -334,6 +334,15 @@ export class Engine {
       const minutes = (lo: number, hi: number) => (lo + this.random() * Math.max(0, hi - lo)) * 60_000;
       const st = ((draft.music ??= {})[b.id] ??= { until: 0 });
       if (st.next === undefined) st.next = ctx.now + minutes(mm.gapMin, mm.gapMax);
+      if (mm.single) {
+        // Un seul morceau, joué en entier comme un son du lieu, sauf dans un moment silencieux ou sans musique.
+        if (ctx.now >= st.next) {
+          const amb = this.ambienceCaseIn(draft, b.id);
+          if (!(amb && (!amb.sound || amb.music === ''))) ctx.events.push({ type: 'audio.play', building: b.id, sound: b.audio!.music!, player: ctx.playerId });
+          st.next = ctx.now + minutes(mm.gapMin, mm.gapMax);
+        }
+        continue;
+      }
       if (ctx.now >= st.next) {
         if (st.until <= ctx.now) st.until = ctx.now + minutes(mm.durationMin, mm.durationMax);
         st.next = st.until + minutes(mm.gapMin, mm.gapMax);
@@ -536,11 +545,14 @@ export class Engine {
 
   /** Ambiance actuelle d'un bâtiment (première ligne dont la condition est vraie). */
   ambienceCase(buildingId: Id): SoundCase | undefined {
+    return this.ambienceCaseIn(structuredClone(this.state), buildingId);
+  }
+
+  private ambienceCaseIn(draft: WorldState, buildingId: Id): SoundCase | undefined {
     const b = this.world.buildings.find((x) => x.id === buildingId);
     const choice = b?.audio?.ambience;
     if (!choice) return undefined;
     if (typeof choice === 'string') return { sound: choice };
-    const draft = structuredClone(this.state);
     const ctx = this.ctx(draft, { id: '', player: '__ambience__', building: buildingId, screen: '', ui: {}, createdAt: 0 });
     return choice.cases.find((c) => evaluate(ctx, c.when).ok);
   }
@@ -551,6 +563,7 @@ export class Engine {
    */
   musicFor(buildingId: Id): Id | undefined {
     const b = this.world.buildings.find((x) => x.id === buildingId);
+    if (b?.audio?.musicMoments?.single) return this.ambienceCase(buildingId)?.music || undefined;
     const amb = this.ambienceCase(buildingId);
     if (amb?.music !== undefined) return amb.music || undefined;
     if (amb && !amb.sound) return undefined;

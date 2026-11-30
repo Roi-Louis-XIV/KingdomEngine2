@@ -1156,12 +1156,6 @@
                       "type": "variable.set",
                       "variable": "fin",
                       "value": "triomphe"
-                    },
-                    {
-                      "type": "audio.play",
-                      "sound": "anselme-messe-longue-triomphe",
-                      "building": "eglise",
-                      "character": "anselme"
                     }
                   ],
                   "else": [
@@ -1169,12 +1163,6 @@
                       "type": "variable.set",
                       "variable": "fin",
                       "value": "sans_ame"
-                    },
-                    {
-                      "type": "audio.play",
-                      "sound": "anselme-messe-longue-vide",
-                      "building": "eglise",
-                      "character": "anselme"
                     }
                   ]
                 }
@@ -1193,12 +1181,6 @@
                       "type": "variable.set",
                       "variable": "fin",
                       "value": "parvis"
-                    },
-                    {
-                      "type": "audio.play",
-                      "sound": "anselme-messe-longue-parvis",
-                      "building": "eglise",
-                      "character": "anselme"
                     }
                   ],
                   "else": [
@@ -1206,16 +1188,16 @@
                       "type": "variable.set",
                       "variable": "fin",
                       "value": "report"
-                    },
-                    {
-                      "type": "audio.play",
-                      "sound": "anselme-messe-longue-report",
-                      "building": "eglise",
-                      "character": "anselme"
                     }
                   ]
                 }
               ]
+            },
+            {
+              "type": "audio.play",
+              "sound": "anselme-messe",
+              "building": "eglise",
+              "character": "anselme"
             }
           ],
           "announce": {
@@ -1254,41 +1236,18 @@
           }
         },
         {
-          "afterMinutes": 171.25,
+          "afterMinutes": 170.95,
           "name": "Fin de séance",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 171.25
+              "value": 170.95
             },
             {
               "type": "variable.set",
               "variable": "acte",
               "value": "fin"
-            },
-            {
-              "type": "audio.play",
-              "sound": "maelis-fin",
-              "building": "eglise",
-              "character": "maelis"
-            },
-            {
-              "type": "if",
-              "when": {
-                "type": "variable",
-                "variable": "fin",
-                "op": "eq",
-                "value": "triomphe"
-              },
-              "then": [
-                {
-                  "type": "audio.play",
-                  "sound": "edgar-tournee-finale",
-                  "building": "eglise",
-                  "character": "edgar"
-                }
-              ]
             }
           ],
           "announce": {
@@ -1309,13 +1268,13 @@
           }
         },
         {
-          "afterMinutes": 172,
+          "afterMinutes": 171,
           "name": "Le grondement",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172
+              "value": 171
             },
             {
               "type": "variable.set",
@@ -1370,13 +1329,13 @@
           ]
         },
         {
-          "afterMinutes": 172.05833333333334,
+          "afterMinutes": 171.05833333333334,
           "name": "Le cri de la bête",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.05833333333334
+              "value": 171.05833333333334
             },
             {
               "type": "variable.set",
@@ -1386,13 +1345,13 @@
           ]
         },
         {
-          "afterMinutes": 172.181,
+          "afterMinutes": 171.181,
           "name": "La panique",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.181
+              "value": 171.181
             },
             {
               "type": "variable.set",
@@ -1402,13 +1361,13 @@
           ]
         },
         {
-          "afterMinutes": 172.27633333333333,
+          "afterMinutes": 171.27633333333333,
           "name": "Fuite : roland",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.27633333333333
+              "value": 171.27633333333333
             },
             {
               "type": "variable.set",
@@ -1418,13 +1377,13 @@
           ]
         },
         {
-          "afterMinutes": 172.31966666666668,
+          "afterMinutes": 171.31966666666668,
           "name": "Fuite : maelis",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.31966666666668
+              "value": 171.31966666666668
             },
             {
               "type": "variable.set",
@@ -1434,13 +1393,13 @@
           ]
         },
         {
-          "afterMinutes": 172.36116666666666,
+          "afterMinutes": 171.36116666666666,
           "name": "Fuite : edgar",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.36116666666666
+              "value": 171.36116666666666
             },
             {
               "type": "variable.set",
@@ -1450,13 +1409,13 @@
           ]
         },
         {
-          "afterMinutes": 172.42383333333333,
+          "afterMinutes": 171.42383333333333,
           "name": "Fuite : agathe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.42383333333333
+              "value": 171.42383333333333
             },
             {
               "type": "variable.set",
@@ -1466,13 +1425,13 @@
           ]
         },
         {
-          "afterMinutes": 172.46616666666668,
+          "afterMinutes": 171.46616666666668,
           "name": "Fuite : wagner",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.46616666666668
+              "value": 171.46616666666668
             },
             {
               "type": "variable.set",
@@ -1482,13 +1441,13 @@
           ]
         },
         {
-          "afterMinutes": 172.53366666666668,
+          "afterMinutes": 171.53366666666668,
           "name": "Fuite : sylvain",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.53366666666668
+              "value": 171.53366666666668
             },
             {
               "type": "variable.set",
@@ -1498,13 +1457,13 @@
           ]
         },
         {
-          "afterMinutes": 172.6055,
+          "afterMinutes": 171.6055,
           "name": "Fuite : anselme",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.6055
+              "value": 171.6055
             },
             {
               "type": "variable.set",
@@ -1514,13 +1473,13 @@
           ]
         },
         {
-          "afterMinutes": 172.63883333333334,
+          "afterMinutes": 171.63883333333334,
           "name": "Le silence retombe",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 172.63883333333334
+              "value": 171.63883333333334
             },
             {
               "type": "variable.set",
@@ -24621,10 +24580,21 @@
                     "value": 170
                   },
                   {
-                    "type": "variable",
-                    "variable": "acte",
-                    "op": "eq",
-                    "value": "releve"
+                    "type": "any",
+                    "conditions": [
+                      {
+                        "type": "variable",
+                        "variable": "acte",
+                        "op": "eq",
+                        "value": "releve"
+                      },
+                      {
+                        "type": "variable",
+                        "variable": "acte",
+                        "op": "eq",
+                        "value": "fin"
+                      }
+                    ]
                   }
                 ]
               },
@@ -24648,10 +24618,11 @@
         },
         "music": "eglise-musique",
         "musicMoments": {
-          "gapMin": 15,
-          "gapMax": 35,
-          "durationMin": 5,
-          "durationMax": 10
+          "gapMin": 10,
+          "gapMax": 25,
+          "durationMin": 1,
+          "durationMax": 1,
+          "single": true
         },
         "volume": 0.5
       }

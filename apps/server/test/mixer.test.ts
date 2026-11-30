@@ -163,3 +163,15 @@ test('mixeur : musique par-dessus l’ambiance (les deux jouent ensemble, la mus
   assert.equal(m.musicNow, undefined);
   assert.equal(m.ambienceNow, calme);
 });
+
+test('mixeur : un flux arrêté faute de son est marqué terminé (le worker en recrée un pour le son suivant)', { skip: !hasFfmpeg && 'ffmpeg absent' }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mix-'));
+  const m = new Mixer(FFMPEG);
+  t.after(() => m.destroy());
+  m.endWhenIdle = true;
+  m.say(tone(dir, 'messe', 440, 0.2), 1);
+  const ended = new Promise((r) => m.once('end', r));
+  m.resume();
+  await ended;
+  assert.equal(m.finished, true);
+});

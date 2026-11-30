@@ -510,8 +510,11 @@ export interface BuildingAudio {
    * Par-dessus le fond sonore ; une ligne d'ambiance silencieuse ou avec `music: ''` la coupe.
    */
   music?: Id;
-  /** Moments de musique au hasard : une pause de gapMin à gapMax minutes, puis durationMin à durationMax minutes de musique. */
-  musicMoments?: { gapMin: number; gapMax: number; durationMin: number; durationMax: number };
+  /**
+   * Moments de musique au hasard : une pause de gapMin à gapMax minutes, puis durationMin à durationMax minutes de musique.
+   * `single` : à chaque moment, un seul morceau joué en entier (pas de durée), puis de nouveau une pause.
+   */
+  musicMoments?: { gapMin: number; gapMax: number; durationMin: number; durationMax: number; single?: boolean };
   /** Son joué à l'arrivée du Voice Worker. */
   welcome?: Id;
   /** Volume 0–1 (défaut 0.6). */
