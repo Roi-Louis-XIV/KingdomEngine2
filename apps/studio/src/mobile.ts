@@ -235,6 +235,20 @@ async function livePage(main: HTMLElement): Promise<Cleanup> {
     }
   };
 
+  const seek = async (e: any, minutes: number) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await post(`/api/servers/${s.id}/events/${e.id}/seek`, { minutes });
+      toast(`« ${e.name} » avancé de 10 min.`);
+      await load();
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      busy = false;
+    }
+  };
+
   const draw = () => {
     if (!data.published) return void clear(main, h('div', { class: 'm-empty' }, h('h2', null, 'Rien n’est publié'), h('p', null, 'Publie le monde depuis un ordinateur pour piloter ses événements.')));
     const w = data.weather;
@@ -270,7 +284,12 @@ async function livePage(main: HTMLElement): Promise<Cleanup> {
                 'div',
                 { class: 'm-actions' },
                 active
-                  ? [e.status === 'paused' ? btn('Reprendre', 'resume', 'primary') : null, btn('Recommencer', 'restart', ''), btn('Arrêter', 'stop', 'danger')]
+                  ? [
+                      e.status === 'paused' ? btn('Reprendre', 'resume', 'primary') : null,
+                      h('button', { class: 'btn', disabled: !manager, onclick: () => void seek(e, elapsed / 60000 + 10) }, '⏩ +10 min'),
+                      btn('Recommencer', 'restart', ''),
+                      btn('Arrêter', 'stop', 'danger'),
+                    ]
                   : btn('Lancer', 'start', 'primary'),
               ),
             );

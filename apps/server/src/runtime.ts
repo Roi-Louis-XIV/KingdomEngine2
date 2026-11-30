@@ -189,6 +189,14 @@ export class Runtimes {
     this.dispatch(serverId, events);
   }
 
+  /** Avance un événement en cours jusqu'à une minute de son déroulé (pour tester vite). */
+  eventSeek(serverId: string, account: Account, eventId: string, toMinutes: number): void {
+    const name = this.require(serverId).world.events?.find((e) => e.id === eventId)?.name ?? eventId;
+    const events = this.control(serverId, account, `Événement « ${name} » avancé à ${Math.round(toMinutes)} min`, (e) => e.eventSeek(eventId, toMinutes));
+    this.platform.logActivity(serverId, null, null, `⏩ « ${name} » avancé à ${Math.round(toMinutes)} min par ${account.displayName}`);
+    this.dispatch(serverId, events);
+  }
+
   setEventAuto(serverId: string, account: Account, eventId: string, auto: boolean): void {
     const name = this.require(serverId).world.events?.find((e) => e.id === eventId)?.name ?? eventId;
     this.control(serverId, account, `Programmation de « ${name} » ${auto ? 'activée' : 'coupée'}`, (e) => e.setEventAuto(eventId, auto));

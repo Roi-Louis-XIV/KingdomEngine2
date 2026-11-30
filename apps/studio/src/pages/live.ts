@@ -137,7 +137,23 @@ export async function livePage(main: HTMLElement) {
                         e.durationMs ? e.steps.map((sp: any, i: number) => h('span', { class: `marker${i < e.stepsDone ? ' done' : ''}`, style: `left:${Math.min(100, (sp.afterMinutes * 60000 / e.durationMs) * 100)}%`, title: sp.name })) : null,
                       ),
                       h('div', { class: 'progress-legend' }, h('b', null, clock(elapsed)), e.durationMs ? h('span', { class: 'muted' }, ` sur ${clock(e.durationMs)} · reste ${clock(e.durationMs - elapsed)}`) : h('span', { class: 'muted' }, ' écoulées')),
-                      e.steps.length ? h('ol', { class: 'steps-mini' }, e.steps.map((sp: any, i: number) => h('li', { class: i < e.stepsDone ? 'done' : '' }, `${Math.round(sp.afterMinutes)} min — ${sp.name}`))) : null,
+                      e.steps.length
+                        ? h(
+                            'ol',
+                            { class: 'steps-mini' },
+                            e.steps.map((sp: any, i: number) =>
+                              h(
+                                'li',
+                                { class: i < e.stepsDone ? 'done' : '' },
+                                `${Math.round(sp.afterMinutes)} min — ${sp.name}`,
+                                // Pour tester vite : sauter directement à une étape à venir.
+                                manager && i >= e.stepsDone && sp.afterMinutes * 60000 > elapsed
+                                  ? h('button', { class: 'link small', title: 'Avancer le temps de l’événement jusqu’à cette étape (les étapes d’avant s’exécutent)', onclick: () => void act(`events/${e.id}/seek`, { minutes: sp.afterMinutes }, `« ${e.name} » avancé à ${Math.round(sp.afterMinutes)} min.`) }, ' ⏩ y aller')
+                                  : null,
+                              ),
+                            ),
+                          )
+                        : null,
                     )
                   : h(
                       'p',
@@ -153,6 +169,7 @@ export async function livePage(main: HTMLElement) {
                     'div',
                     { class: 'event-actions' },
                     e.status === 'running' ? [btn('Pause', 'pause'), btn('Arrêter', 'stop', 'danger'), btn('Redémarrer', 'restart')] : null,
+                    active ? [5, 15].map((m) => h('button', { class: 'btn small', disabled: !manager, title: 'Pour tester vite : fait passer le temps de l’événement', onclick: () => void act(`events/${e.id}/seek`, { minutes: elapsed / 60000 + m }, `« ${e.name} » avancé de ${m} min.`) }, `⏩ +${m} min`)) : null,
                     e.status === 'paused' ? [btn('Reprendre', 'resume', 'primary'), btn('Arrêter', 'stop', 'danger'), btn('Redémarrer', 'restart')] : null,
                     !active ? btn('Démarrer', 'start', 'primary') : null,
                   ),

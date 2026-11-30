@@ -556,3 +556,18 @@ test('musique : à l’église, des moments de 5 à 10 minutes au hasard, sépar
   assert.ok(on / starts >= 4 && on / starts <= 11, `5 à 10 minutes chacun (${(on / starts).toFixed(1)})`);
   assert.ok(on < 90, 'surtout du silence');
 });
+
+test('tester vite : avancer le scénario jusqu’à une étape exécute toutes les étapes d’avant', () => {
+  const { engine } = started();
+  const ev = engine.world.events!.find((e) => e.id === 'scenario')!;
+  engine.eventSeek('scenario', 90);
+  const st = engine.snapshot().events.scenario!;
+  const due = ev.steps.filter((s) => s.afterMinutes <= 90).length;
+  assert.equal(st.stepsDone, due, 'toutes les étapes jusqu’à 90 min');
+  assert.equal(engine.ambienceFor('taverne'), 'taverne-tempete', 'on est en pleine tempête');
+  assert.throws(() => engine.eventSeek('scenario', 30), /On ne peut qu’avancer/);
+  // En pause : avance, puis reste en pause.
+  engine.eventControl('scenario', 'pause');
+  engine.eventSeek('scenario', 100);
+  assert.equal(engine.snapshot().events.scenario!.status, 'paused');
+});

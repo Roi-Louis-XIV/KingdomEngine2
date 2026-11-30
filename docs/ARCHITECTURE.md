@@ -178,6 +178,7 @@ Voir `packages/engine/src/model.ts`.
 ## Studio mobile
 
 - `apps/studio/src/mobile.ts` : sur un écran de moins de 760 px, le Studio passe en vue de supervision épurée. Elle a trois onglets en bas : Accueil (événement en cours, chiffres, activité récente), En direct (météo affichée, événements à lancer, arrêter, recommencer ou reprendre, avec confirmation) et Joueurs (liste, puis fiche en lecture seule : statistiques, métiers, équipement, sac).
+- Tester vite sur Discord : `Engine.eventSeek(id, minutes)` (route `POST /api/servers/:id/events/:eid/seek {minutes}`) avance un événement en cours jusqu’à une minute de son déroulé ; toutes les étapes d’ici là s’exécutent dans l’ordre, on ne revient pas en arrière, une pause reste une pause. Studio › En direct : boutons « ⏩ +5 min », « ⏩ +15 min » et « ⏩ y aller » sur chaque étape à venir ; vue mobile : « ⏩ +10 min ».
 - Rien ne s'y modifie à part les événements : les pages de création et de réglage (bâtiments, météo, quêtes, objets, Discord…) affichent « À faire sur ordinateur ».
 - Le menu ⋯ permet de changer de serveur, d'afficher la version complète (choix mémorisé dans `localStorage` sous la clé `ke-vue`) ou de se déconnecter. En version complète sur un petit écran, le bouton « 📱 Version mobile » du menu revient à la vue mobile.
 

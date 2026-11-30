@@ -385,6 +385,7 @@ export function registerApi(router: Router, deps: ApiDeps) {
     const s = server(r, 'manager');
     const cmd = r.params.cmd!;
     if (cmd === 'auto') runtimes.setEventAuto(s.id, me(r), r.params.eid!, !!r.body.enabled);
+    else if (cmd === 'seek') runtimes.eventSeek(s.id, me(r), r.params.eid!, Number(r.body.minutes));
     else if (['start', 'stop', 'pause', 'resume', 'restart'].includes(cmd)) runtimes.eventControl(s.id, me(r), r.params.eid!, cmd as 'start');
     else throw new HttpError(404, 'Commande inconnue.');
     deps.voice.refresh();

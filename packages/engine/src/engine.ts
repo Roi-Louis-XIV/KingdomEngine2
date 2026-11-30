@@ -390,6 +390,34 @@ export class Engine {
     });
   }
 
+  /**
+   * Pour tester vite : fait sauter un événement en cours jusqu'à la minute `toMinutes` de son déroulé.
+   * Toutes les étapes d'ici là s'exécutent dans l'ordre (comme si le temps avait passé) ; on ne revient pas en arrière.
+   */
+  eventSeek(id: Id, toMinutes: number): EngineEvent[] {
+    const ev = (this.world.events ?? []).find((e) => e.id === id);
+    if (!ev) throw new RuleError('Événement inconnu.');
+    return this.transact((draft) => {
+      const ctx = this.worldCtx(draft);
+      const st = draft.events[id];
+      if (!st || (st.status !== 'running' && st.status !== 'paused')) throw new RuleError('L’événement n’est pas en cours : démarre-le d’abord.');
+      const now = this.elapsed(st, ctx.now);
+      const target = Math.round(toMinutes * 60_000);
+      if (!(target > now)) throw new RuleError('On ne peut qu’avancer : redémarre l’événement pour revenir au début.');
+      const paused = st.status === 'paused';
+      st.status = 'running';
+      st.elapsedMs = target;
+      st.resumedAt = ctx.now;
+      this.advanceEvent(ctx, ev, st);
+      if (paused && st.status === 'running') {
+        st.elapsedMs = this.elapsed(st, ctx.now);
+        st.resumedAt = undefined;
+        st.status = 'paused';
+      }
+      return ctx.events;
+    });
+  }
+
   /** Active ou coupe la programmation automatique d'un événement. */
   setEventAuto(id: Id, auto: boolean): void {
     const ev = (this.world.events ?? []).find((e) => e.id === id);
