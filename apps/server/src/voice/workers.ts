@@ -28,7 +28,7 @@ import type { Runtimes } from '../runtime.ts';
 import type { VoiceBridge } from '../bridges.ts';
 import type { CoreBot } from '../discord/core.ts';
 import { VoicePool, type Presence } from './pool.ts';
-import { departedKeys, desiredPresences, type BuildingChannels } from './planner.ts';
+import { departedKeys, desiredPresences, firstVisit, type BuildingChannels } from './planner.ts';
 
 export interface WorkerConfig {
   key: string;
@@ -68,6 +68,8 @@ export class VoiceWorkers implements VoiceBridge {
   private readonly platform: Platform;
   private readonly runtimes: Runtimes;
   private readonly core: CoreBot;
+  /** Joueurs déjà salués, par lieu (« serveur:lieu ») : le salut n'est dit qu'à leur première venue. */
+  private readonly greeted = new Map<string, Set<string>>();
   private readonly audioDir: string;
   private unplaced: { serverId: string; building: string; reason: string }[] = [];
   private readonly ffmpeg: boolean;
@@ -266,8 +268,8 @@ export class VoiceWorkers implements VoiceBridge {
         l.mixer.setMusic(undefined, p.volume);
         l.mixer.endWhenIdle = true;
       }
-      // Le premier joueur arrive (salon vide jusque-là) : le personnage salue une fois, pas à chaque arrivée.
-      if (p.greet && (fresh || !before?.greet)) this.greet(l, p);
+      // Le salon se remplit : le personnage salue, mais seulement si quelqu'un vient ici pour la première fois.
+      if (p.greet && (fresh || !before?.greet) && firstVisit(this.greeted, `${p.serverId}:${p.building}`, this.core.voiceMembers(p.guildId, p.channelId))) this.greet(l, p);
       this.repeatMessage(l, p);
       this.scheduleChatter(l);
     } catch (e) {

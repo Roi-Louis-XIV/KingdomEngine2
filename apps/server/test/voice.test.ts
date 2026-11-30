@@ -277,3 +277,23 @@ test('voix : en soirée, la taverne garde son ambiance calme et joue la musique 
   assert.equal(storm.ambience, 'ferme-tempete');
   assert.equal(storm.music, undefined);
 });
+
+test('salut : seulement à la première venue d’un joueur dans un lieu, et jamais quand le monde est fermé', async () => {
+  const { firstVisit } = await import('../src/voice/planner.ts');
+  const greeted = new Map<string, Set<string>>();
+  assert.equal(firstVisit(greeted, 's:taverne', ['alice']), true, 'première venue d’Alice');
+  assert.equal(firstVisit(greeted, 's:taverne', ['alice']), false, 'elle revient : pas de salut');
+  assert.equal(firstVisit(greeted, 's:taverne', ['alice', 'bob']), true, 'Bob vient pour la première fois');
+  assert.equal(firstVisit(greeted, 's:forge', ['alice']), true, 'autre lieu, première venue');
+  const { readFileSync } = await import('node:fs');
+  const { Engine } = await import('../../../packages/engine/src/index.ts');
+  const world = JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/world.json', import.meta.url), 'utf8'));
+  const engine = new Engine(world);
+  const channels = Object.fromEntries(world.buildings.map((b: { id: string }) => [b.id, { voice: `vc-${b.id}` }]));
+  const plan = () => desiredPresences({ serverId: 's', guildId: 'g1', engine, channels, occupancy: new Map([['vc-mine', 1]]) });
+  assert.equal(plan()[0]!.greet, true);
+  engine.setVariable('acte', 'apocalypse');
+  engine.setVariable('apocalypse', 'attente');
+  engine.setVariable('monde', 'ferme');
+  assert.equal(plan()[0]!.greet, false, 'fin de la bêta : juste la musique et le message');
+});

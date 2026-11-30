@@ -179,6 +179,13 @@ export class CoreBot implements DiscordBridge {
   }
 
   /** Occupation (joueurs humains) des salons vocaux d'un serveur Discord. */
+  /** Joueurs (pas les bots) présents dans un salon vocal. */
+  voiceMembers(guildId: string, channelId: string): string[] {
+    const g = this.client.guilds.cache.get(guildId);
+    if (!g) return [];
+    return [...g.voiceStates.cache.values()].filter((vs) => vs.channelId === channelId && !vs.member?.user.bot).map((vs) => vs.id);
+  }
+
   occupancy(guildId: string): Map<string, number> {
     const out = new Map<string, number>();
     const g = this.client.guilds.cache.get(guildId);

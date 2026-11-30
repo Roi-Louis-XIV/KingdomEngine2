@@ -558,6 +558,14 @@ export class Engine {
     return b?.audio?.music && st && st.until > this.now() ? b.audio.music : undefined;
   }
 
+  /** Le monde est-il fermé (world.closure) ? */
+  isClosed(): boolean {
+    const c = this.world.closure;
+    if (!c) return false;
+    const ctx = this.ctx(structuredClone(this.state), { id: '', player: '__closure__', building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: 0 });
+    return evaluate(ctx, c.when).ok;
+  }
+
   /** Son d'ambiance en boucle (undefined = rien ou silence). */
   ambienceFor(buildingId: Id): Id | undefined {
     return this.ambienceCase(buildingId)?.sound || undefined;
