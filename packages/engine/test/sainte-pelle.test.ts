@@ -616,6 +616,6 @@ test('messe : l’ambiance de l’église se tait pendant la messe, puis revient
   engine.eventSeek('scenario', 170.2);
   assert.equal(engine.ambienceFor('eglise'), undefined, 'silence pendant la messe');
   assert.equal(engine.musicFor('eglise'), undefined);
-  engine.eventSeek('scenario', 171.2);
+  engine.eventSeek('scenario', 171.3);
   assert.equal(engine.ambienceFor('eglise'), 'eglise-calme', 'fin de séance : l’ambiance revient');
 });

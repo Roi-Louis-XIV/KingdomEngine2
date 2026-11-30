@@ -1254,13 +1254,13 @@
           }
         },
         {
-          "afterMinutes": 171.1,
+          "afterMinutes": 171.25,
           "name": "Fin de séance",
           "actions": [
             {
               "type": "variable.set",
               "variable": "t",
-              "value": 171.1
+              "value": 171.25
             },
             {
               "type": "variable.set",

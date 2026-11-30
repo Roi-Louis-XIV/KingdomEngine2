@@ -1506,6 +1506,14 @@ const PANIC_END = PANIC_START + (PANIC.length - 1) * PANIC_GAP + PANIC_LEAVE; //
 // Arrivées à la messe : un PNJ toutes les 10 s dans la minute qui précède (Anselme, déjà sur place, accueille d'abord), une seule phrase chacun.
 const ARRIVALS = ['maelis', 'edgar', 'roland', 'wagner', 'sylvain', 'agathe'];
 const MESSE_AT = 170;
+// Durée de la messe la plus longue (scripts/content/sainte-pelle-finale.mjs) : la fin de séance vient juste après.
+const MESSE_SEC = (() => {
+  try {
+    return Math.max(...Object.values(JSON.parse(readFileSync(new URL('../../content/sainte-pelle/sons/messe.json', import.meta.url), 'utf8'))));
+  } catch {
+    return 72;
+  }
+})();
 
 
 // ---------------------------------------------------------------------------
@@ -1653,7 +1661,7 @@ const scenario = {
       ifThen(all(obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)), [set('eglise_ok', 'oui')]),
       ifThen(v('eglise_ok', 'oui'), [ifThen(v('eclats', 6, 'gte'), [set('fin', 'triomphe'), voice('anselme-messe-longue-triomphe', 'eglise')], [set('fin', 'sans_ame'), voice('anselme-messe-longue-vide', 'eglise')])], [ifThen(v('eclats', 6, 'gte'), [set('fin', 'parvis'), voice('anselme-messe-longue-parvis', 'eglise')], [set('fin', 'report'), voice('anselme-messe-longue-report', 'eglise')])]),
     ], cases([v('fin', 'triomphe'), '🔔 **VALBRUME TRIOMPHANTE !** Messe dans la nef rebâtie ; les éclats de la pierre sont rendus à la terre au pied de l’autel. La montagne se tait, les cloches sonnent dans toute la vallée !'], [v('fin', 'sans_ame'), '⚡ **La pierre gronde encore.** Messe dans l’église neuve, mais des éclats manquent toujours. Cette nuit, on entendra encore la montagne grésiller…'], [v('fin', 'parvis'), '🙏 **La messe sur le parvis.** Messe en plein air devant les échafaudages ; les éclats réunis sont rendus à la terre. Le chantier continuera.'], [null, '🌧️ **La messe reportée.** Le Père Anselme prie depuis le pont, devant une église en ruine. Le chantier continue la semaine prochaine.'])),
-    step(MESSE_AT + 1.1, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'eglise'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'eglise')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
+    step(MESSE_AT + Math.ceil(MESSE_SEC + 3) / 60, 'Fin de séance', [set('acte', 'fin'), voice('maelis-fin', 'eglise'), ifThen(v('fin', 'triomphe'), [voice('edgar-tournee-finale', 'eglise')])], cases([v('fete', 'reussie'), '🎉 **Le banquet de la Sainte Pelle est servi !** Le tableau d’honneur est sur la Place. Profitez de la fête…'], [null, '🔔 **La fête s’achève à Valbrume.** Le tableau d’honneur est sur la Place. Profitez de ces derniers instants…'])),
     // Finale de la bêta (Louis, 30 novembre) : le grondement monte, le cri de la bête le coupe (une bande jouée dans
     // tous les lieux), PUIS les PNJ hurlent un par un, chacun avec sa voix, et quittent le salon vocal juste après.
     // Enfin silence, puis musique d'attente et message du narrateur, en boucle.

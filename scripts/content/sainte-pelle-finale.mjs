@@ -3,8 +3,8 @@
 // 1. finale-apocalypse : la bande jouée en même temps dans tous les lieux. Un gros grondement monte de la montagne,
 //    puis le cri de la bête le coupe net. Les PNJ crient ENSUITE, chacun avec sa propre voix, un par un, puis quittent
 //    le salon vocal (géré par le scénario, d'après le minutage écrit dans finale-apocalypse.json).
-// 2. anselme-messe-longue-<fin> : la messe du Père Anselme, environ une minute, pour chacune des 4 fins :
-//    chant d'entrée, la parole d'Anselme sur un fond d'orgue, chant, envoi.
+// 2. anselme-messe-longue-<fin> : la messe du Père Anselme (≈ 1 min), pour chacune des 4 fins :
+//    chant d'entrée, son sermon (anselme-sermon) sur un fond d'orgue, sa phrase selon la fin, envoi.
 //
 // Usage : node scripts/content/sainte-pelle-finale.mjs   (ffmpeg requis ; à relancer si un son est remplacé)
 import { execFileSync } from 'node:child_process';
@@ -49,37 +49,39 @@ const timeline = { duration: Number(total.toFixed(2)), cry: cryAt, cryPeak: Numb
 writeFileSync(join(SONS, 'finale-apocalypse.json'), JSON.stringify(timeline, null, 2) + '\n');
 console.log(timeline);
 
-// Messes d'une minute : chant d'entrée, parole d'Anselme sur l'orgue, deux chants, envoi.
-const clean = (key, i, target = -18) => {
+// Messes (≈ 1 min) : chant d'entrée, le sermon du Père Anselme (enregistré par Louis) sur un fond d'orgue,
+// sa phrase selon la fin obtenue, puis l'envoi. La durée de chaque messe est écrite dans messe.json (le scénario s'en sert).
+const clean = (key, target = -18) => {
   const o = join(tmp, `${key}.wav`);
   ff(['-i', join(SONS, `${key}.mp3`), '-af', `silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=${target}:TP=-2:LRA=11`, '-ar', '48000', '-ac', '2', o]);
   return { f: o, d: duration(o) };
 };
-const entree = clean('eglise-musique-2', 0, -22);
-const fond = clean('eglise-musique-4', 0, -30);
-const chant = clean('eglise-musique-3', 0, -22);
-const chant2 = clean('eglise-musique-4', 0, -22);
-const envoi = clean('eglise-musique-1', 0, -22);
+const entree = clean('eglise-musique-2', -22);
+const sermon = clean('anselme-sermon', -16);
+const envoi = clean('eglise-musique-1', -22);
+const fondSrc = clean('eglise-musique-4', -31);
+const durations = {};
 for (const fin of ['triomphe', 'vide', 'parvis', 'report']) {
-  const parole = clean(`anselme-messe-${fin}`, 0, -16);
-  const tParole = entree.d - 1.5; // la parole commence pendant la fin du chant d'entrée
-  const tChant = tParole + Math.max(parole.d, 10) + 1.5;
-  const tChant2 = tChant + chant.d - 1;
-  const tEnvoi = tChant2 + chant2.d - 1;
+  const parole = clean(`anselme-messe-${fin}`, -16);
+  const tSermon = entree.d - 2; // le sermon commence pendant la fin du chant d'entrée
+  const tParole = tSermon + sermon.d + 0.8;
+  const tEnvoi = tParole + parole.d + 0.5;
+  const fondLen = tEnvoi - tSermon + 1;
   const end = tEnvoi + envoi.d;
   const o = join(SONS, `anselme-messe-longue-${fin}.mp3`);
   ff([
-    '-i', entree.f, '-i', fond.f, '-i', parole.f, '-i', chant.f, '-i', envoi.f, '-i', chant2.f,
+    '-i', entree.f, '-stream_loop', '-1', '-i', fondSrc.f, '-i', sermon.f, '-i', parole.f, '-i', envoi.f,
     '-filter_complex',
-    `[0]afade=t=in:d=1.5,afade=t=out:st=${(entree.d - 2).toFixed(2)}:d=2[a];` +
-      `[1]afade=t=in:d=1.5,afade=t=out:st=${Math.max(0.5, fond.d - 2).toFixed(2)}:d=2,adelay=${Math.round(tParole * 1000)}:all=1[b];` +
-      `[2]adelay=${Math.round((tParole + 0.8) * 1000)}:all=1[c];` +
-      `[3]afade=t=in:d=1,adelay=${Math.round(tChant * 1000)}:all=1[d];` +
-      `[4]afade=t=out:st=${(envoi.d - 2.5).toFixed(2)}:d=2.5,adelay=${Math.round(tEnvoi * 1000)}:all=1[e];` +
-      `[5]afade=t=in:d=1,adelay=${Math.round(tChant2 * 1000)}:all=1[f];` +
-      `[a][b][c][d][f][e]amix=inputs=6:normalize=0:duration=longest,alimiter=limit=0.9,atrim=0:${end.toFixed(2)}[out]`,
+    `[0]afade=t=in:d=1.5,afade=t=out:st=${(entree.d - 2.5).toFixed(2)}:d=2.5[a];` +
+      `[1]atrim=0:${fondLen.toFixed(2)},afade=t=in:d=2,afade=t=out:st=${(fondLen - 2).toFixed(2)}:d=2,adelay=${Math.round(tSermon * 1000)}:all=1[b];` +
+      `[2]adelay=${Math.round(tSermon * 1000)}:all=1[c];` +
+      `[3]adelay=${Math.round(tParole * 1000)}:all=1[d];` +
+      `[4]afade=t=in:d=0.5,afade=t=out:st=${(envoi.d - 2.5).toFixed(2)}:d=2.5,adelay=${Math.round(tEnvoi * 1000)}:all=1[e];` +
+      `[a][b][c][d][e]amix=inputs=5:normalize=0:duration=longest,alimiter=limit=0.9,atrim=0:${end.toFixed(2)}[out]`,
     '-map', '[out]', '-c:a', 'libmp3lame', '-b:a', '192k', o,
   ]);
+  durations[fin] = Number(end.toFixed(1));
   console.log(`messe ${fin} : ${end.toFixed(1)} s`);
 }
+writeFileSync(join(SONS, 'messe.json'), JSON.stringify(durations, null, 2) + '\n');
 rmSync(tmp, { recursive: true, force: true });
