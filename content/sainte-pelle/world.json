@@ -5552,7 +5552,8 @@
                 "op": "eq",
                 "value": "veille"
               },
-              "sound": "place-fete"
+              "sound": "place-fete",
+              "music": "place-fete-musique"
             },
             {
               "sound": "place-calme"

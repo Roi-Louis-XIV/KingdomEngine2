@@ -263,4 +263,9 @@ test('voix : en soirée, la taverne garde son ambiance calme et joue la musique 
   engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'urgence', value: 'incendie' }]);
   assert.equal(forge().ambience, 'forge-incendie');
   assert.equal(forge().music, 'forge-incendie-musique');
+  // Veille de fête sur la place : l'ambiance de fête et ses musiques par-dessus.
+  engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'acte', value: 'veille' }]);
+  const place = desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-place', 1]]) }).find((p) => p.building === 'place' && p.holder)!;
+  assert.equal(place.ambience, 'place-fete');
+  assert.equal(place.music, 'place-fete-musique');
 });

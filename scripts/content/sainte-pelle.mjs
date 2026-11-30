@@ -1733,7 +1733,8 @@ const FINALE = [
 // Tant qu'elle n'est pas enregistrée, il salue avec une de ses répliques de vie du moment.
 const WELCOME = { place: 'maelis-accueil', mine: 'roland-accueil', forge: 'wagner-accueil', foret: 'sylvain-accueil', ferme: 'agathe-accueil', eglise: 'anselme-accueil' };
 const AMBIENCES = {
-  place: [[STORM, 'place-tempete'], [v('acte', 'veille'), 'place-fete'], [null, 'place-calme']],
+  // Veille de fête : l'ambiance de fête (place-fete) et les musiques de fête par-dessus (place-fete-musique-1, -2…, au hasard).
+  place: [[STORM, 'place-tempete'], [v('acte', 'veille'), 'place-fete', 'place-fete-musique'], [null, 'place-calme']],
   // Soirée : l'ambiance calme continue et les musiques de soirée (taverne-soiree-1 à -4) passent par-dessus, au hasard.
   taverne: [[STORM, 'taverne-tempete'], [v('soiree', 'oui'), 'taverne-calme', 'taverne-soiree'], [null, 'taverne-calme']],
   mine: [[v('urgence', 'eboulement'), 'mine-eboulement'], [STORM, 'mine-tempete'], [null, 'mine-calme']],
