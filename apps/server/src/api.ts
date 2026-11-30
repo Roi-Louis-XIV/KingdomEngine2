@@ -50,7 +50,7 @@ const EXT_MIME: Record<string, string> = { '.mp3': 'audio/mpeg', '.wav': 'audio/
 function soundKind(w: WorldDef | undefined, key: string): 'ambience' | 'voice' | 'sfx' {
   for (const b of w?.buildings ?? []) {
     const amb = b.audio?.ambience;
-    if (amb === key || (typeof amb === 'object' && amb?.cases.some((c) => c.sound === key))) return 'ambience';
+    if (amb === key || (typeof amb === 'object' && amb?.cases.some((c) => c.sound === key || c.music === key))) return 'ambience';
     if (b.audio?.welcome === key) return 'voice';
   }
   if ((w?.characters ?? []).some((c) => c.chatter?.lines.some((l) => l.sound === key))) return 'voice';
@@ -493,7 +493,7 @@ export function registerApi(router: Router, deps: ApiDeps) {
     for (const b of w?.buildings ?? []) {
       const amb = b.audio?.ambience;
       if (typeof amb === 'string') used.add(amb);
-      else amb?.cases.forEach((c) => (c.sound && used.add(c.sound), c.message && used.add(c.message)));
+      else amb?.cases.forEach((c) => (c.sound && used.add(c.sound), c.music && used.add(c.music), c.message && used.add(c.message)));
       if (b.audio?.welcome) used.add(b.audio.welcome);
     }
     JSON.stringify(w ?? {}).replace(/"type":"audio\.play","sound":"([^"]+)"/g, (_, k: string) => (used.add(k), ''));

@@ -487,6 +487,11 @@ export interface SoundCase {
   when?: Condition;
   /** Son en boucle ; vide = silence. */
   sound: Id;
+  /**
+   * Musique jouée par-dessus le fond sonore (ex. musiques de soirée sur l'ambiance calme de la taverne).
+   * Plusieurs fichiers numérotés (« taverne-soiree-1 »…) : enchaînés au hasard.
+   */
+  music?: Id;
   /** Message répété par-dessus (ex. « rejoignez le salon d'aide »), toutes les `every` secondes (défaut 30). */
   message?: Id;
   every?: number;

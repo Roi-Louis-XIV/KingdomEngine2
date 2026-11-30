@@ -89,13 +89,60 @@ export class Track {
   }
 }
 
-export class Mixer extends Readable {
-  /**
-   * Ambiance de fond. Un seul fichier : joué en boucle. Plusieurs (variantes numérotées, ex. 4 musiques) :
-   * liste de lecture, un morceau au hasard puis un autre, jamais le même deux fois de suite.
-   */
-  private ambience?: { key: string; paths: string[]; current: string; track: Track };
+/**
+ * Couche de fond (ambiance ou musique). Un seul fichier : joué en boucle. Plusieurs (variantes numérotées,
+ * ex. 4 musiques) : liste de lecture, un morceau au hasard puis un autre, jamais le même deux fois de suite.
+ */
+class Layer {
+  key = '';
+  paths: string[] = [];
+  current?: string;
+  track?: Track;
+  private readonly ffmpeg: string;
   private readonly random: () => number;
+  constructor(ffmpeg: string, random: () => number) {
+    this.ffmpeg = ffmpeg;
+    this.random = random;
+  }
+  /** Mêmes fichiers et même volume : rien ne change, le morceau en cours continue ; liste vide : silence. */
+  set(src: string | string[] | undefined, volume: number) {
+    const paths = (Array.isArray(src) ? src : src ? [src] : []).slice().sort();
+    const key = paths.length ? `${paths.join('|')}@${volume}` : '';
+    if (this.key === key) return;
+    this.stop();
+    this.key = key;
+    this.paths = paths;
+    if (!paths.length) return;
+    this.current = paths.length > 1 ? paths[Math.floor(this.random() * paths.length)]! : paths[0]!;
+    this.track = new Track(this.ffmpeg, this.current, volume, paths.length === 1);
+  }
+  frame(): { f: Int16Array; volume: number } | null {
+    if (!this.track) return null;
+    if (this.paths.length > 1 && this.track.finished) {
+      const pool = this.paths.filter((x) => x !== this.current);
+      this.current = pool[Math.floor(this.random() * pool.length)] ?? this.current!;
+      this.track = new Track(this.ffmpeg, this.current, this.track.volume, false);
+    }
+    const f = this.track.frame();
+    return f ? { f, volume: this.track.volume } : null;
+  }
+  get active() {
+    return !!this.track;
+  }
+  stop() {
+    this.track?.stop();
+    this.track = undefined;
+    this.current = undefined;
+    this.key = '';
+    this.paths = [];
+  }
+}
+
+export class Mixer extends Readable {
+  /** Fond sonore de base (ambiance du lieu). */
+  private ambience: Layer;
+  /** Musique par-dessus le fond sonore (ex. musiques de soirée de la taverne sur l'ambiance calme). */
+  private music: Layer;
   /** Répliques en file : toutes décodées d'avance (pas de blanc entre deux), seule la première est jouée. */
   private voices: Track[] = [];
   /** Bruitages : joués tous en même temps, par-dessus l'ambiance et les répliques (deux bûcherons = deux haches). */
@@ -107,37 +154,26 @@ export class Mixer extends Readable {
   constructor(ffmpeg: string, random: () => number = Math.random) {
     super({ highWaterMark: FRAME_BYTES * 5 });
     this.ffmpeg = ffmpeg;
-    this.random = random;
+    this.ambience = new Layer(ffmpeg, random);
+    this.music = new Layer(ffmpeg, random);
   }
 
-  /**
-   * Change l'ambiance (mêmes fichiers et même volume : rien ne change, le morceau en cours continue ;
-   * undefined ou liste vide : silence de fond). Plusieurs fichiers : liste de lecture aléatoire.
-   */
+  /** Change le fond sonore (un fichier en boucle, ou plusieurs en liste de lecture aléatoire ; vide : silence). */
   setAmbience(src: string | string[] | undefined, volume: number): void {
-    const paths = (Array.isArray(src) ? src : src ? [src] : []).slice().sort();
-    const key = `${paths.join('|')}@${volume}`;
-    if (this.ambience?.key === key) return;
-    this.ambience?.track.stop();
-    if (!paths.length) {
-      this.ambience = undefined;
-      return;
-    }
-    const current = paths.length > 1 ? paths[Math.floor(this.random() * paths.length)]! : paths[0]!;
-    this.ambience = { key, paths, current, track: new Track(this.ffmpeg, current, volume, paths.length === 1) };
+    this.ambience.set(src, volume);
   }
 
-  /** Morceau d'ambiance en cours (exposé pour les tests). */
+  /** Change la musique jouée par-dessus le fond sonore (même logique que l'ambiance). */
+  setMusic(src: string | string[] | undefined, volume: number): void {
+    this.music.set(src, volume);
+  }
+
+  /** Morceau d'ambiance et de musique en cours (exposés pour les tests). */
   get ambienceNow(): string | undefined {
-    return this.ambience?.current;
+    return this.ambience.current;
   }
-
-  /** Liste de lecture : morceau fini, on enchaîne sur un autre au hasard (jamais le même deux fois de suite). */
-  private nextAmbience() {
-    const a = this.ambience!;
-    const pool = a.paths.filter((x) => x !== a.current);
-    a.current = pool[Math.floor(this.random() * pool.length)] ?? a.current;
-    a.track = new Track(this.ffmpeg, a.current, a.track.volume, false);
+  get musicNow(): string | undefined {
+    return this.music.current;
   }
 
   /** Réplique ou effet par-dessus l'ambiance ; s'il y en a déjà une, elle attend son tour (10 au plus). */
@@ -158,9 +194,10 @@ export class Mixer extends Readable {
   /** Trame mixée suivante (exposée pour les tests). */
   nextFrame(): Buffer {
     const acc = new Int32Array(FRAME_BYTES / 2);
-    if (this.ambience && this.ambience.paths.length > 1 && this.ambience.track.finished) this.nextAmbience();
-    const amb = this.ambience?.track.frame();
-    if (amb) mixInto(acc, amb, this.ambience!.track.volume);
+    for (const layer of [this.ambience, this.music]) {
+      const x = layer.frame();
+      if (x) mixInto(acc, x.f, x.volume);
+    }
     const v = this.voices[0];
     if (v) {
       const f = v.frame();
@@ -177,7 +214,7 @@ export class Mixer extends Readable {
   }
 
   get idle(): boolean {
-    return !this.ambience && !this.voices.length && !this.effects.length;
+    return !this.ambience.active && !this.music.active && !this.voices.length && !this.effects.length;
   }
 
   override _read(): void {
@@ -190,7 +227,8 @@ export class Mixer extends Readable {
   }
 
   override _destroy(err: Error | null, cb: (e: Error | null) => void): void {
-    this.ambience?.track.stop();
+    this.ambience.stop();
+    this.music.stop();
     this.voices.forEach((t) => t.stop());
     this.voices = [];
     this.effects.forEach((t) => t.stop());

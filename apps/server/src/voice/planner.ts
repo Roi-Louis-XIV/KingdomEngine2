@@ -39,6 +39,7 @@ export function desiredPresences(input: {
     if (!occupied && !always) continue;
     const amb = engine.ambienceCase(b.id);
     const ambience = amb?.sound || undefined;
+    const music = amb?.music || undefined;
     const message = amb?.message ? { sound: amb.message, every: amb.every ?? 30 } : undefined;
     const volume = b.audio?.volume ?? 0.6;
     // L'accueil n'a de sens que si quelqu'un l'entend.
@@ -59,6 +60,7 @@ export function desiredPresences(input: {
         chatter: occupied ? engine.chatterFor(c.id) : undefined,
         identity: { name: c.name, avatarUrl: c.home === b.id ? b.npc?.avatarUrl : undefined },
         ambience: holder ? ambience : undefined,
+        music: holder ? music : undefined,
         message: holder ? message : undefined,
         // L'accueil du lieu est dit par celui qui y habite ; un visiteur salue avec une de ses répliques.
         welcome: holder && c.home === b.id ? welcome : undefined,
@@ -67,7 +69,7 @@ export function desiredPresences(input: {
       });
     });
     if (!here.length && b.audio)
-      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, message, welcome, greet: occupied, volume });
+      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, music, message, welcome, greet: occupied, volume });
   }
   // Bâtiments occupés d'abord (et, dans un bâtiment, celui qui joue l'ambiance) : ils sont servis en priorité.
   return out.sort((a, b) => Number(b.occupied) - Number(a.occupied) || Number(b.holder) - Number(a.holder)).map(({ occupied: _, ...p }) => p);

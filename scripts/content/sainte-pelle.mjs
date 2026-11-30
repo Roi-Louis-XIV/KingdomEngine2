@@ -1734,7 +1734,8 @@ const FINALE = [
 const WELCOME = { place: 'maelis-accueil', mine: 'roland-accueil', forge: 'wagner-accueil', foret: 'sylvain-accueil', ferme: 'agathe-accueil', eglise: 'anselme-accueil' };
 const AMBIENCES = {
   place: [[STORM, 'place-tempete'], [v('acte', 'veille'), 'place-fete'], [null, 'place-calme']],
-  taverne: [[STORM, 'taverne-tempete'], [v('soiree', 'oui'), 'taverne-soiree'], [null, 'taverne-calme']],
+  // Soirée : l'ambiance calme continue et les musiques de soirée (taverne-soiree-1 à -4) passent par-dessus, au hasard.
+  taverne: [[STORM, 'taverne-tempete'], [v('soiree', 'oui'), 'taverne-calme', 'taverne-soiree'], [null, 'taverne-calme']],
   mine: [[v('urgence', 'eboulement'), 'mine-eboulement'], [STORM, 'mine-tempete'], [null, 'mine-calme']],
   forge: [[v('urgence', 'incendie'), 'forge-incendie'], [STORM, 'forge-tempete'], [null, 'forge-calme']],
   foret: [[STORM, 'foret-tempete'], [null, 'foret-calme']],
@@ -1749,7 +1750,7 @@ for (const b of world.buildings) {
   b.audio = {
     // Accueil dit quand quelqu'un arrive dans un lieu vide (première visite) : Edgar, Agathe, le Père Anselme.
     ...((b.audio?.welcome ?? WELCOME[b.id]) ? { welcome: b.audio?.welcome ?? WELCOME[b.id] } : {}),
-    ambience: { cases: [...FINALE, ...cases.map(([when, sound]) => (when ? { when, sound } : { sound }))] }, // la finale couvre tout le reste
+    ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music ? { music } : {}) }))] }, // la finale couvre tout le reste
     volume: b.audio?.volume ?? 0.5,
   };
 }

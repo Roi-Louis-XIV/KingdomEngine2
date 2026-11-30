@@ -254,10 +254,16 @@ export class VoiceWorkers implements VoiceBridge {
       }
       const before = l.presence;
       l.presence = p;
+      // Fond sonore, et musique éventuelle par-dessus (chacun : un fichier en boucle, ou ses variantes enchaînées au hasard).
       const ambience = this.ambiencePaths(p.serverId, p.ambience);
-      if (ambience.length) this.mixer(l).setAmbience(ambience, p.volume);
-      else if (l.mixer) {
+      const music = this.ambiencePaths(p.serverId, p.music);
+      if (ambience.length || music.length) {
+        const m = this.mixer(l);
+        m.setAmbience(ambience, p.volume);
+        m.setMusic(music, p.volume);
+      } else if (l.mixer) {
         l.mixer.setAmbience(undefined, p.volume);
+        l.mixer.setMusic(undefined, p.volume);
         l.mixer.endWhenIdle = true;
       }
       // Le premier joueur arrive (salon vide jusque-là) : le personnage salue une fois, pas à chaque arrivée.
@@ -301,7 +307,8 @@ export class VoiceWorkers implements VoiceBridge {
       l.player ??= this.createPlayer(l);
       l.player.play(createAudioResource(m, { inputType: StreamType.Raw }));
     }
-    l.mixer.endWhenIdle = !l.presence?.ambience || !isProvided(l.presence.ambience, new Set(this.platform.audioList(l.presence.serverId).map((a) => a.key)));
+    const have = new Set(this.platform.audioList(l.presence?.serverId ?? '').map((a) => a.key));
+    l.mixer.endWhenIdle = ![l.presence?.ambience, l.presence?.music].some((k) => k && isProvided(k, have));
     return l.mixer;
   }
 

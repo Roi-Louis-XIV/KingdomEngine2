@@ -307,6 +307,7 @@ export function validateWorld(w: WorldDef): Issue[] {
     if (amb && typeof amb !== 'string')
       amb.cases.forEach((c) => {
         checkCondition(`${at} › audio`, c.when, b);
+        if (c.music !== undefined && !c.music) err(`${at} › audio`, 'musique par-dessus : clé de son vide');
         if (c.every !== undefined && !(c.every >= 5)) err(`${at} › audio`, 'message répété : 5 secondes minimum entre deux passages');
       });
     void mid;

@@ -243,3 +243,18 @@ test('voix : le personnage salue quand le premier joueur entre, pas à chaque ar
   assert.deepEqual(at(2).find((p) => p.building === 'mine' && p.holder), roland);
   for (const b of ['place', 'mine', 'forge', 'foret', 'ferme', 'eglise', 'taverne']) assert.ok(w.buildings.find((x: any) => x.id === b).audio?.welcome, `accueil à ${b}`);
 });
+
+test('voix : en soirée, la taverne garde son ambiance calme et joue la musique de soirée par-dessus', async () => {
+  const { desiredPresences } = await import('../src/voice/planner.ts');
+  const { Engine } = await import('../../../packages/engine/src/index.ts');
+  const { readFileSync } = await import('node:fs');
+  const w = JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/world.json', import.meta.url), 'utf8'));
+  const engine = new Engine(w);
+  const channels = Object.fromEntries(w.buildings.map((b: any) => [b.id, { voice: `v-${b.id}` }]));
+  const taverne = () => desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-taverne', 1]]) }).find((p) => p.building === 'taverne' && p.holder)!;
+  assert.equal(taverne().ambience, 'taverne-calme');
+  assert.equal(taverne().music, undefined);
+  engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'soiree', value: 'oui' }]);
+  assert.equal(taverne().ambience, 'taverne-calme');
+  assert.equal(taverne().music, 'taverne-soiree');
+});

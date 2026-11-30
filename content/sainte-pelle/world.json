@@ -5624,7 +5624,8 @@
                 "op": "eq",
                 "value": "oui"
               },
-              "sound": "taverne-soiree"
+              "sound": "taverne-calme",
+              "music": "taverne-soiree"
             },
             {
               "sound": "taverne-calme"

@@ -37,12 +37,12 @@ const level = (b: Buffer) => {
  */
 async function decoded(m: Mixer, timeoutMs = 10_000) {
   type T = { size: number; done: boolean };
-  const t = m as unknown as { voices: T[]; effects: T[]; ambience?: { track: T } };
+  const t = m as unknown as { voices: T[]; effects: T[]; ambience: { track?: T }; music: { track?: T } };
   // Prêt : fini de décoder, ou au moins 0,4 s d'avance (au-delà d'une seconde, ffmpeg est mis en pause).
   const ready = (x: T) => x.done || x.size >= FRAME_BYTES * 20;
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const ok = [...t.voices, ...t.effects].every(ready) && (!t.ambience || ready(t.ambience.track));
+    const ok = [...t.voices, ...t.effects].every(ready) && [t.ambience.track, t.music.track].every((x) => !x || ready(x));
     if (ok) return;
     await wait(20);
   }
@@ -138,4 +138,28 @@ test('mixeur : ambiance en plusieurs morceaux = liste de lecture aléatoire, jam
   // Un seul fichier : boucle (comme avant).
   m.setAmbience(songs[0], 1);
   assert.equal(m.ambienceNow, songs[0]);
+});
+
+test('mixeur : musique par-dessus l’ambiance (les deux jouent ensemble, la musique s’enchaîne seule)', { skip: !hasFfmpeg && 'ffmpeg absent' }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mix-'));
+  const calme = tone(dir, 'calme', 220, 2);
+  const songs = [tone(dir, 'soiree-1', 660, 0.3), tone(dir, 'soiree-2', 880, 0.3)];
+  const m = new Mixer(FFMPEG, () => 0.1);
+  t.after(() => m.destroy());
+  m.setAmbience(calme, 1);
+  await decoded(m);
+  const alone = (await frames(m, 10)).reduce((x, y) => x + y) / 10;
+  m.setMusic(songs, 1);
+  await decoded(m);
+  const both = (await frames(m, 10)).reduce((x, y) => x + y) / 10;
+  assert.ok(both > alone * 1.3, `la musique s’ajoute à l’ambiance (${alone} → ${both})`);
+  assert.equal(m.ambienceNow, calme, 'l’ambiance calme continue');
+  const first = m.musicNow;
+  await frames(m, 20);
+  m.nextFrame();
+  assert.notEqual(m.musicNow, first, 'morceau suivant');
+  // Fin de soirée : la musique s'arrête, l'ambiance reste.
+  m.setMusic(undefined, 1);
+  assert.equal(m.musicNow, undefined);
+  assert.equal(m.ambienceNow, calme);
 });

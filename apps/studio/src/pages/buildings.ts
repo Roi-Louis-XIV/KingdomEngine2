@@ -1148,12 +1148,12 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
     sounds.length ? selectField(label, value, value && !sounds.includes(value) ? [{ value, label: `${value} (manquant)` }, ...soundOpts] : soundOpts, set, { allowEmpty: 'Aucun' }) : field({ v: value }, 'v', { label: label ?? undefined, placeholder: 'clé du son' }, () => {});
   const draw = () => {
     const audio = b.audio;
-    const cases: { when?: any; sound: string; message?: string; every?: number }[] = !audio?.ambience ? [] : typeof audio.ambience === 'string' ? [{ sound: audio.ambience }] : audio.ambience.cases;
+    const cases: { when?: any; sound: string; music?: string; message?: string; every?: number }[] = !audio?.ambience ? [] : typeof audio.ambience === 'string' ? [{ sound: audio.ambience }] : audio.ambience.cases;
     const write = () => {
       if (!b.audio) return;
       // Une ligne sans son mais avec condition = silence pendant ce moment.
-      const clean = cases.filter((c) => c.sound || c.when || c.message);
-      b.audio.ambience = clean.length === 0 ? undefined : clean.length === 1 && !clean[0]!.when && !clean[0]!.message ? clean[0]!.sound : ({ cases: clean } as SoundChoice);
+      const clean = cases.filter((c) => c.sound || c.when || c.message || c.music);
+      b.audio.ambience = clean.length === 0 ? undefined : clean.length === 1 && !clean[0]!.when && !clean[0]!.message && !clean[0]!.music ? clean[0]!.sound : ({ cases: clean } as SoundChoice);
       changed();
     };
     clear(
@@ -1166,7 +1166,7 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
               'section',
               { class: 'block' },
               h('h2', null, 'Ambiance'),
-              h('p', { class: 'muted small' }, 'La première ligne dont la condition est vraie est jouée. Exemple : une ambiance d’orage pendant la Tempête, sinon l’ambiance calme. « Silence » coupe le fond sonore ; un message répété passe par-dessus la musique (ex. « rejoignez le salon d’aide »).'),
+              h('p', { class: 'muted small' }, 'La première ligne dont la condition est vraie est jouée. Exemple : une ambiance d’orage pendant la Tempête, sinon l’ambiance calme. « Silence » coupe le fond sonore ; une musique peut passer par-dessus le fond (plusieurs fichiers numérotés : enchaînés au hasard) ; un message répété passe par-dessus la musique (ex. « rejoignez le salon d’aide »).'),
               cases.map((c, i) =>
                 h(
                   'div',
@@ -1175,6 +1175,7 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
                   sounds.length
                     ? selectField(null, c.sound, c.sound && !sounds.includes(c.sound) ? [{ value: c.sound, label: `${c.sound} (manquant)` }, ...soundOpts] : soundOpts, (v) => ((c.sound = v), write()), { allowEmpty: 'Silence' })
                     : soundSelect(null, c.sound, (v) => ((c.sound = v), write())),
+                  h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique par-dessus'), h('input', { class: 'input', value: c.music ?? '', placeholder: 'aucune (ex. taverne-soiree)', title: 'Jouée en plus du fond sonore. Plusieurs fichiers numérotés (taverne-soiree-1, -2…) : enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); v ? (c.music = v) : delete c.music; write(); } })),
                   sounds.length
                     ? selectField(null, c.message ?? '', soundOpts, (v) => (v ? (c.message = v) : delete c.message, write(), draw()), { allowEmpty: 'Sans message répété' })
                     : null,
