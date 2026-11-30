@@ -73,6 +73,8 @@ export function desiredPresences(input: {
         holder,
         // Pas de bavardage sans public : les présences « permanentes » des salons vides se taisent.
         chatter: occupied ? engine.chatterFor(c.id) : undefined,
+        // Réplique du moment : dite seulement quand des joueurs sont là.
+        line: occupied ? engine.lineFor(c.id) : undefined,
         identity: { name: c.name, avatarUrl: c.home === b.id ? b.npc?.avatarUrl : undefined },
         ambience: holder ? ambience : undefined,
         music: holder ? music : undefined,
@@ -84,7 +86,7 @@ export function desiredPresences(input: {
       });
     });
     if (!here.length && b.audio)
-      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, music, message, welcome, greet: canGreet, volume });
+      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, music, message, line: occupied ? engine.lineFor(`@${b.id}`) : undefined, welcome, greet: canGreet, volume });
   }
   // Bâtiments occupés d'abord (et, dans un bâtiment, celui qui joue l'ambiance) : ils sont servis en priorité.
   return out.sort((a, b) => Number(b.occupied) - Number(a.occupied) || Number(b.holder) - Number(a.holder)).map(({ occupied: _, ...p }) => p);

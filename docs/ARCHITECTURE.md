@@ -214,6 +214,10 @@ Voir `packages/engine/src/model.ts`.
 - Défi sans réponse après `expireSec` (30 s par défaut) ou joueur parti : supprimé par `Engine.tick()`, rien n'est prélevé. Ce n'est pas un travail : n'entre pas dans `settings.maxActivities`. Repère de quête : `diceduel:<lieu>/<module>:win`.
 - Bêta : Taverne › 🎲 Jeux (dés d'Edgar, ⚔️ Duel, mises 5 à 100 écus, son `taverne-des`).
 
+## Répliques du scénario répétées
+
+- `audio.play` avec `repeat: { forSec, everySec }` : la réplique n'est pas jouée une seule fois mais gardée (`WorldState.lines`, par personnage ou « @lieu », `Engine.lineFor`). Les Voice Workers la disent dès qu'un joueur est avec le personnage (sa présence n'existe que si le salon est occupé), puis toutes les `everySec` secondes jusqu'à la fin de la fenêtre (`Presence.line`, `repeatLine`). Personne : elle attend qu'un joueur arrive. Une nouvelle réplique du même personnage remplace la précédente. Bêta : toutes les répliques des étapes et des objectifs collectifs (`story()` du générateur), redites toutes les 2 min 30 pendant 8 min ; pas les phrases de messe, la messe ni la finale.
+
 ## Salut d'arrivée
 
 - Quand un salon vocal vide se remplit, le personnage qui tient le lieu salue (`Presence.greet`) : la phrase d'accueil du lieu (`audio.welcome`, dite seulement par celui qui y habite), sinon une de ses répliques de vie du moment. Seulement si l'un des joueurs présents vient dans ce lieu pour la première fois (`firstVisit`, mémoire du serveur, remise à zéro au redémarrage). Jamais quand le monde est fermé ni dans un moment silencieux (messe, finale) : la fin de la bêta ne fait entendre que la musique d'attente (baissée à −26 LUFS) et le message du narrateur.

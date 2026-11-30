@@ -297,3 +297,22 @@ test('salut : seulement à la première venue d’un joueur dans un lieu, et jam
   engine.setVariable('monde', 'ferme');
   assert.equal(plan()[0]!.greet, false, 'fin de la bêta : juste la musique et le message');
 });
+
+test('répliques du scénario : redites quand des joueurs sont là, pendant leur fenêtre ; personne : elles attendent', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { Engine } = await import('../../../packages/engine/src/index.ts');
+  const world = JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/world.json', import.meta.url), 'utf8'));
+  let now = 1_000_000;
+  const engine = new Engine(world, undefined, { now: () => now });
+  const channels = Object.fromEntries(world.buildings.map((b: { id: string }) => [b.id, { voice: `vc-${b.id}` }]));
+  const plan = (occupied: string[]) => desiredPresences({ serverId: 's', guildId: 'g1', engine, channels, occupancy: new Map(occupied.map((b) => [`vc-${b}`, 1])) });
+  engine.eventControl('scenario', 'start');
+  const ouverture = engine.lineFor('maelis');
+  assert.equal(ouverture?.sound, 'maelis-ouverture');
+  assert.equal(ouverture?.every, 150);
+  assert.equal(plan([]).length, 0, 'personne : la réplique attend');
+  const maelis = plan(['place'])[0]!;
+  assert.equal(maelis.line?.sound, 'maelis-ouverture', 'un joueur arrive : elle est dite (et redite toutes les 2 min 30)');
+  now += 9 * 60_000;
+  assert.equal(plan(['place'])[0]!.line, undefined, 'après 8 min, c’est fini');
+});

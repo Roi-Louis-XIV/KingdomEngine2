@@ -127,6 +127,7 @@ export function validateWorld(w: WorldDef): Issue[] {
         if (!a.sound) err(where, 'son non défini');
         if (a.character && !(w.characters ?? []).some((c) => c.id === a.character)) err(where, `personnage inconnu : ${a.character}`);
         if (a.building && !w.buildings.some((x) => x.id === a.building)) err(where, `bâtiment inconnu : ${a.building}`);
+        if (a.repeat && !(a.repeat.forSec >= 30 && a.repeat.everySec >= 30)) err(where, 'réplique répétée : 30 s minimum');
         break;
       case 'tool.wear':
       case 'tool.repair':

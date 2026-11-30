@@ -66,7 +66,11 @@ export type Action =
   | { type: 'variable.set'; variable: Id; value: string | number }
   /** Joue un son de la médiathèque dans le vocal du bâtiment (celui de l'action, ou `building`). */
   /** Son joué dans un bâtiment ; avec `character`, c'est une réplique de ce personnage, dite là où il se trouve. */
-  | { type: 'audio.play'; sound: Id; building?: Id; character?: Id }
+  /**
+   * `repeat` : réplique d'un moment du scénario, répétée pour que les joueurs l'entendent. Elle est dite dès que
+   * quelqu'un est avec le personnage (ou dans le lieu), puis toutes les `everySec` secondes, pendant `forSec` secondes.
+   */
+  | { type: 'audio.play'; sound: Id; building?: Id; character?: Id; repeat?: { forSec: number; everySec: number } }
   /** Ajoute (ou retire) une valeur numérique à une variable du monde. */
   | { type: 'variable.add'; variable: Id; amount: number }
   /** Lance la musique d'un lieu (BuildingAudio.music) pour une durée tirée entre minSec et maxSec. */

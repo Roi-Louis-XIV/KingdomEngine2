@@ -47,6 +47,8 @@ interface Live {
   presence?: Presence;
   /** Message répété par-dessus l'ambiance (ex. « rejoignez le salon d'aide »). */
   message?: { key: string; timer: NodeJS.Timeout };
+  /** Réplique d'un moment du scénario, redite tant que dure sa fenêtre. */
+  line?: { key: string; timer: NodeJS.Timeout };
   /** Prochaine réplique de vie, et la dernière dite (jamais deux fois de suite). */
   chatter?: { timer: NodeJS.Timeout; last?: string };
 }
@@ -271,6 +273,7 @@ export class VoiceWorkers implements VoiceBridge {
       // Le salon se remplit : le personnage salue, mais seulement si quelqu'un vient ici pour la première fois.
       if (p.greet && (fresh || !before?.greet) && firstVisit(this.greeted, `${p.serverId}:${p.building}`, this.core.voiceMembers(p.guildId, p.channelId))) this.greet(l, p);
       this.repeatMessage(l, p);
+      this.repeatLine(l, p);
       this.scheduleChatter(l);
     } catch (e) {
       console.warn(`${l.config.label} n’a pas pu rejoindre le vocal :`, (e as Error).message);
@@ -347,6 +350,32 @@ export class VoiceWorkers implements VoiceBridge {
   }
 
   /** Message répété : dit tout de suite, puis toutes les `every` secondes (sans se superposer à lui-même). */
+  /**
+   * Réplique d'un moment du scénario : dite dès que le worker est là (donc dès qu'un joueur est présent), puis
+   * toutes les `every` secondes jusqu'à la fin de sa fenêtre. Personne : le worker n'est pas là, elle attend.
+   */
+  private repeatLine(l: Live, p: Presence) {
+    const key = p.line ? `${p.line.sound}|${p.line.since}` : '';
+    if ((l.line?.key ?? '') === key) return;
+    if (l.line) clearInterval(l.line.timer);
+    l.line = undefined;
+    if (!p.line) return;
+    const { sound, until, every } = p.line;
+    const say = () => {
+      if (Date.now() >= until) {
+        if (l.line) clearInterval(l.line.timer);
+        l.line = undefined;
+        return;
+      }
+      const path = this.soundPath(p.serverId, sound);
+      if (path && l.connection) this.mixer(l).say(path, p.volume);
+    };
+    const timer = setInterval(say, every * 1000);
+    timer.unref();
+    l.line = { key, timer };
+    say();
+  }
+
   private repeatMessage(l: Live, p: Presence) {
     const key = p.message ? `${p.message.sound}|${p.message.every}` : '';
     if ((l.message?.key ?? '') === key) return;
@@ -391,6 +420,8 @@ export class VoiceWorkers implements VoiceBridge {
     if (!l) return;
     if (l.message) clearInterval(l.message.timer);
     l.message = undefined;
+    if (l.line) clearInterval(l.line.timer);
+    l.line = undefined;
     if (l.chatter) clearTimeout(l.chatter.timer);
     l.chatter = undefined;
     // Un personnage qui s'en va finit sa phrase (15 s au plus).

@@ -327,6 +327,8 @@ export class Engine {
       if (st.nextRunAt === null) st.nextRunAt = nextRun(ev.schedule, ctx.now - 1, this.tz, st.startedAt);
       if (st.nextRunAt !== null && ctx.now >= st.nextRunAt) this.startEvent(ctx, ev, st);
     }
+    // Répliques répétées terminées.
+    for (const [k, l] of Object.entries(draft.lines ?? {})) if (l.until <= ctx.now) delete draft.lines![k];
     // Moments de musique au hasard dans les lieux qui en ont.
     for (const b of this.world.buildings) {
       const mm = b.audio?.music ? b.audio.musicMoments : undefined;
@@ -569,6 +571,12 @@ export class Engine {
     if (amb && !amb.sound) return undefined;
     const st = this.state.music?.[buildingId];
     return b?.audio?.music && st && st.until > this.now() ? b.audio.music : undefined;
+  }
+
+  /** Réplique répétée en cours pour un personnage (id) ou un lieu (« @lieu »). */
+  lineFor(key: string): { sound: Id; every: number; until: number; since: number } | undefined {
+    const l = this.state.lines?.[key];
+    return l && l.until > this.now() ? l : undefined;
   }
 
   /** Le monde est-il fermé (world.closure) ? */

@@ -143,6 +143,12 @@ export function effectsEditor(w: WorldDef, list: Action[], onChange: () => void,
               w.characters?.length
                 ? selectField(null, a.character ?? '', w.characters.map((c) => ({ value: c.id, label: `dit par ${c.emoji ?? ''} ${c.name}`.replace('  ', ' ') })), (v) => set({ character: v || undefined }), { allowEmpty: 'son du lieu (ambiance)' })
                 : null,
+              h('label', { class: 'check small', title: 'Réplique d’un moment du scénario : dite dès qu’un joueur est là, puis redite régulièrement pendant la durée choisie' }, h('input', { type: 'checkbox', checked: !!a.repeat, onchange: (e: Event) => set({ repeat: (e.target as HTMLInputElement).checked ? { forSec: 480, everySec: 150 } : undefined }) }), 'Redire'),
+              a.repeat ? h('span', { class: 'unit' }, 'pendant') : null,
+              a.repeat ? num(Math.round(a.repeat.forSec / 60), (n) => set({ repeat: { ...a.repeat!, forSec: Math.max(1, n) * 60 } }), { min: 1, 'aria-label': 'Minutes' }) : null,
+              a.repeat ? h('span', { class: 'unit' }, 'min, toutes les') : null,
+              a.repeat ? num(a.repeat.everySec, (n) => set({ repeat: { ...a.repeat!, everySec: Math.max(30, n) } }), { min: 30, 'aria-label': 'Secondes' }) : null,
+              a.repeat ? h('span', { class: 'unit' }, 's') : null,
             ].filter(Boolean) as HTMLElement[];
             break;
           case 'music.play':

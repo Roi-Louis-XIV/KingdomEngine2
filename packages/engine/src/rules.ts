@@ -441,6 +441,12 @@ export function applyAction(ctx: Ctx, a: Action): void {
     }
     case 'audio.play': {
       if (!a.sound) throw new RuleError('Son non défini.');
+      if (a.repeat) {
+        // Répétée : les Voice Workers la disent quand des joueurs sont là (voir Engine.lineFor), pas d'événement unique.
+        const key = a.character ?? `@${a.building ?? ctx.building.id}`;
+        (ctx.state.lines ??= {})[key] = { sound: a.sound, until: ctx.now + a.repeat.forSec * 1000, every: Math.max(30, a.repeat.everySec), since: ctx.now };
+        return;
+      }
       ctx.events.push({ type: 'audio.play', building: a.building ?? ctx.building.id, sound: a.sound, player: ctx.playerId, ...(a.character ? { character: a.character } : {}) });
       return;
     }

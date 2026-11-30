@@ -155,7 +155,11 @@
           "type": "audio.play",
           "sound": "maelis-ouverture",
           "building": "place",
-          "character": "maelis"
+          "character": "maelis",
+          "repeat": {
+            "forSec": 480,
+            "everySec": 150
+          }
         }
       ],
       "steps": [
@@ -172,7 +176,11 @@
               "type": "audio.play",
               "sound": "edgar-tournee",
               "building": "taverne",
-              "character": "edgar"
+              "character": "edgar",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🍻 **Tournée d’ouverture à la taverne !** Edgar offre la première chope pendant 10 minutes."
@@ -190,7 +198,11 @@
               "type": "audio.play",
               "sound": "anselme-benediction",
               "building": "eglise",
-              "character": "anselme"
+              "character": "anselme",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "⛪ Le Père Anselme bénit les outils avant la fête. Passez prier à l’église !"
@@ -208,7 +220,11 @@
               "type": "audio.play",
               "sound": "roland-trouvaille",
               "building": "mine",
-              "character": "roland"
+              "character": "roland",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "✨ **Roland a trouvé quelque chose !** Une pierre qui grésille au fond de la mine. La galerie profonde est ouverte."
@@ -226,7 +242,11 @@
               "type": "audio.play",
               "sound": "wagner-etude",
               "building": "forge",
-              "character": "wagner"
+              "character": "wagner",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🔥 Wagner a emporté la pierre-tonnerre à la forge pour l’étudier."
@@ -254,7 +274,11 @@
               "type": "audio.play",
               "sound": "sylvain-signes",
               "building": "foret",
-              "character": "sylvain"
+              "character": "sylvain",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "⛅ Des nuages lourds glissent sur la vallée. Sylvain trouve les oiseaux bien silencieux…"
@@ -272,7 +296,11 @@
               "type": "audio.play",
               "sound": "maelis-conseil",
               "building": "place",
-              "character": "maelis"
+              "character": "maelis",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🗳️ **Le conseil de la pierre est ouvert sur la Place !** Rendre la pierre à la mine, ou la garder à la forge ? Une voix chacun, jusqu’à T+65."
@@ -290,7 +318,11 @@
               "type": "audio.play",
               "sound": "agathe-recolte",
               "building": "ferme",
-              "character": "agathe"
+              "character": "agathe",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🌾 **Agathe sonne la dernière récolte !** 60 gerbes à rentrer avant l’orage (T+85). La moisson rapporte double."
@@ -383,13 +415,21 @@
                   "type": "audio.play",
                   "sound": "maelis-verdict-forge",
                   "building": "place",
-                  "character": "maelis"
+                  "character": "maelis",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 },
                 {
                   "type": "audio.play",
                   "sound": "roland-victoire",
                   "building": "mine",
-                  "character": "roland"
+                  "character": "roland",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ],
               "else": [
@@ -402,7 +442,11 @@
                   "type": "audio.play",
                   "sound": "maelis-verdict-mine",
                   "building": "place",
-                  "character": "maelis"
+                  "character": "maelis",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ]
             }
@@ -442,7 +486,11 @@
               "type": "audio.play",
               "sound": "sylvain-vent",
               "building": "foret",
-              "character": "sylvain"
+              "character": "sylvain",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🌧️ **Le vent tourne.** La pluie tombe ; en forêt, on coupe moins vite. Au pont, la rivière gonflée regorge de poissons."
@@ -460,7 +508,11 @@
               "type": "audio.play",
               "sound": "anselme-cloches",
               "building": "eglise",
-              "character": "anselme"
+              "character": "anselme",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🔔 **Les cloches sonnent l’alerte !** Mettez-vous à l’abri, le ciel n’a jamais été aussi noir."
@@ -502,7 +554,11 @@
                   "type": "audio.play",
                   "sound": "edgar-refuge-soupe",
                   "building": "taverne",
-                  "character": "edgar"
+                  "character": "edgar",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ],
               "else": [
@@ -515,13 +571,21 @@
                   "type": "audio.play",
                   "sound": "agathe-rate",
                   "building": "ferme",
-                  "character": "agathe"
+                  "character": "agathe",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 },
                 {
                   "type": "audio.play",
                   "sound": "edgar-refuge-cher",
                   "building": "taverne",
-                  "character": "edgar"
+                  "character": "edgar",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ]
             },
@@ -529,7 +593,11 @@
               "type": "audio.play",
               "sound": "sylvain-fermeture",
               "building": "foret",
-              "character": "sylvain"
+              "character": "sylvain",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": {
@@ -576,13 +644,21 @@
                   "type": "audio.play",
                   "sound": "wagner-incendie",
                   "building": "forge",
-                  "character": "wagner"
+                  "character": "wagner",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 },
                 {
                   "type": "audio.play",
                   "sound": "maelis-puits",
                   "building": "place",
-                  "character": "maelis"
+                  "character": "maelis",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ],
               "else": [
@@ -595,7 +671,11 @@
                   "type": "audio.play",
                   "sound": "roland-eboulement",
                   "building": "mine",
-                  "character": "roland"
+                  "character": "roland",
+                  "repeat": {
+                    "forSec": 480,
+                    "everySec": 150
+                  }
                 }
               ]
             }
@@ -630,7 +710,11 @@
               "type": "audio.play",
               "sound": "sylvain-craquement",
               "building": "foret",
-              "character": "sylvain"
+              "character": "sylvain",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🌳 Un craquement immense dans la vallée… Un grand chêne vient de céder, vers l’autre rive. Vers l’église."
@@ -744,7 +828,11 @@
               "type": "audio.play",
               "sound": "anselme-eclats",
               "building": "eglise",
-              "character": "anselme"
+              "character": "anselme",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": {
@@ -804,19 +892,31 @@
               "type": "audio.play",
               "sound": "anselme-chantier",
               "building": "eglise",
-              "character": "anselme"
+              "character": "anselme",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             },
             {
               "type": "audio.play",
               "sound": "sylvain-chablis",
               "building": "foret",
-              "character": "sylvain"
+              "character": "sylvain",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             },
             {
               "type": "audio.play",
               "sound": "wagner-ferrures",
               "building": "forge",
-              "character": "wagner"
+              "character": "wagner",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "⛪ **Le pont rouvre. Relevons le Royaume !** Un chêne a crevé la nef de l’église : le chantier est ouvert. Et il faut retrouver les 6 éclats de la pierre avant la messe."
@@ -851,7 +951,11 @@
               "type": "audio.play",
               "sound": "maelis-etape",
               "building": "place",
-              "character": "maelis"
+              "character": "maelis",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "📜 **Point d’étape de Maëlis :** chantier à {objective.eglise.chantier} %, arbre dégagé à {objective.eglise.arbre} %, éclats {var.eclats}/6. Plus que 35 minutes avant la messe !"
@@ -869,7 +973,11 @@
               "type": "audio.play",
               "sound": "anselme-appel-messe",
               "building": "eglise",
-              "character": "anselme"
+              "character": "anselme",
+              "repeat": {
+                "forSec": 480,
+                "everySec": 150
+              }
             }
           ],
           "announce": "🔔 **Dans dix minutes, le Père Anselme célèbre la messe de la Sainte Pelle.** Dernières livraisons !"
@@ -9679,7 +9787,11 @@
                 "type": "audio.play",
                 "sound": "roland-sauve",
                 "building": "mine",
-                "character": "roland"
+                "character": "roland",
+                "repeat": {
+                  "forSec": 480,
+                  "everySec": 150
+                }
               }
             ],
             "announce": "🎉 **Roland est sauvé !** « De l’air ! Je vous dois une fière chandelle. »"
@@ -12470,7 +12582,11 @@
                 "type": "audio.play",
                 "sound": "wagner-sauve",
                 "building": "forge",
-                "character": "wagner"
+                "character": "wagner",
+                "repeat": {
+                  "forSec": 480,
+                  "everySec": 150
+                }
               }
             ],
             "announce": "🎉 **Le feu est éteint !** Wagner : « Roland avait raison, et je ne le lui dirai jamais. »"
@@ -20106,7 +20222,11 @@
                 "type": "audio.play",
                 "sound": "agathe-reussi",
                 "building": "ferme",
-                "character": "agathe"
+                "character": "agathe",
+                "repeat": {
+                  "forSec": 480,
+                  "everySec": 150
+                }
               }
             ],
             "announce": "🌾 **La récolte est rentrée !** Le grenier d’Agathe est plein à craquer."
