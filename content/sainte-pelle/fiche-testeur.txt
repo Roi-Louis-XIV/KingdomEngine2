@@ -7,14 +7,17 @@ Ton pseudo Discord :
 Date de la séance  :
 Appareil utilisé   : [ ] Ordinateur  [ ] Téléphone  [ ] Tablette
 Discord            : [ ] Application  [ ] Navigateur
+J'enregistre mon écran : [ ] Oui  [ ] Non
 
 Comment remplir cette fiche
 ---------------------------
 - Garde ce fichier ouvert pendant toute la séance (3 heures).
 - Note au fil de l'eau, même en quelques mots : c'est plus précis que de mémoire.
-- Pour chaque problème, note l'heure : on retrouvera ce qui s'est passé dans le journal.
+- Pour chaque problème, note l'heure : on retrouvera ce qui s'est passé.
+- Un bug n'est jamais ta faute : note-le, puis continue de jouer.
 - Remplace les [ ] par [x] pour cocher. Écris après les ":" ou sous les tirets.
-- À la fin, envoie le fichier dans le salon indiqué par l'organisation.
+- Ne raconte rien de la soirée à ceux qui n'y étaient pas.
+- À la fin, envoie cette fiche (et ton enregistrement si tu en as un) au Roi.
 
 Échelle des notes : 1 = pas du tout   2 = peu   3 = moyen   4 = bien   5 = très bien
 
@@ -23,12 +26,11 @@ Comment remplir cette fiche
   1. L'ARRIVÉE (premières minutes)
 =====================================================================
 
-J'ai trouvé le salon du serment sans aide          : [ ] Oui  [ ] Non
-Le bouton « Je le jure » a fonctionné du 1er coup  : [ ] Oui  [ ] Non
-J'ai reçu mes 100 écus, 2 pains et 2 gourdes       : [ ] Oui  [ ] Non
-J'ai compris comment entrer dans un bâtiment       : [ ] Oui  [ ] Non
-  (rejoindre le salon vocal, puis cliquer sur « Entrer » dans le salon texte)
-J'ai entendu l'ambiance sonore en entrant          : [ ] Oui  [ ] Non
+J'ai compris seul par où commencer                 : [ ] Oui  [ ] Non
+J'ai réussi à entrer dans mon premier lieu          : [ ] Oui  [ ] Non
+J'ai entendu le son en entrant                      : [ ] Oui  [ ] Non
+
+Temps qu'il m'a fallu pour commencer à jouer (environ) :
 
 Facilité de prise en main (1 à 5) :
 
@@ -42,8 +44,8 @@ Ce qui m'a bloqué ou surpris au début :
 =====================================================================
 
 Note ici tout ce qui te passe par la tête, avec l'heure.
-Exemples : « 20h14 - j'ai cliqué sur Livrer, rien ne s'est passé »
-           « 20h40 - la tempête est géniale, le son fait peur »
+Exemples : « 20h14 - j'ai cliqué sur un bouton, rien ne s'est passé »
+           « 20h40 - l'ambiance de ce lieu est géniale, le son fait peur »
 
 Heure  | Lieu              | Ce qui s'est passé
 -------+-------------------+-------------------------------------------
@@ -131,6 +133,9 @@ Métier(s) que j'ai pratiqué(s)                        :
 Niveau atteint                                        :
 Monter de niveau était : [ ] Trop lent  [ ] Bien  [ ] Trop rapide
 
+J'ai joué aux jeux de la taverne (dés, Duel)          : [ ] Oui  [ ] Non
+Mon avis sur ces jeux (1 à 5)                         :
+
 Mon avis sur les quêtes et les métiers :
 -
 -
@@ -151,28 +156,28 @@ Commentaire :
 
 
 =====================================================================
-  7. LE SCÉNARIO
+  7. LA SOIRÉE
 =====================================================================
 
-Pour chaque acte : une note de 1 à 5 (intérêt, ambiance) et un mot si besoin.
+Pour chaque moment de la soirée : une note de 1 à 5 (intérêt, ambiance)
+et un mot si besoin. Sans rien dévoiler à l'avance : décris ce que tu as vécu.
 
-Acte                                  | Note | Commentaire
+Moment                                | Note | Ce qui s'est passé / mon avis
 --------------------------------------+------+-----------------------------
-Avant la fête / Veille de fête        |      |
-Les signes (trouvaille de Roland,     |      |
-  conseil de la pierre)               |      |
-La tempête (foudre, éclats, urgences) |      |
-Relever le Royaume (église, messe)    |      |
-Fin de séance                         |      |
+Le début (première heure)             |      |
+Le milieu (deuxième heure)            |      |
+La fin (troisième heure)              |      |
 
-Les objectifs communs (dons, chantiers, sauvetages) étaient :
+Les objectifs communs (ce que le groupe devait accomplir ensemble) étaient :
   [ ] Trop faciles  [ ] Bien dosés  [ ] Trop difficiles  [ ] Je ne les ai pas vus
 
-J'ai senti que le groupe faisait avancer le Royaume (1 à 5) :
+J'ai senti que le groupe faisait avancer le village (1 à 5) :
 
 Le moment le plus marquant :
 
 Le moment le plus ennuyeux ou le plus confus :
+
+Un événement que je n'ai pas compris :
 
 
 =====================================================================
