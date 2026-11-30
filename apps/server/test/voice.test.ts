@@ -253,13 +253,13 @@ test('voix : en soirée, la taverne garde son ambiance calme et joue la musique 
   const channels = Object.fromEntries(w.buildings.map((b: any) => [b.id, { voice: `v-${b.id}` }]));
   const taverne = () => desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-taverne', 1]]) }).find((p) => p.building === 'taverne' && p.holder)!;
   assert.equal(taverne().ambience, 'taverne-calme');
-  assert.equal(taverne().music, undefined);
+  assert.equal(taverne().music, 'taverne-musique', 'en temps normal : la musique du lieu');
   engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'soiree', value: 'oui' }]);
   assert.equal(taverne().ambience, 'taverne-calme');
   assert.equal(taverne().music, 'taverne-soiree');
   // Incendie à la forge : le feu, et sa musique par-dessus.
   const forge = () => desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-forge', 1]]) }).find((p) => p.building === 'forge' && p.holder)!;
-  assert.equal(forge().music, undefined);
+  assert.equal(forge().music, 'forge-musique');
   engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 'urgence', value: 'incendie' }]);
   assert.equal(forge().ambience, 'forge-incendie');
   assert.equal(forge().music, 'forge-incendie-musique');
@@ -268,4 +268,9 @@ test('voix : en soirée, la taverne garde son ambiance calme et joue la musique 
   const place = desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-place', 1]]) }).find((p) => p.building === 'place' && p.holder)!;
   assert.equal(place.ambience, 'place-fete');
   assert.equal(place.music, 'place-fete-musique');
+  // Tempête : pas de musique.
+  engine.adminApply('x', undefined, [{ type: 'variable.set', variable: 't', value: 90 }]);
+  const storm = desiredPresences({ serverId: 's', guildId: 'g', engine, channels, occupancy: new Map([['v-ferme', 1]]) }).find((p) => p.building === 'ferme' && p.holder)!;
+  assert.equal(storm.ambience, 'ferme-tempete');
+  assert.equal(storm.music, undefined);
 });

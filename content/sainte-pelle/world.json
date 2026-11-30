@@ -5513,6 +5513,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -5523,7 +5524,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -5543,7 +5545,8 @@
                   }
                 ]
               },
-              "sound": "place-tempete"
+              "sound": "place-tempete",
+              "music": ""
             },
             {
               "when": {
@@ -5560,6 +5563,7 @@
             }
           ]
         },
+        "music": "place-musique",
         "volume": 0.5
       }
     },
@@ -5586,6 +5590,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -5596,7 +5601,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -5616,7 +5622,8 @@
                   }
                 ]
               },
-              "sound": "taverne-tempete"
+              "sound": "taverne-tempete",
+              "music": ""
             },
             {
               "when": {
@@ -5633,6 +5640,7 @@
             }
           ]
         },
+        "music": "taverne-musique",
         "volume": 0.6
       },
       "modules": [
@@ -11962,6 +11970,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -11972,7 +11981,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -11981,7 +11991,8 @@
                 "op": "eq",
                 "value": "eboulement"
               },
-              "sound": "mine-eboulement"
+              "sound": "mine-eboulement",
+              "music": ""
             },
             {
               "when": {
@@ -12001,13 +12012,15 @@
                   }
                 ]
               },
-              "sound": "mine-tempete"
+              "sound": "mine-tempete",
+              "music": ""
             },
             {
               "sound": "mine-calme"
             }
           ]
         },
+        "music": "mine-musique",
         "volume": 0.5
       }
     },
@@ -17450,6 +17463,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -17460,7 +17474,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -17490,13 +17505,15 @@
                   }
                 ]
               },
-              "sound": "forge-tempete"
+              "sound": "forge-tempete",
+              "music": ""
             },
             {
               "sound": "forge-calme"
             }
           ]
         },
+        "music": "forge-musique",
         "volume": 0.5
       }
     },
@@ -17528,6 +17545,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -17538,7 +17556,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -17558,13 +17577,15 @@
                   }
                 ]
               },
-              "sound": "foret-tempete"
+              "sound": "foret-tempete",
+              "music": ""
             },
             {
               "sound": "foret-calme"
             }
           ]
         },
+        "music": "foret-musique",
         "volume": 0.5
       },
       "modules": [
@@ -21656,6 +21677,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -21666,7 +21688,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -21686,13 +21709,15 @@
                   }
                 ]
               },
-              "sound": "ferme-tempete"
+              "sound": "ferme-tempete",
+              "music": ""
             },
             {
               "sound": "ferme-calme"
             }
           ]
         },
+        "music": "ferme-musique",
         "volume": 0.5
       }
     },
@@ -23174,6 +23199,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -23184,7 +23210,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -23204,13 +23231,15 @@
                   }
                 ]
               },
-              "sound": "pont-tempete"
+              "sound": "pont-tempete",
+              "music": ""
             },
             {
               "sound": "pont-calme"
             }
           ]
         },
+        "music": "pont-musique",
         "volume": 0.5
       }
     },
@@ -24176,6 +24205,7 @@
                 "value": "attente"
               },
               "sound": "fin-attente",
+              "music": "",
               "message": "fin-rejoindre-aide",
               "every": 20
             },
@@ -24186,7 +24216,8 @@
                 "op": "eq",
                 "value": "apocalypse"
               },
-              "sound": ""
+              "sound": "",
+              "music": ""
             },
             {
               "when": {
@@ -24206,13 +24237,15 @@
                   }
                 ]
               },
-              "sound": "eglise-tempete"
+              "sound": "eglise-tempete",
+              "music": ""
             },
             {
               "sound": "eglise-calme"
             }
           ]
         },
+        "music": "eglise-musique",
         "volume": 0.5
       }
     }

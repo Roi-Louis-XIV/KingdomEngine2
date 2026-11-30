@@ -1175,7 +1175,7 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
                   sounds.length
                     ? selectField(null, c.sound, c.sound && !sounds.includes(c.sound) ? [{ value: c.sound, label: `${c.sound} (manquant)` }, ...soundOpts] : soundOpts, (v) => ((c.sound = v), write()), { allowEmpty: 'Silence' })
                     : soundSelect(null, c.sound, (v) => ((c.sound = v), write())),
-                  h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique par-dessus'), h('input', { class: 'input', value: c.music ?? '', placeholder: 'aucune (ex. taverne-soiree)', title: 'Jouée en plus du fond sonore. Plusieurs fichiers numérotés (taverne-soiree-1, -2…) : enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); v ? (c.music = v) : delete c.music; write(); } })),
+                  h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique par-dessus'), h('input', { class: 'input', value: c.music === '' ? 'aucune' : c.music ?? '', placeholder: 'celle du lieu', title: 'Jouée en plus du fond sonore. Vide : la musique du lieu ; « aucune » : pas de musique dans ce moment. Plusieurs fichiers numérotés (taverne-soiree-1, -2…) : enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (/^aucune$/i.test(v)) c.music = ''; else if (v) c.music = v; else delete c.music; write(); } })),
                   sounds.length
                     ? selectField(null, c.message ?? '', soundOpts, (v) => (v ? (c.message = v) : delete c.message, write(), draw()), { allowEmpty: 'Sans message répété' })
                     : null,
@@ -1195,6 +1195,7 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
                 'div',
                 { class: 'row-fields' },
                 soundSelect('Son d’arrivée', audio.welcome ?? '', (v) => (v ? (audio.welcome = v) : delete audio.welcome, changed())),
+                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique du lieu'), h('input', { class: 'input', value: audio.music ?? '', placeholder: 'aucune (ex. forge-musique)', title: 'Par-dessus l’ambiance, dans tous les moments qui n’ont pas leur propre musique. Autant de morceaux que tu veux : forge-musique-1, -2, -3… enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); v ? (audio.music = v) : delete audio.music; changed(); } })),
                 h(
                   'label',
                   { class: 'field' },

@@ -1726,8 +1726,8 @@ const world = {
 // et elle change avec le scénario. La première condition vraie gagne. Clés à importer dans la Médiathèque.
 // Finale : silence total après le cri, puis musique d'attente avec le message pour rejoindre le salon d'aide, en boucle.
 const FINALE = [
-  { when: v('apocalypse', 'attente'), sound: 'fin-attente', message: 'fin-rejoindre-aide', every: 20 },
-  { when: v('acte', 'apocalypse'), sound: '' },
+  { when: v('apocalypse', 'attente'), sound: 'fin-attente', music: '', message: 'fin-rejoindre-aide', every: 20 },
+  { when: v('acte', 'apocalypse'), sound: '', music: '' },
 ];
 // Phrase dite par le personnage du lieu quand le premier joueur entre dans le salon vocal (pas à chaque arrivée).
 // Tant qu'elle n'est pas enregistrée, il salue avec une de ses répliques de vie du moment.
@@ -1745,6 +1745,11 @@ const AMBIENCES = {
   pont: [[STORM, 'pont-tempete'], [null, 'pont-calme']],
   eglise: [[STORM, 'eglise-tempete'], [null, 'eglise-calme']],
 };
+// Musique propre à chaque lieu (« place-musique-1 », « -2 »… autant qu'on veut, enchaînées au hasard), par-dessus
+// l'ambiance en temps normal. Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
+// les urgences la coupent ; la finale aussi.
+for (const k of Object.keys(AMBIENCES))
+  AMBIENCES[k] = AMBIENCES[k].map(([when, sound, music]) => [when, sound, music ?? (when === STORM || /eboulement|incendie/.test(sound) ? '' : undefined)]);
 for (const b of world.buildings) {
   const cases = AMBIENCES[b.id];
   if (!cases) throw new Error(`Ambiance manquante pour « ${b.id} »`);
@@ -1752,7 +1757,8 @@ for (const b of world.buildings) {
   b.audio = {
     // Accueil dit quand quelqu'un arrive dans un lieu vide (première visite) : Edgar, Agathe, le Père Anselme.
     ...((b.audio?.welcome ?? WELCOME[b.id]) ? { welcome: b.audio?.welcome ?? WELCOME[b.id] } : {}),
-    ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music ? { music } : {}) }))] }, // la finale couvre tout le reste
+    ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music !== undefined ? { music } : {}) }))] },
+    music: `${b.id}-musique`, // la finale couvre tout le reste
     volume: b.audio?.volume ?? 0.5,
   };
 }

@@ -489,7 +489,8 @@ export interface SoundCase {
   sound: Id;
   /**
    * Musique jouée par-dessus le fond sonore (ex. musiques de soirée sur l'ambiance calme de la taverne).
-   * Plusieurs fichiers numérotés (« taverne-soiree-1 »…) : enchaînés au hasard.
+   * Plusieurs fichiers numérotés (« taverne-soiree-1 »…) : enchaînés au hasard. Absente : la musique du lieu
+   * (`BuildingAudio.music`) ; vide : pas de musique dans ce moment.
    */
   music?: Id;
   /** Message répété par-dessus (ex. « rejoignez le salon d'aide »), toutes les `every` secondes (défaut 30). */
@@ -500,6 +501,12 @@ export interface SoundCase {
 export interface BuildingAudio {
   /** Fond sonore en boucle (tant que des joueurs sont présents, ou tout le temps avec settings.voiceAlways). */
   ambience?: SoundChoice;
+  /**
+   * Musique du lieu, jouée par-dessus le fond sonore dans tous les moments qui n'ont pas la leur
+   * (une ligne d'ambiance avec `music: ''` la coupe). Autant de morceaux qu'on veut : fichiers numérotés
+   * (« forge-musique-1 », « -2 »…) enchaînés au hasard.
+   */
+  music?: Id;
   /** Son joué à l'arrivée du Voice Worker. */
   welcome?: Id;
   /** Volume 0–1 (défaut 0.6). */

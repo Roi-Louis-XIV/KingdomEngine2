@@ -39,7 +39,8 @@ export function desiredPresences(input: {
     if (!occupied && !always) continue;
     const amb = engine.ambienceCase(b.id);
     const ambience = amb?.sound || undefined;
-    const music = amb?.music || undefined;
+    // Musique du moment, sinon celle du lieu ; un moment silencieux (ou `music: ''`) n'en a pas.
+    const music = (amb?.music ?? (amb && !amb.sound ? undefined : b.audio?.music)) || undefined;
     const message = amb?.message ? { sound: amb.message, every: amb.every ?? 30 } : undefined;
     const volume = b.audio?.volume ?? 0.6;
     // L'accueil n'a de sens que si quelqu'un l'entend.
