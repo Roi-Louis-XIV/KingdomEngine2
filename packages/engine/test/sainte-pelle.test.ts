@@ -528,3 +528,31 @@ test('bruitages de travail : la hache en forêt, la pioche à la mine, au lancem
   const tav = w.buildings.find((b) => b.id === 'taverne')!.modules.filter((m) => m.type === 'production');
   assert.deepEqual(tav.map((m) => (m.type === 'production' ? m.startSound : '')).sort(), ['taverne-brassin', 'taverne-marmite']);
 });
+
+test('musique : moments au hasard dans les lieux qui en ont, et « Demander à Edgar » lance la musique de la taverne', () => {
+  const { engine } = started();
+  const p = new Player(engine, 'louis', 'taverne');
+  assert.equal(engine.musicFor('taverne'), undefined, 'pas de musique en temps normal');
+  p.click('Demander à Edgar');
+  assert.match(p.text, /Edgar hoche la tête et lance la musique/);
+  assert.equal(engine.musicFor('taverne'), 'taverne-soiree');
+  p.click('Demander à Edgar');
+  assert.match(p.text, /La musique joue déjà/);
+  assert.equal(engine.musicFor('forge'), undefined, 'la forge n’a pas de musique');
+});
+
+test('musique : à l’église, des moments de 5 à 10 minutes au hasard, séparés de longs silences', () => {
+  const { engine, clock } = started();
+  let on = 0, starts = 0, prev = false;
+  for (let m = 0; m < 180; m++) {
+    clock.advance(60);
+    engine.tick();
+    const playing = engine.musicFor('eglise') === 'eglise-musique';
+    if (playing) on++;
+    if (playing && !prev) starts++;
+    prev = playing;
+  }
+  assert.ok(starts >= 3, `plusieurs moments de musique en 3 h (${starts})`);
+  assert.ok(on / starts >= 4 && on / starts <= 11, `5 à 10 minutes chacun (${(on / starts).toFixed(1)})`);
+  assert.ok(on < 90, 'surtout du silence');
+});

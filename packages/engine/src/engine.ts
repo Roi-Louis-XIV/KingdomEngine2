@@ -327,6 +327,18 @@ export class Engine {
       if (st.nextRunAt === null) st.nextRunAt = nextRun(ev.schedule, ctx.now - 1, this.tz, st.startedAt);
       if (st.nextRunAt !== null && ctx.now >= st.nextRunAt) this.startEvent(ctx, ev, st);
     }
+    // Moments de musique au hasard dans les lieux qui en ont.
+    for (const b of this.world.buildings) {
+      const mm = b.audio?.music ? b.audio.musicMoments : undefined;
+      if (!mm) continue;
+      const minutes = (lo: number, hi: number) => (lo + this.random() * Math.max(0, hi - lo)) * 60_000;
+      const st = ((draft.music ??= {})[b.id] ??= { until: 0 });
+      if (st.next === undefined) st.next = ctx.now + minutes(mm.gapMin, mm.gapMax);
+      if (ctx.now >= st.next) {
+        if (st.until <= ctx.now) st.until = ctx.now + minutes(mm.durationMin, mm.durationMax);
+        st.next = st.until + minutes(mm.gapMin, mm.gapMax);
+      }
+    }
     // Statistiques qui évoluent toutes seules (l'ivresse redescend…).
     driftStats(this.world, draft, ctx.now);
     // Duels : défis sans réponse et tours non joués.
@@ -503,6 +515,19 @@ export class Engine {
     const draft = structuredClone(this.state);
     const ctx = this.ctx(draft, { id: '', player: '__ambience__', building: buildingId, screen: '', ui: {}, createdAt: 0 });
     return choice.cases.find((c) => evaluate(ctx, c.when).ok);
+  }
+
+  /**
+   * Musique jouée par-dessus le fond sonore d'un lieu : celle du moment (ligne d'ambiance), sinon celle du lieu
+   * pendant un moment de musique (au hasard ou lancé par `music.play`). Rien dans un moment silencieux.
+   */
+  musicFor(buildingId: Id): Id | undefined {
+    const b = this.world.buildings.find((x) => x.id === buildingId);
+    const amb = this.ambienceCase(buildingId);
+    if (amb?.music !== undefined) return amb.music || undefined;
+    if (amb && !amb.sound) return undefined;
+    const st = this.state.music?.[buildingId];
+    return b?.audio?.music && st && st.until > this.now() ? b.audio.music : undefined;
   }
 
   /** Son d'ambiance en boucle (undefined = rien ou silence). */

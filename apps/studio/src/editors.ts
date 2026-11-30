@@ -18,6 +18,7 @@ const EFFECT_TYPES: { value: Action['type']; label: string }[] = [
   { value: 'job.xp', label: 'Donner de l’expérience' },
   { value: 'variable.set', label: 'Changer une variable du monde' },
   { value: 'audio.play', label: 'Jouer un son' },
+  { value: 'music.play', label: 'Lancer la musique du lieu' },
   { value: 'job.join', label: 'Faire entrer dans un métier' },
   { value: 'job.leave', label: 'Faire quitter son métier' },
   { value: 'tool.wear', label: 'User un outil' },
@@ -59,6 +60,8 @@ function defaultAction(type: Action['type'], w: WorldDef): Action {
       return { type, item: w.items.find((i) => i.tool)?.id ?? '' };
     case 'stat.set':
       return { type, stat: w.stats[0]?.id ?? '', value: 0 };
+    case 'music.play':
+      return { type, minSec: 300, maxSec: 600 };
     case 'variable.add':
       return { type, variable: w.variables.find((v) => !v.options)?.id ?? w.variables[0]?.id ?? '', amount: 1 };
     case 'objective.add': {
@@ -141,6 +144,16 @@ export function effectsEditor(w: WorldDef, list: Action[], onChange: () => void,
                 ? selectField(null, a.character ?? '', w.characters.map((c) => ({ value: c.id, label: `dit par ${c.emoji ?? ''} ${c.name}`.replace('  ', ' ') })), (v) => set({ character: v || undefined }), { allowEmpty: 'son du lieu (ambiance)' })
                 : null,
             ].filter(Boolean) as HTMLElement[];
+            break;
+          case 'music.play':
+            fields = [
+              selectField(null, a.building ?? '', w.buildings.filter((x) => x.audio?.music).map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}`.trim() })), (v) => set({ building: v || undefined }), { allowEmpty: 'ce lieu' }),
+              h('span', { class: 'unit' }, 'pendant'),
+              num(Math.round(a.minSec / 60), (n) => set({ minSec: Math.max(1, n) * 60 }), { min: 1, 'aria-label': 'Minutes au moins' }),
+              h('span', { class: 'unit' }, 'à'),
+              num(Math.round(a.maxSec / 60), (n) => set({ maxSec: Math.max(1, n) * 60 }), { min: 1, 'aria-label': 'Minutes au plus' }),
+              h('span', { class: 'unit' }, 'min'),
+            ];
             break;
           case 'variable.add':
             fields = [selectField(null, a.variable, opts.variables(w), (v) => set({ variable: v })), num(a.amount, (n) => set({ amount: n }), { 'aria-label': 'Montant' })];

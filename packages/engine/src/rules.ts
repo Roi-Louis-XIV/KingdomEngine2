@@ -413,6 +413,18 @@ export function applyAction(ctx: Ctx, a: Action): void {
       ctx.changes.push({ kind: 'tool', item: a.item, before, after: p.tools[a.item]!, max: def.tool.maxDurability });
       return;
     }
+    case 'music.play': {
+      const bid = a.building ?? ctx.building.id;
+      const b = w.buildings.find((x) => x.id === bid);
+      if (!b?.audio?.music) throw new RuleError('Pas de musique dans ce lieu.');
+      const cur = (ctx.state.music ??= {})[bid];
+      if (cur && cur.until > ctx.now) throw new RuleError('🎶 La musique joue déjà.');
+      const lo = Math.max(1, Math.min(a.minSec, a.maxSec));
+      const hi = Math.max(a.minSec, a.maxSec);
+      const sec = lo + Math.floor((ctx.random ?? Math.random)() * (hi - lo + 1));
+      ctx.state.music[bid] = { ...cur, until: ctx.now + sec * 1000 };
+      break;
+    }
     case 'weather.set': {
       const def = w.weather;
       if (!def) throw new RuleError('Aucune météo configurée dans ce monde.');

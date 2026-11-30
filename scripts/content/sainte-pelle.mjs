@@ -426,6 +426,8 @@ taverne.entrance = { text: 'La chaleur du foyer, l’odeur du ragoût et la voix
     const list = acc.blocks.find((b) => b.type === 'container' && b.children.some((c) => c.type === 'text' && String(c.text).includes('Activités de la Taverne')));
     const repas = list.children.findIndex((c) => c.type === 'section' && c.button?.rule?.onSuccess?.goto === 'repas');
     list.children.splice(repas + 1, 0, { type: 'separator' }, section('**🎲 Jeux**\nLes dés d’Edgar · ⚔️ Duel entre joueurs (mises en écus)', go('Jeux', 'jeux', { emoji: '🎲' })));
+    // Musique à la demande (Louis, 30 novembre) : Edgar lance la musique de la taverne pour 5 à 10 minutes.
+    list.children.splice(repas + 3, 0, { type: 'separator' }, section('**🎶 Un air de musique**\nDemande à Edgar de mettre un peu de musique dans la salle.', btn('Demander à Edgar', { actions: [{ type: 'music.play', minSec: 300, maxSec: 600 }], onSuccess: { notice: '🎶 Edgar hoche la tête et lance la musique. Toute la salle en profite !' } }, { emoji: '🎶' })));
     taverne.screens.push(
       {
         id: 'jeux',
@@ -1747,8 +1749,11 @@ const AMBIENCES = {
 };
 // Musique propre à un lieu, facultative (ex. « forge-musique » : fichiers forge-musique-1, -2… enchaînés au hasard),
 // par-dessus l'ambiance en temps normal. À ajouter ici, lieu par lieu, quand une musique existe.
-const MUSIQUE_DU_LIEU = {};
-// Par défaut, en temps normal, pas de musique. Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
+// Louis, 30 novembre : pas de musique en temps normal, sauf par moments au hasard (5 à 10 minutes), et à la taverne
+// quand un joueur demande à Edgar. Les musiques de la taverne : taverne-soiree-1 à -5 ; de l'église : eglise-musique-1 à -4.
+const MUSIQUE_DU_LIEU = { taverne: 'taverne-soiree', eglise: 'eglise-musique' };
+const MOMENTS_DE_MUSIQUE = { gapMin: 15, gapMax: 35, durationMin: 5, durationMax: 10 };
+// Les moments qui ont la leur (soirée, fête, incendie) la remplacent ; la tempête et
 // les urgences la coupent ; la finale aussi.
 for (const k of Object.keys(AMBIENCES))
   AMBIENCES[k] = AMBIENCES[k].map(([when, sound, music]) => [when, sound, music ?? (when === STORM || /eboulement|incendie/.test(sound) ? '' : undefined)]);
@@ -1760,8 +1765,8 @@ for (const b of world.buildings) {
     // Accueil dit quand quelqu'un arrive dans un lieu vide (première visite) : Edgar, Agathe, le Père Anselme.
     ...((b.audio?.welcome ?? WELCOME[b.id]) ? { welcome: b.audio?.welcome ?? WELCOME[b.id] } : {}),
     ambience: { cases: [...FINALE, ...cases.map(([when, sound, music]) => ({ ...(when ? { when } : {}), sound, ...(music !== undefined ? { music } : {}) }))] },
-    // Musique du lieu en temps normal : facultative (aucun lieu n'en a dans la bêta pour l'instant).
-    ...(MUSIQUE_DU_LIEU[b.id] ? { music: MUSIQUE_DU_LIEU[b.id] } : {}),
+    // Musique du lieu : seulement par moments (au hasard, ou à la demande à la taverne).
+    ...(MUSIQUE_DU_LIEU[b.id] ? { music: MUSIQUE_DU_LIEU[b.id], musicMoments: MOMENTS_DE_MUSIQUE } : {}),
     volume: b.audio?.volume ?? 0.5,
   };
 }

@@ -6,7 +6,7 @@ import type { Action, Block, BuildingDef, Condition, Id, Text, WidgetDef, WorldD
 import { parseHHMM, parseLocalIso } from './clock.ts';
 
 /** Actions qui ont un sens sans joueur (météo, événements). */
-const WORLD_ACTIONS = new Set(['variable.set', 'variable.add', 'weather.set', 'players.each', 'objective.add', 'audio.play', 'announce']);
+const WORLD_ACTIONS = new Set(['music.play', 'variable.set', 'variable.add', 'weather.set', 'players.each', 'objective.add', 'audio.play', 'announce']);
 const worldAction = (a: Action): boolean => (a.type === 'if' ? [...a.then, ...(a.else ?? [])].every(worldAction) : WORLD_ACTIONS.has(a.type));
 
 export interface Issue {
@@ -132,6 +132,13 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'tool.repair':
         if (!w.items.find((i) => i.id === a.item)?.tool) err(where, `${a.item} n’est pas un outil`);
         break;
+      case 'music.play': {
+        const mb = a.building ? w.buildings.find((x) => x.id === a.building) : b;
+        if (a.building && !mb) err(where, `bâtiment inconnu : ${a.building}`);
+        else if (mb && !mb.audio?.music) err(where, `${mb.name} n’a pas de musique (Audio › Musique du lieu)`);
+        if (!(a.minSec >= 1) || !(a.maxSec >= a.minSec)) err(where, 'durée de musique invalide');
+        break;
+      }
       case 'weather.set':
         if (!w.weather) err(where, 'aucune météo configurée dans ce monde');
         else if (!w.weather.states.some((s) => s.value === a.value)) err(where, `météo inconnue : ${a.value}`);
@@ -303,6 +310,11 @@ export function validateWorld(w: WorldDef): Issue[] {
       if (id && !sid.has(id)) err(where, `écran inconnu : ${id}`);
     };
     screen(b.homeScreen, `${at} › écran d'accueil`);
+    const mm = b.audio?.musicMoments;
+    if (mm) {
+      if (!b.audio?.music) err(`${at} › audio`, 'moments de musique sans musique du lieu');
+      if (!(mm.gapMin >= 1 && mm.gapMax >= mm.gapMin && mm.durationMin >= 1 && mm.durationMax >= mm.durationMin)) err(`${at} › audio`, 'moments de musique : durées invalides');
+    }
     const amb = b.audio?.ambience;
     if (amb && typeof amb !== 'string')
       amb.cases.forEach((c) => {

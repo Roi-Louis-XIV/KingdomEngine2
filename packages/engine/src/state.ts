@@ -109,6 +109,8 @@ export interface WorldState {
   /** Clé : `${bâtiment}/${module}`. */
   objectives: Record<string, ObjectiveState>;
   weather?: { value: string; since: number; until: number; auto: boolean };
+  /** Musique des lieux : jouée jusqu'à `until` ; `next` = prochain moment de musique au hasard. */
+  music?: Record<Id, { until: number; next?: number }>;
   events: Record<Id, EventRunState>;
   /** Duels en cours ou proposés. */
   duels?: Record<Id, DuelState>;

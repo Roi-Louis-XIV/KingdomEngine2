@@ -1195,7 +1195,13 @@ function audioTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: stri
                 'div',
                 { class: 'row-fields' },
                 soundSelect('Son d’arrivée', audio.welcome ?? '', (v) => (v ? (audio.welcome = v) : delete audio.welcome, changed())),
-                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique du lieu'), h('input', { class: 'input', value: audio.music ?? '', placeholder: 'aucune (ex. forge-musique)', title: 'Par-dessus l’ambiance, dans tous les moments qui n’ont pas leur propre musique. Autant de morceaux que tu veux : forge-musique-1, -2, -3… enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); v ? (audio.music = v) : delete audio.music; changed(); } })),
+                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Musique du lieu'), h('input', { class: 'input', value: audio.music ?? '', placeholder: 'aucune (ex. forge-musique)', title: 'Par-dessus l’ambiance, seulement par moments : au hasard (ci-dessous) ou lancée par l’action « Lancer la musique du lieu ». Autant de morceaux que tu veux : forge-musique-1, -2, -3… enchaînés au hasard.', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); v ? (audio.music = v) : delete audio.music; changed(); draw(); } })),
+                audio.music
+                  ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!audio.musicMoments, onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? (audio.musicMoments = { gapMin: 15, gapMax: 35, durationMin: 5, durationMax: 10 }) : delete audio.musicMoments; changed(); draw(); } }), 'Moments de musique au hasard')
+                  : null,
+                audio.music && audio.musicMoments
+                  ? (['gapMin', 'gapMax', 'durationMin', 'durationMax'] as const).map((k) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, { gapMin: 'Pause min (min)', gapMax: 'Pause max (min)', durationMin: 'Musique min (min)', durationMax: 'Musique max (min)' }[k]), h('input', { type: 'number', min: 1, value: String(audio.musicMoments![k]), onchange: (e: Event) => { audio.musicMoments![k] = Math.max(1, Number((e.target as HTMLInputElement).value) || 1); changed(); } })))
+                  : null,
                 h(
                   'label',
                   { class: 'field' },

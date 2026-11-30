@@ -69,6 +69,8 @@ export type Action =
   | { type: 'audio.play'; sound: Id; building?: Id; character?: Id }
   /** Ajoute (ou retire) une valeur numérique à une variable du monde. */
   | { type: 'variable.add'; variable: Id; amount: number }
+  /** Lance la musique d'un lieu (BuildingAudio.music) pour une durée tirée entre minSec et maxSec. */
+  | { type: 'music.play'; building?: Id; minSec: number; maxSec: number }
   /** Si / sinon : actions selon une condition (branches du scénario). */
   | { type: 'if'; when: Condition; then: Action[]; else?: Action[] }
   /** Applique des actions à chaque joueur connu (récompense collective). */
@@ -502,11 +504,14 @@ export interface BuildingAudio {
   /** Fond sonore en boucle (tant que des joueurs sont présents, ou tout le temps avec settings.voiceAlways). */
   ambience?: SoundChoice;
   /**
-   * Musique du lieu, jouée par-dessus le fond sonore dans tous les moments qui n'ont pas la leur
-   * (une ligne d'ambiance avec `music: ''` la coupe). Autant de morceaux qu'on veut : fichiers numérotés
-   * (« forge-musique-1 », « -2 »…) enchaînés au hasard.
+   * Musique du lieu (autant de morceaux qu'on veut : « eglise-musique-1 », « -2 »… enchaînés au hasard).
+   * Elle ne joue pas en permanence : seulement pendant les moments de musique (`musicMoments`, au hasard)
+   * ou quand une action `music.play` la lance (ex. « Demander à Edgar de mettre de la musique »).
+   * Par-dessus le fond sonore ; une ligne d'ambiance silencieuse ou avec `music: ''` la coupe.
    */
   music?: Id;
+  /** Moments de musique au hasard : une pause de gapMin à gapMax minutes, puis durationMin à durationMax minutes de musique. */
+  musicMoments?: { gapMin: number; gapMax: number; durationMin: number; durationMax: number };
   /** Son joué à l'arrivée du Voice Worker. */
   welcome?: Id;
   /** Volume 0–1 (défaut 0.6). */

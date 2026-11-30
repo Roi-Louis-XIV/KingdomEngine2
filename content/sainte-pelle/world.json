@@ -5639,6 +5639,13 @@
             }
           ]
         },
+        "music": "taverne-soiree",
+        "musicMoments": {
+          "gapMin": 15,
+          "gapMax": 35,
+          "durationMin": 5,
+          "durationMax": 10
+        },
         "volume": 0.6
       },
       "modules": [
@@ -7960,6 +7967,29 @@
                       }
                     },
                     "emoji": "🎲"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**🎶 Un air de musique**\nDemande à Edgar de mettre un peu de musique dans la salle.",
+                  "button": {
+                    "label": "Demander à Edgar",
+                    "rule": {
+                      "actions": [
+                        {
+                          "type": "music.play",
+                          "minSec": 300,
+                          "maxSec": 600
+                        }
+                      ],
+                      "onSuccess": {
+                        "notice": "🎶 Edgar hoche la tête et lance la musique. Toute la salle en profite !"
+                      }
+                    },
+                    "emoji": "🎶"
                   }
                 },
                 {
@@ -24237,6 +24267,13 @@
               "sound": "eglise-calme"
             }
           ]
+        },
+        "music": "eglise-musique",
+        "musicMoments": {
+          "gapMin": 15,
+          "gapMax": 35,
+          "durationMin": 5,
+          "durationMax": 10
         },
         "volume": 0.5
       }
