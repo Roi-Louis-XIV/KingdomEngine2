@@ -874,7 +874,8 @@ const eglise = {
         ], EGLISE),
         PRELUDE,
         notice(),
-        widget({ kind: 'activity.board', activity: 'priere', accent: EGLISE }, T('lt', 110)),
+        // Bêta du 3 décembre : on peut de nouveau prier dès que l'église est relevée.
+        widget({ kind: 'activity.board', activity: 'priere', accent: EGLISE }, any(T('lt', 110), all(obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)))),
         buttons([go('🪚 Le chantier', 'chantier', { style: 'success' })], from(110)),
         shard(1, 'Dans les décombres de la nef', 'dans les décombres de la nef, sous une poutre.', from(110)),
         navRow('💬 Parler au Père Anselme'),

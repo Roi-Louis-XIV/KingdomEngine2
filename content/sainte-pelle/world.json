@@ -25064,10 +25064,41 @@
                 "accent": 7232154
               },
               "visibleIf": {
-                "type": "variable",
-                "variable": "t",
-                "op": "lt",
-                "value": 110
+                "type": "any",
+                "conditions": [
+                  {
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "lt",
+                    "value": 110
+                  },
+                  {
+                    "type": "all",
+                    "conditions": [
+                      {
+                        "type": "objective",
+                        "building": "eglise",
+                        "objective": "arbre",
+                        "op": "gte",
+                        "value": 100
+                      },
+                      {
+                        "type": "objective",
+                        "building": "eglise",
+                        "objective": "chantier",
+                        "op": "gte",
+                        "value": 70
+                      },
+                      {
+                        "type": "objective",
+                        "building": "eglise",
+                        "objective": "assemblage",
+                        "op": "gte",
+                        "value": 100
+                      }
+                    ]
+                  }
+                ]
               }
             },
             {
