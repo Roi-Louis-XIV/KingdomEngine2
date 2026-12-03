@@ -2,7 +2,7 @@
   "format": "kingdom-world@1",
   "id": "royaume-exploration",
   "name": "Le Royaume — exploration",
-  "description": "Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.",
+  "description": "Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble. (Mode test rapide : environ 20 secondes pour chaque action.)",
   "settings": {
     "maxActiveJobs": 3,
     "maxActivities": 1,
@@ -638,7 +638,7 @@
       "x": 7,
       "y": 7
     },
-    "travelSecPerTile": 30,
+    "travelSecPerTile": 5,
     "viewRadius": 4,
     "book": {
       "maxEntries": 500
@@ -651,7 +651,7 @@
         "description": "Des herbes hautes à perte de vue, idéales pour bâtir ou cultiver.",
         "weight": 28,
         "buildable": true,
-        "exploreSec": 120,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -667,8 +667,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 240,
-          "cooldownSec": 1800,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -745,7 +745,7 @@
         "description": "De grands arbres serrés, du bois en abondance et des sentiers à peine marqués.",
         "weight": 26,
         "buildable": true,
-        "exploreSec": 180,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -761,8 +761,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 300,
-          "cooldownSec": 1800,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -850,7 +850,7 @@
         "description": "Des pentes rocheuses, des affleurements de fer et un vent qui porte loin.",
         "weight": 14,
         "buildable": true,
-        "exploreSec": 240,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -866,8 +866,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 360,
-          "cooldownSec": 2400,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -928,7 +928,7 @@
         "description": "Une rive calme où les poissons viennent mordre.",
         "weight": 6,
         "buildable": true,
-        "exploreSec": 150,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -944,8 +944,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 240,
-          "cooldownSec": 1500,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -982,7 +982,7 @@
         "emoji": "🐸",
         "description": "Une eau stagnante, des herbes rares… et des lueurs étranges à la nuit tombée.",
         "weight": 7,
-        "exploreSec": 240,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -998,8 +998,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 300,
-          "cooldownSec": 2400,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -1053,7 +1053,7 @@
         "emoji": "🏚️",
         "description": "Les restes d’un ancien bourg. Quelqu’un vivait ici, bien avant le Royaume.",
         "weight": 3,
-        "exploreSec": 300,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -1069,8 +1069,8 @@
           }
         ],
         "investigate": {
-          "durationSec": 600,
-          "cooldownSec": 7200,
+          "durationSec": 20,
+          "cooldownSec": 20,
           "costs": [
             {
               "type": "stat.add",
@@ -1131,7 +1131,7 @@
         "emoji": "🪨",
         "description": "Des pierres plates permettent de traverser la rivière à pied.",
         "weight": 0,
-        "exploreSec": 150,
+        "exploreSec": 15,
         "exploreCosts": [
           {
             "type": "stat.add",
@@ -2183,7 +2183,7 @@
               "name": "Scier des planches",
               "emoji": "🪚",
               "description": "2 bûches → 2 planches",
-              "durationSec": 120,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -2398,7 +2398,7 @@
               "id": "miner",
               "name": "Miner la galerie",
               "emoji": "⛏️",
-              "durationSec": 180,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -2630,7 +2630,7 @@
               "id": "cultiver",
               "name": "Cultiver le blé",
               "emoji": "🌾",
-              "durationSec": 240,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -2663,7 +2663,7 @@
               "name": "Tresser une corde",
               "emoji": "🪢",
               "description": "3 herbes sauvages → 1 corde",
-              "durationSec": 90,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -2879,7 +2879,7 @@
               "name": "Moudre le blé",
               "emoji": "🌀",
               "description": "2 gerbes → 1 sac de farine",
-              "durationSec": 90,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -2917,7 +2917,7 @@
               "name": "Cuire du pain",
               "emoji": "🍞",
               "description": "1 farine + 1 bûche → 3 pains",
-              "durationSec": 150,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -3138,7 +3138,7 @@
               "name": "Fondre du fer",
               "emoji": "🔥",
               "description": "2 minerais + 1 bûche → 1 lingot",
-              "durationSec": 150,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -3358,7 +3358,7 @@
               "id": "pecher",
               "name": "Pêcher depuis le ponton",
               "emoji": "🎣",
-              "durationSec": 150,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -3591,7 +3591,7 @@
               "name": "Préparer une soupe",
               "emoji": "🥣",
               "description": "2 champignons + 1 herbes → 2 soupes",
-              "durationSec": 120,
+              "durationSec": 20,
               "cooldownSec": 0,
               "costs": [
                 {
@@ -4026,7 +4026,7 @@
               "emoji": "🙏",
               "description": "Rend de l’endurance.",
               "durationSec": 0,
-              "cooldownSec": 900,
+              "cooldownSec": 20,
               "costs": [],
               "rolls": 1,
               "results": [

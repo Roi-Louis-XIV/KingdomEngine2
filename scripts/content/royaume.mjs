@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../content/royaume-exploration/world.json');
 
+// Mode test rapide (demandé par Louis le 3 décembre) : toutes les durées ramenées à environ 20 secondes
+// (exploration d'une case voisine, fouille et son délai, travaux des bâtiments, prière). Mettre à false pour le vrai rythme.
+const RAPIDE = true;
+
 // ---------------------------------------------------------------------------
 // Aides
 // ---------------------------------------------------------------------------
@@ -481,6 +485,23 @@ const world = {
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, terrains, tiles, passages, plans },
   buildings: [place, scierie, mine, ferme, moulin, forge, port, taverne, chapelle],
 };
+
+if (RAPIDE) {
+  // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.
+  world.map.travelSecPerTile = 5;
+  for (const t of world.map.terrains) {
+    if (t.exploreSec !== undefined) t.exploreSec = 15;
+    if (t.investigate) Object.assign(t.investigate, { durationSec: 20, cooldownSec: 20 });
+  }
+  for (const b of world.buildings)
+    for (const m of b.modules)
+      if (m.type === 'activity')
+        for (const a of m.activities) {
+          if (a.durationSec > 0) a.durationSec = 20;
+          if (a.cooldownSec > 0) a.cooldownSec = 20;
+        }
+  world.description += ' (Mode test rapide : environ 20 secondes pour chaque action.)';
+}
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(world, null, 2) + '\n');
