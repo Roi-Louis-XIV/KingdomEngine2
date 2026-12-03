@@ -375,7 +375,14 @@ export function registerApi(router: Router, deps: ApiDeps) {
     });
     return {
       players,
-      objectives: objectives.map(({ contributors, ...o }) => ({ ...o, total: Object.values(contributors).reduce((a, b) => a + b, 0), count: Object.keys(contributors).length })),
+      objectives: objectives.map(({ contributors, ...o }) => ({
+        ...o,
+        total: Object.values(contributors).reduce((a, b) => a + b, 0),
+        count: Object.keys(contributors).length,
+        top: Object.entries(contributors)
+          .sort((a, b) => b[1] - a[1])
+          .map(([id, qty]) => ({ name: meta.get(id)?.name ?? id, qty })),
+      })),
       quests: defs.map((q) => ({ id: q.id, name: q.name, difficulty: q.difficulty })),
       stats: w.stats.filter((x) => ['ecus', 'xp'].includes(x.id) || x.id === w.quests?.xpStat).map((x) => ({ id: x.id, name: x.name, emoji: x.emoji ?? '' })),
     };

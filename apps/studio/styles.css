@@ -650,3 +650,15 @@ body.mobile { background: var(--ink); }
 .bars.edit { grid-template-columns: minmax(120px, 1fr) 2fr auto auto; }
 .bars.edit .btn.small { padding: 0 8px; }
 .stock > .btn.small { margin-top: 6px; }
+/* Supervision v2 : une ligne compacte par joueur */
+.sup-table td.nowrap, .sup-table th { white-space: nowrap; }
+.sup-table td { vertical-align: middle; }
+.sup-q { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.sup-q-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.sup-q .bar { display: inline-block; width: 70px; flex: none; margin: 0; }
+.sup-quest { min-width: 0; }
+.sup-top { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sup-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; padding: 4px 0; }
+.sup-detail-grid .tag { margin: 4px 4px 0 0; }
+.sup-kpi.live b { color: #34c27d; }
+@media (max-width: 900px) { .sup-detail-grid { grid-template-columns: 1fr; } }
