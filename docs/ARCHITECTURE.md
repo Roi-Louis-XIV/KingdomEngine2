@@ -237,3 +237,13 @@ Voir `packages/engine/src/model.ts`.
 - Proposition reçue : bannière en tête des autres écrans du lieu (bouton vers `screen`).
 - Filet de sécurité (`fitDiscord` dans engine.ts) : au-delà de 40 composants, les bannières deviennent une ligne de texte, puis les séparateurs disparaissent.
 - Voix des PNJ : `settings.voiceVolume` (multiplié au volume du lieu), appliqué par le mixeur du serveur, donc identique quel que soit le bot vocal.
+
+## Carte d'exploration (`world.map`, branche `kingdomengine4-exploration`)
+- Moteur : `packages/engine/src/map.ts`. Widgets `map` (exploration à la boussole) et `map.book` (Livre du village).
+- **Aucune carte dans Discord** : le joueur voit le lieu où il se trouve et ses quatre voisins, explore au nord/sud/est/ouest, se rend dans un lieu connu, fouille, ouvre un chantier, livre des matériaux. Les lieux sont situés en mots par rapport à la case de départ (« 2 au nord et 1 à l’est de la Place »), jamais par des coordonnées.
+- Brouillard propre à chaque joueur (`PlayerState.map` : cases connues, position, passages trouvés, trajet en cours, délais, rencontres faites). Commun : bâtiments construits, chantiers, Livre (`WorldState.map`).
+- Terrains : poids de génération (graine), infranchissable, constructible, exploration (durée, coûts, gains), fouille (durée, délai, coûts, gains, butin), rencontres (exploration ou fouille, chance, une fois). Cases fixes, passages (cachés : découverts en fouillant), plans de construction.
+- Un bâtiment cité dans un plan n’existe qu’une fois construit (`Engine.isUnbuilt`) : le bot ne crée pas ses salons ; à la dernière livraison, l’événement `building.built` lui fait créer catégorie, salons et panneau d’entrée.
+- Fenêtres de saisie : un widget peut renvoyer `modal` ; `InteractionResult.modal` ; le bot ouvre la fenêtre Discord et renvoie les champs dans l’ordre (`interact(customId, valeurs)`). L’aperçu du Studio fait de même.
+- Studio : page « Carte » (réglages, grille cliquable avec brouillard d’un joueur, terrains, passages, plans, Livre et chantiers en direct, interventions). API : `GET /map`, `POST /map/intervention` (reveal, finish, book.remove).
+- Modèle : `content/royaume-exploration` (généré par `scripts/content/royaume.mjs`).

@@ -235,6 +235,28 @@ test('médiathèque : import, lecture, sons manquants signalés', async () => {
   assert.equal(bad.status, 415);
 });
 
+test('carte : monde « Royaume — exploration », état en direct, interventions du Studio', async () => {
+  const s = await louis.post('/api/servers', { name: 'Royaume test', template: 'royaume-exploration' });
+  assert.equal(s.status, 200, JSON.stringify(s.data));
+  const id = s.data.id;
+  const d = await louis.get(`/api/servers/${id}/content/draft`);
+  assert.ok(d.data.world.map, 'le modèle a sa carte');
+  assert.equal(d.data.issues.filter((i: any) => i.level === 'error').length, 0);
+  const m = await louis.get(`/api/servers/${id}/map`);
+  assert.equal(m.status, 200);
+  assert.equal(m.data.map.width, 15);
+  assert.deepEqual(m.data.book, []);
+  // Révéler des cases à un joueur, puis refuser une intervention inconnue ou un chantier absent.
+  const rev = await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 7, y: 6, radius: 1 });
+  assert.equal(rev.status, 200);
+  assert.match(rev.data.summary, /case\(s\) révélée/);
+  const after = await louis.get(`/api/servers/${id}/map`);
+  assert.ok(after.data.players.find((p: any) => p.id === '42').seen.includes('7,6'));
+  assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'finish', x: 0, y: 0 })).status, 400);
+  assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'nimporte' })).status, 400);
+  assert.notEqual((await intrus.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 7, y: 6 })).status, 200);
+});
+
 test('modèle : reprendre la dernière version d’un modèle en brouillon, progression et ancienne version conservées', async () => {
   const s = await louis.post('/api/servers', { name: 'Valbrume', template: 'vierge' });
   const id = s.data.id;

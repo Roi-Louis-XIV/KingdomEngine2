@@ -1,0 +1,645 @@
+/**
+ * Carte d'exploration (world.map).
+ *
+ * - Chaque joueur a son brouillard : il ne voit que les cases qu'il a explorées (la case de départ d'office),
+ *   plus, en bordure, les terrains infranchissables qui les touchent (on voit la montagne, on ne la traverse pas).
+ * - Explorer une case voisine (ou au bout d'un passage découvert) prend du temps : trajet + exploration.
+ *   Au retour, la case est connue ; des rencontres peuvent survenir.
+ * - Investiguer une case connue : butin au hasard, rencontres, découverte des passages cachés. Délai par case.
+ * - Construire : sur un emplacement constructible, n'importe qui ouvre un chantier (plan) et tous y livrent les
+ *   matériaux ; à la dernière livraison, le bâtiment existe (événement building.built : le bot crée ses salons).
+ * - Livre du village : les joueurs y écrivent le nom d'un lieu qu'ils connaissent et les indications pour y aller.
+ *
+ * Tout ce qui change passe par la transaction en cours (ctx) : tout ou rien.
+ */
+import type { Action, Id, MapDef, PassageDef, PlanDef, TerrainDef, TileRef } from './model.ts';
+import type { BookEntry, PlayerMapState, TileKey, WorldMapState, WorldState } from './state.ts';
+import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
+import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
+import { questTag } from './quests.ts';
+
+// ---------------------------------------------------------------------------
+// Géométrie et génération
+// ---------------------------------------------------------------------------
+
+export const tileKey = (x: number, y: number): TileKey => `${x},${y}`;
+export function parseKey(k: string): TileRef {
+  const [x, y] = k.split(',').map(Number);
+  return { x: x ?? 0, y: y ?? 0 };
+}
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Nom d'une case : colonne en lettre, ligne en chiffre (« C4 »). */
+export function coord(x: number, y: number): string {
+  const col = x < 26 ? LETTERS[x]! : `${LETTERS[Math.floor(x / 26) - 1]}${LETTERS[x % 26]}`;
+  return `${col}${y + 1}`;
+}
+const inside = (m: MapDef, x: number, y: number) => x >= 0 && y >= 0 && x < m.width && y < m.height;
+const dist = (a: TileRef, b: TileRef) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+/** Hasard reproductible par case : la carte est la même pour tous et à chaque chargement. */
+function hash(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  h = (h + 0x6d2b79f5) | 0;
+  let t = h;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function terrainAt(m: MapDef, x: number, y: number): TerrainDef {
+  const fixed = m.tiles?.find((t) => t.x === x && t.y === y);
+  const byId = (id: Id) => m.terrains.find((t) => t.id === id);
+  if (fixed) return byId(fixed.terrain) ?? m.terrains[0]!;
+  const pool = m.terrains.filter((t) => t.weight > 0);
+  const total = pool.reduce((a, t) => a + t.weight, 0);
+  if (!pool.length || total <= 0) return m.terrains[0]!;
+  let r = hash(`${m.seed}|${x}|${y}`) * total;
+  for (const t of pool) {
+    r -= t.weight;
+    if (r < 0) return t;
+  }
+  return pool.at(-1)!;
+}
+
+export interface TileInfo {
+  x: number;
+  y: number;
+  key: TileKey;
+  coord: string;
+  terrain: TerrainDef;
+  name?: string;
+  description?: string;
+  /** Bâtiment présent (placé à la main ou construit). */
+  building?: Id;
+  site?: NonNullable<WorldMapState['sites']>[string];
+}
+
+export function tileInfo(ctx: Ctx, x: number, y: number): TileInfo {
+  const m = ctx.world.map!;
+  const fixed = m.tiles?.find((t) => t.x === x && t.y === y);
+  const key = tileKey(x, y);
+  const built = Object.entries(ctx.state.map?.built ?? {}).find(([, b]) => b.x === x && b.y === y)?.[0];
+  return { x, y, key, coord: coord(x, y), terrain: terrainAt(m, x, y), name: fixed?.name, description: fixed?.description, building: fixed?.building ?? built, site: ctx.state.map?.sites?.[key] };
+}
+
+// ---------------------------------------------------------------------------
+// Bâtiments à construire
+// ---------------------------------------------------------------------------
+
+/** Un bâtiment cité dans un plan n'existe qu'une fois construit. */
+export function isUnbuilt(world: { map?: MapDef }, state: WorldState, buildingId: Id): boolean {
+  return !!world.map?.plans?.some((p) => p.building === buildingId) && !state.map?.built?.[buildingId];
+}
+
+// ---------------------------------------------------------------------------
+// État du joueur
+// ---------------------------------------------------------------------------
+
+export function playerMap(ctx: Ctx): PlayerMapState {
+  const m = ctx.world.map!;
+  const pm = (ctx.player.map ??= { seen: [] });
+  const origin = tileKey(m.origin.x, m.origin.y);
+  if (!pm.seen.includes(origin)) pm.seen.unshift(origin);
+  return pm;
+}
+
+/** Lecture seule (rendu) : même chose sans rien écrire. */
+function readMap(ctx: Ctx): PlayerMapState {
+  const m = ctx.world.map!;
+  const pm = ctx.player.map ?? { seen: [] };
+  const origin = tileKey(m.origin.x, m.origin.y);
+  return pm.seen.includes(origin) ? pm : { ...pm, seen: [origin, ...pm.seen] };
+}
+
+const knownPassages = (ctx: Ctx, pm: PlayerMapState): PassageDef[] =>
+  (ctx.world.map!.passages ?? []).filter((p) => pm.seen.includes(tileKey(p.from.x, p.from.y)) && (!p.hidden || pm.passages?.includes(p.id)));
+
+/**
+ * Cases que ce joueur peut explorer : voisines d'une case connue franchissable, ou au bout d'un passage connu.
+ * Avec `from` : seulement depuis cette case (là où il se trouve).
+ */
+export function frontier(ctx: Ctx, pm: PlayerMapState, from?: TileRef): TileRef[] {
+  const m = ctx.world.map!;
+  const seen = new Set(pm.seen);
+  const out = new Map<TileKey, TileRef>();
+  for (const k of from ? [tileKey(from.x, from.y)] : pm.seen) {
+    const { x, y } = parseKey(k);
+    if (terrainAt(m, x, y).blocked) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const nk = tileKey(nx, ny);
+      if (!inside(m, nx, ny) || seen.has(nk) || terrainAt(m, nx, ny).blocked) continue;
+      out.set(nk, { x: nx, y: ny });
+    }
+  }
+  for (const p of knownPassages(ctx, pm)) {
+    if (from && (p.from.x !== from.x || p.from.y !== from.y)) continue;
+    const k = tileKey(p.to.x, p.to.y);
+    if (!seen.has(k) && inside(m, p.to.x, p.to.y)) out.set(k, p.to);
+  }
+  return [...out.values()];
+}
+
+function travelSec(ctx: Ctx, from: TileRef, to: TileRef): number {
+  return dist(from, to) * (ctx.world.map!.travelSecPerTile ?? 20);
+}
+
+const fmt = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')}` : sec >= 60 ? `${Math.round(sec / 60)} min` : `${Math.max(1, Math.round(sec))} s`);
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+function runAll(ctx: Ctx, actions: Action[] | undefined) {
+  for (const a of actions ?? []) applyAction(ctx, a);
+}
+
+export function startExplore(ctx: Ctx, t: TileRef) {
+  const pm = playerMap(ctx);
+  if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  const here = position(ctx, pm);
+  if (!frontier(ctx, pm, here).some((f) => f.x === t.x && f.y === t.y)) throw new RuleError('Tu ne peux pas aller par là d’ici.');
+  const terrain = terrainAt(ctx.world.map!, t.x, t.y);
+  runAll(ctx, terrain.exploreCosts);
+  const sec = travelSec(ctx, here, t) + (terrain.exploreSec ?? 60);
+  pm.trip = { kind: 'explore', tile: tileKey(t.x, t.y), startedAt: ctx.now, endsAt: ctx.now + sec * 1000 };
+  return `🧭 Tu pars vers l’inconnu. Retour dans ${fmt(sec)}.`;
+}
+
+/** Se rendre dans un lieu déjà connu (trajet seulement). */
+export function startTravel(ctx: Ctx, t: TileRef) {
+  const pm = playerMap(ctx);
+  if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  const k = tileKey(t.x, t.y);
+  if (!pm.seen.includes(k)) throw new RuleError('Tu ne connais pas encore ce lieu.');
+  if (terrainAt(ctx.world.map!, t.x, t.y).blocked) throw new RuleError('On ne peut pas aller là.');
+  const here = position(ctx, pm);
+  if (here.x === t.x && here.y === t.y) throw new RuleError('Tu y es déjà.');
+  const sec = Math.max(5, travelSec(ctx, here, t));
+  pm.trip = { kind: 'travel', tile: k, startedAt: ctx.now, endsAt: ctx.now + sec * 1000 };
+  return `🚶 En route vers **${placeName(ctx, tileInfo(ctx, t.x, t.y))}**. Arrivée dans ${fmt(sec)}.`;
+}
+
+export function startInvestigate(ctx: Ctx, t: TileRef) {
+  const pm = playerMap(ctx);
+  const k = tileKey(t.x, t.y);
+  if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  if (!pm.seen.includes(k)) throw new RuleError('Tu ne connais pas encore ce lieu.');
+  const terrain = terrainAt(ctx.world.map!, t.x, t.y);
+  if (!terrain.investigate) throw new RuleError('Il n’y a rien à fouiller ici.');
+  const until = pm.cooldowns?.[k] ?? 0;
+  if (until > ctx.now) throw new RuleError(`Tu as déjà fouillé ce lieu : reviens dans ${fmt((until - ctx.now) / 1000)}.`);
+  runAll(ctx, terrain.investigate.costs);
+  const sec = terrain.investigate.durationSec;
+  pm.trip = { kind: 'investigate', tile: k, startedAt: ctx.now, endsAt: ctx.now + sec * 1000 };
+  return `🔎 Tu fouilles les environs. Retour dans ${fmt(sec)}.`;
+}
+
+/** Retour d'expédition : la case est connue (exploration) ou fouillée (investigation). */
+export function finishTrip(ctx: Ctx, random: () => number): string {
+  const pm = playerMap(ctx);
+  const trip = pm.trip;
+  if (!trip) throw new RuleError('Tu n’es pas en expédition.');
+  if (trip.endsAt > ctx.now) throw new RuleError(`Pas encore : retour dans ${fmt((trip.endsAt - ctx.now) / 1000)}.`);
+  pm.trip = undefined;
+  const m = ctx.world.map!;
+  const t = parseKey(trip.tile);
+  const info = tileInfo(ctx, t.x, t.y);
+  const before = ctx.changes.length;
+  const lines: string[] = [];
+  if (trip.kind !== 'investigate') pm.pos = trip.tile;
+  if (trip.kind === 'travel') {
+    const text = `🚶 Te voici : **${info.terrain.emoji} ${placeName(ctx, info)}**.`;
+    pm.last = { text, at: ctx.now };
+    return text;
+  }
+  if (trip.kind === 'explore') {
+    if (!pm.seen.includes(trip.tile)) pm.seen.push(trip.tile);
+    runAll(ctx, info.terrain.exploreActions);
+    lines.push(`🧭 **Découverte : ${info.terrain.emoji} ${info.name ?? info.terrain.name}** (${relative(ctx, t)}).${info.terrain.description ? `\n*${info.terrain.description}*` : ''}`);
+    if (info.building) lines.push(`🏠 On y trouve : **${ctx.world.buildings.find((b) => b.id === info.building)?.name ?? info.building}**.`);
+    if (info.site) lines.push('🏗️ Un chantier est ouvert ici.');
+    questTag(ctx, 'map:explore');
+    questTag(ctx, `map:explore:${info.terrain.id}`);
+  } else {
+    const inv = info.terrain.investigate!;
+    (pm.cooldowns ??= {})[trip.tile] = ctx.now + inv.cooldownSec * 1000;
+    runAll(ctx, inv.actions);
+    for (const l of inv.loot ?? []) {
+      if (random() * 100 >= l.chance) continue;
+      const qty = l.min + Math.floor(random() * (l.max - l.min + 1));
+      if (qty > 0) applyAction(ctx, { type: 'item.give', item: l.item, qty });
+    }
+    lines.push(`🔎 **Fouille terminée : ${info.terrain.emoji} ${placeName(ctx, info)}.**`);
+    // Passages cachés au départ de cette case.
+    for (const p of m.passages ?? []) {
+      if (!p.hidden || p.from.x !== t.x || p.from.y !== t.y || pm.passages?.includes(p.id)) continue;
+      if (!evaluate(ctx, p.when).ok || random() * 100 >= (p.chance ?? 25)) continue;
+      (pm.passages ??= []).push(p.id);
+      lines.push(pickText(ctx, p.text) || `${p.emoji ?? '🚪'} **Passage découvert : ${p.name}** ! Tu peux l’emprunter depuis ici.`);
+      questTag(ctx, `map:passage:${p.id}`);
+    }
+    questTag(ctx, 'map:investigate');
+    questTag(ctx, `map:investigate:${info.terrain.id}`);
+  }
+  // Rencontres et trésors.
+  for (const e of info.terrain.encounters ?? []) {
+    if (e.on !== trip.kind) continue;
+    const onceKey = `${trip.tile}|${e.id}`;
+    if (e.once && pm.once?.includes(onceKey)) continue;
+    if (!evaluate(ctx, e.when).ok || random() * 100 >= e.chance) continue;
+    if (e.once) (pm.once ??= []).push(onceKey);
+    runAll(ctx, e.actions);
+    lines.push(`${e.emoji ?? '✨'} **${e.name}** — ${pickText(ctx, e.text)}`);
+    questTag(ctx, `map:encounter:${e.id}`);
+  }
+  const gains = describeChanges(ctx, ctx.changes.slice(before));
+  if (gains) lines.push(gains);
+  const text = lines.join('\n');
+  pm.last = { text, at: ctx.now };
+  return text;
+}
+
+export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
+  const m = ctx.world.map!;
+  const pm = playerMap(ctx);
+  const k = tileKey(t.x, t.y);
+  if (!pm.seen.includes(k)) throw new RuleError('Tu ne connais pas encore cette case.');
+  const info = tileInfo(ctx, t.x, t.y);
+  const plan = m.plans?.find((p) => p.building === planId);
+  if (!plan) throw new RuleError('Plan inconnu.');
+  if (!info.terrain.buildable || !plan.terrains.includes(info.terrain.id)) throw new RuleError('On ne peut pas bâtir cela ici.');
+  if (info.building || info.site) throw new RuleError('Cet emplacement est déjà occupé.');
+  const ws = (ctx.state.map ??= {});
+  if (ws.built?.[plan.building]) throw new RuleError('Ce bâtiment existe déjà dans le Royaume.');
+  if (Object.values(ws.sites ?? {}).some((s) => s.plan === plan.building)) throw new RuleError('Un chantier pour ce bâtiment est déjà ouvert ailleurs.');
+  (ws.sites ??= {})[k] = { plan: plan.building, progress: {}, by: ctx.playerId, startedAt: ctx.now, contributors: {} };
+  questTag(ctx, 'map:site');
+  const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
+  ctx.events.push({ type: 'announce', text: `🏗️ Un chantier s’ouvre : **${name}** (${relative(ctx, t)}). Tout le monde peut y livrer des matériaux.`, source: 'Carte' });
+  return `🏗️ Chantier ouvert : **${name}**. Écris dans le Livre du village comment venir ici, pour que les autres t’aident.`;
+}
+
+export const remaining = (plan: PlanDef, progress: Record<Id, number>) =>
+  Object.entries(plan.costs)
+    .map(([item, need]) => ({ item, need, have: progress[item] ?? 0 }))
+    .filter((x) => x.have < x.need);
+
+export function deliverSite(ctx: Ctx, t: TileRef, item: Id): string {
+  const m = ctx.world.map!;
+  const k = tileKey(t.x, t.y);
+  const site = ctx.state.map?.sites?.[k];
+  if (!site) throw new RuleError('Il n’y a pas de chantier ici.');
+  const plan = m.plans!.find((p) => p.building === site.plan)!;
+  const left = remaining(plan, site.progress).find((x) => x.item === item);
+  if (!left) throw new RuleError('Ce matériau n’est plus attendu sur ce chantier.');
+  const qty = Math.min(ctx.player.items[item] ?? 0, left.need - left.have);
+  if (qty <= 0) throw new RuleError(`Tu n’as pas de ${itemName(ctx.world, item)}.`);
+  applyAction(ctx, { type: 'item.take', item, qty });
+  site.progress[item] = left.have + qty;
+  site.contributors[ctx.playerId] = (site.contributors[ctx.playerId] ?? 0) + qty;
+  questTag(ctx, 'map:deliver', qty);
+  const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
+  if (remaining(plan, site.progress).length) return `📦 Tu livres ${qty} × ${itemName(ctx.world, item)} au chantier : **${name}**.`;
+  // Dernière livraison : le bâtiment existe.
+  delete ctx.state.map!.sites![k];
+  (ctx.state.map!.built ??= {})[plan.building] = { x: t.x, y: t.y, by: ctx.playerId, at: ctx.now };
+  runAll(ctx, plan.onBuilt);
+  questTag(ctx, `map:build:${plan.building}`);
+  ctx.events.push({ type: 'building.built', building: plan.building, x: t.x, y: t.y });
+  ctx.events.push({ type: 'announce', text: `🎉 **${name}** est construit (${relative(ctx, t)}) ! Ses salons ouvrent.`, source: 'Carte' });
+  return `🎉 Dernière pierre posée : **${name}** est construit !`;
+}
+
+// ---------------------------------------------------------------------------
+// Livre du village
+// ---------------------------------------------------------------------------
+
+export function addBookEntry(ctx: Ctx, t: TileRef, title: string, body: string, authorName: string): string {
+  const m = ctx.world.map!;
+  const pm = playerMap(ctx);
+  if (!pm.seen.includes(tileKey(t.x, t.y))) throw new RuleError('Tu ne peux décrire qu’un lieu que tu as exploré.');
+  const name = title.trim().slice(0, 60);
+  const text = body.trim().slice(0, 600);
+  if (!name || !text) throw new RuleError('Il faut un nom de lieu et des indications.');
+  const ws = (ctx.state.map ??= {});
+  const book = (ws.book ??= []);
+  const max = m.book?.maxEntries ?? 300;
+  if (book.length >= max) book.shift();
+  const entry: BookEntry = { id: `bk${ctx.now.toString(36)}${book.length}`, x: t.x, y: t.y, title: name, text, author: ctx.playerId, authorName, at: ctx.now };
+  book.push(entry);
+  questTag(ctx, 'map:book');
+  return `📖 Ta page est écrite dans le Livre du village : **${name}**.`;
+}
+
+export function removeBookEntry(ctx: Ctx, id: Id, asAdmin = false) {
+  const book = ctx.state.map?.book ?? [];
+  const i = book.findIndex((e) => e.id === id && (asAdmin || e.author === ctx.playerId));
+  if (i < 0) throw new RuleError('Entrée introuvable.');
+  book.splice(i, 1);
+}
+
+// ---------------------------------------------------------------------------
+// Rendu (aucune carte dans Discord : on voit là où l'on est, on avance à la boussole)
+// ---------------------------------------------------------------------------
+
+export interface MapEnv {
+  ctx: Ctx;
+  id(verb: string, arg?: string): string;
+  ui<T extends object>(key: string, init: () => T): T;
+  wake(at: number): void;
+  random(): number;
+}
+
+/** Demande de saisie de texte (fenêtre Discord). */
+export interface ModalRequest {
+  verb: string;
+  arg?: string;
+  title: string;
+  fields: { id: string; label: string; style?: 'short' | 'paragraph'; min?: number; max?: number; required?: boolean; value?: string; placeholder?: string }[];
+}
+
+const text = (content: string) => ({ type: 'text' as const, content });
+const button = (customId: string, label: string, style: RButton['style'] = 'secondary', emoji?: string, disabled?: boolean): RButton => ({ type: 'button', customId, label, style, emoji, ...(disabled ? { disabled } : {}) });
+
+const DIRS = { n: { dx: 0, dy: -1, label: 'Nord', emoji: '⬆️' }, s: { dx: 0, dy: 1, label: 'Sud', emoji: '⬇️' }, e: { dx: 1, dy: 0, label: 'Est', emoji: '➡️' }, o: { dx: -1, dy: 0, label: 'Ouest', emoji: '⬅️' } } as const;
+type Dir = keyof typeof DIRS;
+
+/** Position d'un lieu par rapport à la case de départ, en mots (« 2 au nord et 1 à l’est de la Place »). */
+export function relative(ctx: Ctx, t: TileRef): string {
+  const m = ctx.world.map!;
+  const o = m.origin;
+  const originName = m.tiles?.find((x) => x.x === o.x && x.y === o.y)?.name ?? 'départ';
+  const parts: string[] = [];
+  if (t.y < o.y) parts.push(`${o.y - t.y} au nord`);
+  if (t.y > o.y) parts.push(`${t.y - o.y} au sud`);
+  if (t.x > o.x) parts.push(`${t.x - o.x} à l’est`);
+  if (t.x < o.x) parts.push(`${o.x - t.x} à l’ouest`);
+  return parts.length ? `${parts.join(' et ')} de ${originName === 'départ' ? 'la case de départ' : originName}` : originName;
+}
+
+/** Position actuelle du joueur (case de départ par défaut). */
+export const position = (ctx: Ctx, pm: PlayerMapState): TileRef => (pm.pos ? parseKey(pm.pos) : ctx.world.map!.origin);
+
+const placeName = (ctx: Ctx, info: TileInfo) => info.name ?? (info.building ? ctx.world.buildings.find((b) => b.id === info.building)?.name : undefined) ?? info.terrain.name;
+
+export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const m = ctx.world.map;
+  if (!m) return [text('🧭 Aucune carte n’est définie pour ce monde.')];
+  const pm = readMap(ctx);
+  const here = position(ctx, pm);
+  const info = tileInfo(ctx, here.x, here.y);
+  const trip = pm.trip;
+  if (trip && trip.endsAt > ctx.now) env.wake(trip.endsAt);
+  const out: RTopLevel[] = [];
+
+  const bHere = info.building ? ctx.world.buildings.find((b) => b.id === info.building) : undefined;
+  const atOrigin = here.x === m.origin.x && here.y === m.origin.y;
+  const lines = [`### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`, `-# ${atOrigin ? 'Ton point de départ' : relative(ctx, here)} · tu connais ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''}`];
+  const desc = info.description ?? info.terrain.description;
+  if (desc) lines.push(`*${desc}*`);
+  if (bHere && bHere.name !== placeName(ctx, info)) lines.push(`🏠 **${bHere.name}** se trouve ici.`);
+  const passages = knownPassages(ctx, pm).filter((p) => p.from.x === here.x && p.from.y === here.y);
+  for (const p of passages) lines.push(`${p.emoji ?? '🚪'} **${p.name}** part d’ici.`);
+  // Ce que l'on aperçoit autour.
+  const around = (Object.keys(DIRS) as Dir[]).flatMap((d) => {
+    const nx = here.x + DIRS[d].dx;
+    const ny = here.y + DIRS[d].dy;
+    if (!inside(m, nx, ny)) return [`${DIRS[d].emoji} ${DIRS[d].label} : le bout du Royaume`];
+    const k = tileKey(nx, ny);
+    const t = tileInfo(ctx, nx, ny);
+    if (pm.seen.includes(k)) return [`${DIRS[d].emoji} ${DIRS[d].label} : ${t.terrain.emoji} ${placeName(ctx, t)}`];
+    if (t.terrain.blocked) return [`${DIRS[d].emoji} ${DIRS[d].label} : ${t.terrain.emoji} ${t.terrain.name} (infranchissable)`];
+    return [`${DIRS[d].emoji} ${DIRS[d].label} : ❔ inconnu`];
+  });
+  lines.push('', ...around);
+  // Chantier.
+  const plan = info.site ? m.plans?.find((p) => p.building === info.site!.plan) : undefined;
+  if (info.site && plan) {
+    const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
+    lines.push('', `🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`));
+  }
+  const inv = info.terrain.investigate;
+  const until = pm.cooldowns?.[info.key] ?? 0;
+  if (until > ctx.now) env.wake(until);
+  const box: RContainer = { type: 'container', accent, children: [text(lines.join('\n'))] };
+  if (trip) {
+    const dest = parseKey(trip.tile);
+    const dInfo = tileInfo(ctx, dest.x, dest.y);
+    const what = trip.kind === 'explore' ? 'en exploration' : trip.kind === 'travel' ? `en route vers ${placeName(ctx, dInfo)}` : 'en train de fouiller les environs';
+    box.children.push(
+      trip.endsAt > ctx.now
+        ? text(`🧭 **Tu es ${what}** · retour dans ${fmt((trip.endsAt - ctx.now) / 1000)}`)
+        : { type: 'section', texts: [text(trip.kind === 'travel' ? `🚶 **Tu es arrivé·e.**` : `🎒 **Tu es de retour** : raconte ce que tu as trouvé.`)], accessory: button(env.id('back'), trip.kind === 'travel' ? 'Arriver' : 'Rentrer', 'success', '🎒') },
+    );
+  }
+  out.push(box);
+  if (trip) return out;
+
+  // Boussole : explorer l'inconnu ou aller vers un lieu connu voisin.
+  const front = new Set(frontier(ctx, pm, here).map((t) => tileKey(t.x, t.y)));
+  out.push({
+    type: 'row',
+    items: (['n', 'o', 'e', 's'] as Dir[]).map((d) => {
+      const nx = here.x + DIRS[d].dx;
+      const ny = here.y + DIRS[d].dy;
+      const k = tileKey(nx, ny);
+      const known = pm.seen.includes(k);
+      const can = front.has(k) || (known && inside(m, nx, ny) && !terrainAt(m, nx, ny).blocked);
+      return button(env.id('go', d), `${known ? 'Aller' : 'Explorer'} : ${DIRS[d].label}`, known ? 'secondary' : 'primary', DIRS[d].emoji, !can);
+    }),
+  });
+  const actions: RButton[] = [];
+  if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé (${fmt((until - ctx.now) / 1000)})` : 'Fouiller les environs', 'primary', '🔎', until > ctx.now));
+  for (const p of passages.slice(0, 2)) actions.push(button(env.id('passage', p.id), `Emprunter : ${p.name}`.slice(0, 80), 'secondary', p.emoji ?? '🚪'));
+  if (m.book) actions.push(button(env.id('write', info.key), 'Décrire ce lieu', 'secondary', '✍️'));
+  if (actions.length) out.push({ type: 'row', items: actions.slice(0, 5) });
+  // Se rendre dans un lieu connu.
+  const known = pm.seen
+    .map(parseKey)
+    .filter((t) => (t.x !== here.x || t.y !== here.y) && !terrainAt(m, t.x, t.y).blocked)
+    .sort((a, b) => dist(a, here) - dist(b, here))
+    .slice(0, 25);
+  if (known.length)
+    out.push({
+      type: 'row',
+      items: [
+        {
+          type: 'select',
+          customId: env.id('travel'),
+          placeholder: '🚶 Se rendre dans un lieu connu…',
+          options: known.map((t): RSelectOption => {
+            const ti = tileInfo(ctx, t.x, t.y);
+            return { label: placeName(ctx, ti).slice(0, 100), value: ti.key, emoji: ti.terrain.emoji, description: `${relative(ctx, t)} · ${fmt(travelSec(ctx, here, t))}`.slice(0, 100) };
+          }),
+        },
+      ],
+    });
+  // Construire ici.
+  if (info.terrain.buildable && !info.building && !info.site) {
+    const ws = ctx.state.map ?? {};
+    const plans = (m.plans ?? []).filter((p) => p.terrains.includes(info.terrain.id) && !ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building)).slice(0, 25);
+    if (plans.length)
+      out.push({
+        type: 'row',
+        items: [
+          {
+            type: 'select',
+            customId: env.id('site', info.key),
+            placeholder: '🏗️ Ouvrir un chantier ici…',
+            options: plans.map((p) => {
+              const b = ctx.world.buildings.find((x) => x.id === p.building);
+              return { label: (b?.name ?? p.building).slice(0, 100), value: p.building, emoji: b?.emoji, description: Object.entries(p.costs).map(([i, n]) => `${n} ${itemName(ctx.world, i)}`).join(', ').slice(0, 100) };
+            }),
+          },
+        ],
+      });
+  }
+  if (info.site && plan) {
+    const left = remaining(plan, info.site.progress).filter((x) => (ctx.player.items[x.item] ?? 0) > 0);
+    if (left.length)
+      out.push({
+        type: 'row',
+        items: [
+          {
+            type: 'select',
+            customId: env.id('deliver', info.key),
+            placeholder: '📦 Livrer au chantier…',
+            options: left.slice(0, 25).map((x) => ({ label: `${itemName(ctx.world, x.item)} (tu en as ${ctx.player.items[x.item]}, il en manque ${x.need - x.have})`.slice(0, 100), value: x.item })),
+          },
+        ],
+      });
+  }
+  return out;
+}
+
+export function handleMap(env: MapEnv, verb: string, arg: string, values: string[]): { notice?: string; modal?: ModalRequest } {
+  const { ctx } = env;
+  const m = ctx.world.map;
+  if (!m) throw new RuleError('Aucune carte.');
+  const pm = playerMap(ctx);
+  const here = position(ctx, pm);
+  switch (verb) {
+    case 'go': {
+      const d = DIRS[arg as Dir];
+      if (!d) throw new RuleError('Direction inconnue.');
+      const t = { x: here.x + d.dx, y: here.y + d.dy };
+      return { notice: pm.seen.includes(tileKey(t.x, t.y)) ? startTravel(ctx, t) : startExplore(ctx, t) };
+    }
+    case 'passage': {
+      const p = knownPassages(ctx, pm).find((x) => x.id === arg && x.from.x === here.x && x.from.y === here.y);
+      if (!p) throw new RuleError('Ce passage n’est pas ici.');
+      return { notice: pm.seen.includes(tileKey(p.to.x, p.to.y)) ? startTravel(ctx, p.to) : startExplore(ctx, p.to) };
+    }
+    case 'travel':
+      return { notice: startTravel(ctx, parseKey(values[0] ?? '')) };
+    case 'investigate':
+      return { notice: startInvestigate(ctx, here) };
+    case 'back':
+      return { notice: finishTrip(ctx, env.random) };
+    case 'site':
+      return { notice: openSite(ctx, parseKey(arg), values[0] ?? '') };
+    case 'deliver':
+      return { notice: deliverSite(ctx, parseKey(arg), values[0] ?? '') };
+    case 'write': {
+      if (!pm.seen.includes(arg)) throw new RuleError('Tu ne peux décrire qu’un lieu que tu as exploré.');
+      return { modal: bookModal(ctx, parseKey(arg)) };
+    }
+    case 'submit': {
+      const name = Object.values(ctx.state.sessions).find((s) => s.player === ctx.playerId && s.name)?.name ?? ctx.playerId;
+      return { notice: addBookEntry(ctx, parseKey(arg), values[0] ?? '', values[1] ?? '', name) };
+    }
+  }
+  return {};
+}
+
+const bookModal = (ctx: Ctx, t: TileRef): ModalRequest => ({
+  verb: 'submit',
+  arg: tileKey(t.x, t.y),
+  title: `Livre du village · ${placeName(ctx, tileInfo(ctx, t.x, t.y))}`.slice(0, 45),
+  fields: [
+    { id: 'titre', label: 'Nom du lieu', style: 'short', min: 2, max: 60, required: true, placeholder: 'La clairière aux loups' },
+    { id: 'indications', label: 'Indications pour y aller', style: 'paragraph', min: 5, max: 600, required: true, placeholder: 'Depuis la Place, plein est jusqu’au vieux chêne, puis…' },
+  ],
+});
+
+// ---------------------------------------------------------------------------
+// Livre du village (widget map.book)
+// ---------------------------------------------------------------------------
+
+const PAGE = 5;
+
+export function renderBook(env: MapEnv & { local<T extends object>(init: () => T): T }, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const m = ctx.world.map;
+  if (!m) return [text('📖 Aucune carte n’est définie pour ce monde.')];
+  const st = env.local(() => ({ page: 0 }));
+  const book = [...(ctx.state.map?.book ?? [])].reverse();
+  const pages = Math.max(1, Math.ceil(book.length / PAGE));
+  st.page = Math.min(st.page, pages - 1);
+  const slice = book.slice(st.page * PAGE, st.page * PAGE + PAGE);
+  const ago = (at: number) => fmt(Math.max(1, (ctx.now - at) / 1000));
+  const body = slice.length
+    ? slice.map((e) => `**📍 ${e.title}**\n${e.text.split('\n').map((l) => `> ${l}`).join('\n')}\n-# écrit par ${e.authorName}, il y a ${ago(e.at)}`).join('\n\n')
+    : '*Le Livre est encore vierge. Explore, puis écris ici les lieux que tu as trouvés et comment y aller.*';
+  const out: RTopLevel[] = [
+    { type: 'container', accent, children: [text(`### 📖 Livre du village\n-# Les lieux découverts par les habitants, et leurs indications. Page ${st.page + 1}/${pages} · ${book.length} entrée(s).`), text(body.slice(0, 3500))] },
+    {
+      type: 'row',
+      items: [button(env.id('prev'), 'Précédente', 'secondary', '◀️', st.page === 0), button(env.id('next'), 'Suivante', 'secondary', '▶️', st.page >= pages - 1)],
+    },
+  ];
+  const pm = readMap(ctx);
+  const mine = pm.seen
+    .map(parseKey)
+    .sort((a, b) => dist(b, m.origin) - dist(a, m.origin))
+    .slice(0, 25);
+  out.push({
+    type: 'row',
+    items: [
+      {
+        type: 'select',
+        customId: env.id('write'),
+        placeholder: '✍️ Écrire sur un lieu que tu connais…',
+        options: mine.map((t) => {
+          const info = tileInfo(ctx, t.x, t.y);
+          return { label: placeName(ctx, info).slice(0, 100), value: info.key, emoji: info.terrain.emoji, description: relative(ctx, t).slice(0, 100) };
+        }),
+      },
+    ],
+  });
+  const own = book.filter((e) => e.author === ctx.playerId).slice(0, 25);
+  if (own.length)
+    out.push({ type: 'row', items: [{ type: 'select', customId: env.id('remove'), placeholder: '🗑️ Retirer une de mes pages…', options: own.map((e) => ({ label: e.title.slice(0, 100), value: e.id })) }] });
+  return out;
+}
+
+export function handleBook(env: MapEnv & { local<T extends object>(init: () => T): T }, verb: string, arg: string, values: string[]): { notice?: string; modal?: ModalRequest } {
+  const { ctx } = env;
+  const st = env.local(() => ({ page: 0 }));
+  switch (verb) {
+    case 'prev':
+      st.page = Math.max(0, st.page - 1);
+      return {};
+    case 'next':
+      st.page += 1;
+      return {};
+    case 'write': {
+      const k = values[0] ?? arg;
+      if (!readMap(ctx).seen.includes(k)) throw new RuleError('Tu ne peux décrire qu’un lieu que tu as exploré.');
+      return { modal: bookModal(ctx, parseKey(k)) };
+    }
+    case 'submit': {
+      const name = Object.values(ctx.state.sessions).find((s) => s.player === ctx.playerId && s.name)?.name ?? ctx.playerId;
+      st.page = 0;
+      return { notice: addBookEntry(ctx, parseKey(arg), values[0] ?? '', values[1] ?? '', name) };
+    }
+    case 'remove':
+      removeBookEntry(ctx, values[0] ?? '');
+      return { notice: '🗑️ Ta page est retirée du Livre.' };
+  }
+  return {};
+}

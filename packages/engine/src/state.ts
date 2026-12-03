@@ -35,6 +35,8 @@ export interface PlayerState {
   lastDuel?: string;
   /** Dernier résultat de duel de dés (affiché un moment aux deux joueurs). */
   lastDiceDuel?: { text: string; at: number };
+  /** Carte : cases explorées, passages trouvés, expédition en cours. */
+  map?: PlayerMapState;
   /** Dernier échange (conclu, refusé, expiré), affiché sur l'écran de l'échange. */
   lastTrade?: { text: string; at: number };
   /** Instant où le joueur a prêté serment (dotation versée une seule fois). */
@@ -120,6 +122,8 @@ export interface WorldState {
   duels?: Record<Id, DuelState>;
   /** Défis de duel de dés en attente de réponse (rien n'est prélevé avant l'acceptation). */
   diceDuels?: Record<Id, DiceDuelState>;
+  /** Carte : bâtiments construits, chantiers, Livre du village (communs à tous). */
+  map?: WorldMapState;
   /** Propositions d'échange en attente de réponse (rien n'est transféré avant l'acceptation). */
   trades?: Record<Id, TradeState>;
 }
@@ -233,4 +237,41 @@ export function normalizePlayer(p: PlayerState): PlayerState {
   p.activities ??= {};
   p.questsDone ??= [];
   return p;
+}
+
+/** Clé d'une case : « x,y ». */
+export type TileKey = string;
+
+export interface PlayerMapState {
+  /** Cases explorées (la case de départ y est d'office). */
+  seen: TileKey[];
+  /** Passages découverts (id). */
+  passages?: Id[];
+  /** Là où se trouve le joueur (case de départ par défaut). */
+  pos?: TileKey;
+  /** Trajet ou expédition en cours : un seul à la fois. */
+  trip?: { kind: 'explore' | 'investigate' | 'travel'; tile: TileKey; startedAt: number; endsAt: number };
+  /** Fin du délai avant de réinvestiguer une case. */
+  cooldowns?: Record<TileKey, number>;
+  /** Rencontres « une fois » déjà faites : « case|rencontre ». */
+  once?: string[];
+  /** Dernier compte rendu d'expédition. */
+  last?: { text: string; at: number };
+}
+
+export interface WorldMapState {
+  built?: Record<Id, { x: number; y: number; by: Id; at: number }>;
+  sites?: Record<TileKey, { plan: Id; progress: Record<Id, number>; by: Id; startedAt: number; contributors: Record<Id, number> }>;
+  book?: BookEntry[];
+}
+
+export interface BookEntry {
+  id: Id;
+  x: number;
+  y: number;
+  title: string;
+  text: string;
+  author: Id;
+  authorName: string;
+  at: number;
 }

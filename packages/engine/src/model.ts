@@ -265,7 +265,129 @@ export interface WorldDef {
   characters?: CharacterDef[];
   /** Bestiaire : créatures que les modules de combat peuvent faire apparaître. */
   creatures?: CreatureDef[];
+  /** Carte à explorer (brouillard propre à chaque joueur, Livre du village, bâtiments à construire). Voir map.ts. */
+  map?: MapDef;
   buildings: BuildingDef[];
+}
+
+// ---------------------------------------------------------------------------
+// Carte d'exploration
+// ---------------------------------------------------------------------------
+
+/** Coordonnées d'une case (x : colonne depuis 0 = « A », y : ligne depuis 0 = « 1 »). */
+export interface TileRef {
+  x: number;
+  y: number;
+}
+
+export interface MapDef {
+  width: number;
+  height: number;
+  /** Graine de génération : même graine, même carte. */
+  seed: number;
+  /** Case de départ (la Place), connue de tous dès l'arrivée. */
+  origin: TileRef;
+  terrains: TerrainDef[];
+  /** Cases placées à la main (le reste est tiré au hasard selon le poids des terrains). */
+  tiles?: FixedTileDef[];
+  passages?: PassageDef[];
+  /** Bâtiments à construire sur la carte : un bâtiment cité ici n'existe qu'une fois construit. */
+  plans?: PlanDef[];
+  /** Secondes de trajet par case de distance depuis la case de départ (défaut 20). */
+  travelSecPerTile?: number;
+  /** Rayon de la fenêtre affichée (défaut 4 : 9×9 cases). */
+  viewRadius?: number;
+  /** Livre du village (indications écrites par les joueurs). */
+  book?: { maxEntries?: number };
+}
+
+export interface TerrainDef {
+  id: Id;
+  name: string;
+  emoji: string;
+  description?: string;
+  /** Poids dans la génération au hasard (0 = seulement placé à la main). */
+  weight: number;
+  /** Infranchissable (montagne, rivière…) : on la voit, mais on ne l'explore pas et on ne va pas au-delà, sauf par un passage. */
+  blocked?: boolean;
+  /** Emplacement constructible. */
+  buildable?: boolean;
+  /** Durée d'exploration de la case, hors trajet (défaut 60 s). */
+  exploreSec?: number;
+  /** Coûts de l'exploration (endurance…). */
+  exploreCosts?: Action[];
+  /** Gains de l'exploration (XP…). */
+  exploreActions?: Action[];
+  /** Investiguer la case (une fois explorée). */
+  investigate?: {
+    durationSec: number;
+    /** Délai avant de pouvoir réinvestiguer la même case (par joueur). */
+    cooldownSec: number;
+    costs?: Action[];
+    actions?: Action[];
+    loot?: LootDef[];
+  };
+  /** Rencontres et trésors, tirés à l'exploration ou à l'investigation. */
+  encounters?: EncounterDef[];
+}
+
+/** Butin d'une investigation : chaque ligne est tirée séparément. */
+export interface LootDef {
+  item: Id;
+  /** Chance en % (0–100). */
+  chance: number;
+  min: number;
+  max: number;
+}
+
+export interface EncounterDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  on: 'explore' | 'investigate';
+  /** Chance en % (0–100). */
+  chance: number;
+  /** Une seule fois par joueur et par case (trésor). */
+  once?: boolean;
+  when?: Condition;
+  text: Text;
+  actions: Action[];
+}
+
+export interface FixedTileDef extends TileRef {
+  terrain: Id;
+  /** Nom propre de la case (« Le Gué aux Saules »). */
+  name?: string;
+  description?: string;
+  /** Bâtiment déjà présent sur la case (la Place à l'origine). */
+  building?: Id;
+}
+
+export interface PassageDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  from: TileRef;
+  to: TileRef;
+  /** Caché : se découvre en investiguant la case de départ (chance, condition). Sinon visible dès que la case de départ est explorée. */
+  hidden?: boolean;
+  /** Chance de découverte en % à chaque investigation (défaut 25). */
+  chance?: number;
+  when?: Condition;
+  /** Texte de la découverte. */
+  text?: Text;
+}
+
+export interface PlanDef {
+  /** Bâtiment du monde construit par ce plan. */
+  building: Id;
+  /** Terrains où il peut s'élever (constructibles). */
+  terrains: Id[];
+  /** Matériaux à livrer sur le chantier (tous les joueurs peuvent livrer). */
+  costs: Record<Id, number>;
+  description?: string;
+  /** Actions pour celui qui pose la dernière pierre. */
+  onBuilt?: Action[];
 }
 
 /** Créature combattue au tour par tour (loup, brigand…). */
@@ -870,6 +992,10 @@ export type WidgetDef =
   | { kind: 'diceDuel'; diceDuel: Id; accent?: number; live?: boolean }
   /** Échange entre joueurs présents (module trade). */
   | { kind: 'trade'; trade: Id; accent?: number }
+  /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
+  | { kind: 'map'; accent?: number }
+  /** Livre du village : lieux découverts et indications écrites par les joueurs. */
+  | { kind: 'map.book'; accent?: number }
   /** Arène : chasse aux créatures et duels entre joueurs (module de combat). */
   | {
       kind: 'combat.arena';

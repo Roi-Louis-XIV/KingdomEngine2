@@ -83,6 +83,19 @@ export class Player {
     if (r.message) this.message = r.message;
     return this;
   }
+  buttonId(label: string | RegExp) {
+    return this.button(label).customId;
+  }
+  selectId(placeholder: RegExp) {
+    const s = walk(this.message).selects.find((x) => placeholder.test(x.placeholder));
+    if (!s) throw new Error(`Menu ${placeholder} introuvable. Texte :\n${this.text}`);
+    return s.customId;
+  }
+  /** Va directement à un écran (tests). */
+  goto(screen: string) {
+    (this.engine as unknown as { state: { sessions: Record<string, { screen: string }> } }).state.sessions[this.sessionId]!.screen = screen;
+    return this.refresh();
+  }
   hasSelect(placeholder: RegExp) {
     return walk(this.message).selects.some((s) => placeholder.test(s.placeholder));
   }

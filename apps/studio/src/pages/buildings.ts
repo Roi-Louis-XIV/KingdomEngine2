@@ -917,6 +917,8 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'quest.board', label: 'Panneau des quêtes' },
   { kind: 'player.sheet', label: 'Fiche du joueur (XP, quête en cours)' },
   { kind: 'ranking', label: 'Tableau d’honneur' },
+  { kind: 'map', label: 'Exploration (carte du monde, à la boussole)' },
+  { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
 ];
 
 function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen: ScreenDef): WidgetDef {
@@ -949,6 +951,9 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, diceDuel: mod('diceDuel') };
     case 'trade':
       return { kind, trade: mod('trade') };
+    case 'map':
+    case 'map.book':
+      return { kind };
     case 'combat.arena':
       return { kind, combat: mod('combat') };
     case 'activity.board':

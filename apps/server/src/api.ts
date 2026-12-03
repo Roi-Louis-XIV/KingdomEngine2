@@ -423,6 +423,36 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { summary, state: runtimes.require(s.id).player(r.params.pid!) };
   });
 
+  /** Carte : état commun (constructions, chantiers, Livre) et position de chaque joueur. */
+  router.get('/api/servers/:id/map', (r) => {
+    const s = server(r, 'viewer');
+    const engine = runtimes.engine(s.id);
+    if (!engine?.world.map) return { map: null };
+    const snap = engine.snapshot();
+    const meta = platform.playerMeta(s.id);
+    return {
+      map: engine.world.map,
+      built: snap.map?.built ?? {},
+      sites: snap.map?.sites ?? {},
+      book: snap.map?.book ?? [],
+      players: engine.playerIds().map((id) => {
+        const p = engine.player(id)!;
+        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, trip: p.map?.trip ?? null, passages: p.map?.passages ?? [] };
+      }),
+    };
+  });
+
+  router.post('/api/servers/:id/map/intervention', (r) => {
+    const s = server(r, 'manager');
+    const b = r.body as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : NaN);
+    if (b.kind === 'reveal' && typeof b.player === 'string' && !isNaN(n(b.x)) && !isNaN(n(b.y)))
+      return { summary: runtimes.adminMap(s.id, me(r), { kind: 'reveal', player: b.player, x: n(b.x), y: n(b.y), radius: typeof b.radius === 'number' ? Math.min(5, Math.max(0, Math.trunc(b.radius))) : 0 }) };
+    if (b.kind === 'finish' && !isNaN(n(b.x)) && !isNaN(n(b.y))) return { summary: runtimes.adminMap(s.id, me(r), { kind: 'finish', x: n(b.x), y: n(b.y) }) };
+    if (b.kind === 'book.remove' && typeof b.entry === 'string') return { summary: runtimes.adminMap(s.id, me(r), { kind: 'book.remove', entry: b.entry }) };
+    throw new HttpError(400, 'Intervention inconnue.');
+  });
+
   router.post('/api/servers/:id/buildings/:bid/stock', (r) => {
     const s = server(r, 'manager');
     const { inventory, item, qty } = r.body as { inventory?: string; item?: string; qty?: number };

@@ -3,7 +3,7 @@
  * avec des joueurs fictifs et une horloge accélérable. Rien n'est envoyé au serveur.
  */
 import { Engine, entrancePanel, parseEnter, validateRendered, type RenderedMessage, type RTopLevel, type RButton, type RSelect, type WorldDef } from '../../../packages/engine/src/index.ts';
-import { h, clear, esc } from './ui.ts';
+import { h, clear, esc, modal } from './ui.ts';
 
 const NAMES = ['Perceval', 'Guenièvre', 'Bohort', 'Iseult'];
 
@@ -273,6 +273,29 @@ export class Emulator {
     try {
       const r = this.engine.interact(p.id, customId, values);
       this.notice = r.private ?? null;
+      if (r.modal) {
+        // Fenêtre de saisie, comme celle que Discord ouvrira.
+        const m = r.modal;
+        const vals = m.fields.map((f) => f.value ?? '');
+        modal(
+          m.title,
+          h(
+            'div',
+            { class: 'form' },
+            m.fields.map((f, i) =>
+              h(
+                'label',
+                { class: 'field' },
+                h('span', { class: 'field-label' }, f.label),
+                f.style === 'paragraph'
+                  ? h('textarea', { rows: 4, maxlength: f.max ?? 4000, placeholder: f.placeholder ?? '', oninput: (e: Event) => (vals[i] = (e.target as HTMLTextAreaElement).value) }, f.value ?? '')
+                  : h('input', { maxlength: f.max ?? 4000, placeholder: f.placeholder ?? '', value: f.value ?? '', oninput: (e: Event) => (vals[i] = (e.target as HTMLInputElement).value) }),
+              ),
+            ),
+          ),
+          [{ label: 'Envoyer', onclick: (close) => (close(), this.act(m.customId, vals)) }],
+        );
+      }
     } catch (e) {
       this.notice = `Erreur du moteur : ${(e as Error).message}`;
     }

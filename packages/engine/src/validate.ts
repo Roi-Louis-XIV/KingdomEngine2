@@ -492,6 +492,10 @@ export function validateWorld(w: WorldDef): Issue[] {
         case 'trade':
           modOf(wd.trade, 'trade', where);
           break;
+        case 'map':
+        case 'map.book':
+          if (!w.map) err(where, 'ce monde n’a pas de carte (page Carte)');
+          break;
         case 'combat.arena':
           modOf(wd.combat, 'combat', where);
           if (wd.openScreen) screen(wd.openScreen, where);
@@ -563,5 +567,55 @@ export function validateWorld(w: WorldDef): Issue[] {
       walk(s.blocks, where, false);
     }
   }
+  // Carte d'exploration.
+  if (w.map) {
+    const m = w.map;
+    const W = 'Carte';
+    if (!(m.width >= 3 && m.width <= 52 && m.height >= 3 && m.height <= 99)) err(W, 'taille : de 3 à 52 colonnes et de 3 à 99 lignes');
+    const inside = (t: { x: number; y: number }) => t.x >= 0 && t.y >= 0 && t.x < m.width && t.y < m.height;
+    const terrains = ids(m.terrains, 'Carte › terrains');
+    if (!m.terrains.length) err(W, 'il faut au moins un terrain');
+    if (!m.terrains.some((t) => t.weight > 0)) warn(W, 'aucun terrain n’a de poids : toute la carte sera du premier terrain');
+    if (!inside(m.origin)) err(W, 'la case de départ est hors de la carte');
+    for (const t of m.terrains) {
+      const where = `Carte › terrain ${t.name}`;
+      if (!t.emoji) err(where, 'emoji manquant');
+      for (const a of [...(t.exploreCosts ?? []), ...(t.exploreActions ?? []), ...(t.investigate?.costs ?? []), ...(t.investigate?.actions ?? [])]) checkAction(where, a);
+      for (const l of t.investigate?.loot ?? []) {
+        checkItem(where, l.item);
+        if (l.min > l.max || l.min < 0) err(where, `butin ${l.item} : minimum et maximum incohérents`);
+      }
+      for (const e of t.encounters ?? []) {
+        for (const a of e.actions) checkAction(`${where} › ${e.name}`, a);
+        checkCondition(`${where} › ${e.name}`, e.when);
+      }
+    }
+    for (const t of m.tiles ?? []) {
+      const where = `Carte › case ${t.x},${t.y}`;
+      if (!inside(t)) err(where, 'hors de la carte');
+      if (!terrains.has(t.terrain)) err(where, `terrain inconnu : ${t.terrain}`);
+      if (t.building && !w.buildings.some((b) => b.id === t.building)) err(where, `bâtiment inconnu : ${t.building}`);
+    }
+    for (const p of m.passages ?? []) {
+      const where = `Carte › passage ${p.name}`;
+      if (!inside(p.from) || !inside(p.to)) err(where, 'case hors de la carte');
+      checkCondition(where, p.when);
+    }
+    const planned = new Set<string>();
+    for (const p of m.plans ?? []) {
+      const where = `Carte › plan ${p.building}`;
+      if (!w.buildings.some((b) => b.id === p.building)) err(where, `bâtiment inconnu : ${p.building}`);
+      if (planned.has(p.building)) err(where, 'ce bâtiment a déjà un plan');
+      planned.add(p.building);
+      if (m.tiles?.some((t) => t.building === p.building)) err(where, 'ce bâtiment est déjà placé sur une case fixe');
+      for (const t of p.terrains) {
+        if (!terrains.has(t)) err(where, `terrain inconnu : ${t}`);
+        else if (!m.terrains.find((x) => x.id === t)!.buildable) warn(where, `le terrain ${t} n’est pas constructible`);
+      }
+      Object.keys(p.costs).forEach((i) => checkItem(where, i));
+      for (const a of p.onBuilt ?? []) checkAction(where, a);
+    }
+  }
+
   return issues;
 }

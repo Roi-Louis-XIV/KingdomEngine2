@@ -246,6 +246,26 @@ export class Runtimes {
     return summary;
   }
 
+  /** Carte : interventions du Studio (révéler, terminer un chantier, retirer une page du Livre). */
+  adminMap(serverId: string, account: Account, cmd: { kind: 'reveal'; player: string; x: number; y: number; radius?: number } | { kind: 'finish'; x: number; y: number } | { kind: 'book.remove'; entry: string }): string {
+    const engine = this.require(serverId);
+    let summary: string;
+    let events: EngineEvent[] = [];
+    try {
+      if (cmd.kind === 'reveal') summary = `${this.playerName(serverId, cmd.player)} : ${engine.adminReveal(cmd.player, cmd.x, cmd.y, cmd.radius ?? 0)}`;
+      else if (cmd.kind === 'finish') ({ summary, events } = engine.adminFinishSite(cmd.x, cmd.y));
+      else summary = engine.adminBookRemove(cmd.entry);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'map.intervention', summary, cmd);
+    this.platform.logActivity(serverId, null, null, `🛠️ Intervention de ${account.displayName} : ${summary}`);
+    this.dispatch(serverId, events);
+    this.emit({ type: 'changed', serverId });
+    return summary;
+  }
+
   adminStock(serverId: string, account: Account, building: string, inventory: string, item: string, qty: number): string {
     const engine = this.require(serverId);
     let summary: string;

@@ -16,6 +16,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
+import { isUnbuilt, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -61,6 +62,10 @@ export interface InteractionResult {
   /** Message destiné uniquement à l'auteur du clic (interface d'un autre joueur, session expirée…). */
   private?: string;
   message?: RenderedMessage;
+  /**
+   * Fenêtre de saisie à ouvrir (Livre du village…). Le texte saisi revient par `interact(customId, valeurs des champs dans l'ordre)`.
+   */
+  modal?: { customId: string; title: string; fields: ModalRequest['fields'] };
 }
 
 export interface View {
@@ -198,6 +203,62 @@ export class Engine {
       const ctx = this.ctx(draft, { id: '', player: playerId, building: buildingId ?? this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: 0 });
       for (const a of actions) applyAction(ctx, a);
       return describeChanges(ctx);
+    });
+  }
+
+  /** Bâtiment d'un plan de la carte pas encore construit : il n'a ni salons ni interface. */
+  isUnbuilt(buildingId: Id): boolean {
+    return isUnbuilt(this.world, this.state, buildingId);
+  }
+
+  /** Studio : retirer une page du Livre du village. */
+  adminBookRemove(entryId: Id): string {
+    return this.transact((draft) => {
+      const book = draft.map?.book ?? [];
+      const i = book.findIndex((e) => e.id === entryId);
+      if (i < 0) throw new RuleError('Entrée introuvable.');
+      const [e] = book.splice(i, 1);
+      return `Page retirée du Livre : ${e!.title} (${e!.authorName})`;
+    });
+  }
+
+  /** Studio : révéler une case (et ses voisines si `radius`) à un joueur. */
+  adminReveal(playerId: Id, x: number, y: number, radius = 0): string {
+    return this.transact((draft) => {
+      const m = this.world.map;
+      if (!m) throw new RuleError('Aucune carte.');
+      const p = (draft.players[playerId] ??= newPlayer(this.world));
+      const pm = (p.map ??= { seen: [] });
+      let n = 0;
+      for (let dx = -radius; dx <= radius; dx++)
+        for (let dy = -radius; dy <= radius; dy++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const k = `${nx},${ny}`;
+          if (nx < 0 || ny < 0 || nx >= m.width || ny >= m.height || pm.seen.includes(k)) continue;
+          pm.seen.push(k);
+          n++;
+        }
+      return `${n} case(s) révélée(s)`;
+    });
+  }
+
+  /** Studio : terminer tout de suite le chantier d'une case (le bâtiment est construit). */
+  adminFinishSite(x: number, y: number): { summary: string; events: EngineEvent[] } {
+    return this.transact((draft) => {
+      const k = `${x},${y}`;
+      const site = draft.map?.sites?.[k];
+      if (!site) throw new RuleError('Pas de chantier sur cette case.');
+      delete draft.map!.sites![k];
+      (draft.map!.built ??= {})[site.plan] = { x, y, by: site.by, at: this.now() };
+      const name = this.world.buildings.find((b) => b.id === site.plan)?.name ?? site.plan;
+      return {
+        summary: `Chantier terminé par le Studio : ${name}`,
+        events: [
+          { type: 'building.built', building: site.plan, x, y },
+          { type: 'announce', text: `🎉 **${name}** est construit ! Ses salons ouvrent.`, source: 'Carte' },
+        ] as EngineEvent[],
+      };
     });
   }
 
@@ -861,6 +922,7 @@ export class Engine {
     if (!screen || !path) return { ok: false, private: 'Interaction inconnue.' };
 
     let events: EngineEvent[] = [];
+    let modal: InteractionResult['modal'];
     try {
       events = this.transact((draft) => {
         const s = draft.sessions[sessionId!]!;
@@ -876,6 +938,7 @@ export class Engine {
           const r = handleWidget(env, block.widget, verb, arg, values);
           if (r.goto) this.enter(s, r.goto);
           if (r.notice) s.notice = r.notice;
+          if (r.modal) modal = { customId: env.id(r.modal.verb, r.modal.arg), title: r.modal.title.slice(0, 45), fields: r.modal.fields };
         } else throw new RuleError('Interaction inconnue.');
         if (ctx.notes?.length) s.notice = [s.notice, ...ctx.notes].filter(Boolean).join('\n\n');
         return ctx.events;
@@ -890,7 +953,7 @@ export class Engine {
       });
     }
     const notice = this.state.sessions[sessionId!]?.notice;
-    return { ok: true, message: this.view(sessionId!).message, notice, events };
+    return { ok: true, message: this.view(sessionId!).message, notice, events, ...(modal ? { modal } : {}) };
   }
 
   private runButton(ctx: Ctx, s: SessionState, screen: ScreenDef, path: string) {

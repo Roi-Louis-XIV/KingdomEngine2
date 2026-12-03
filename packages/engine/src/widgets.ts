@@ -31,6 +31,7 @@ import {
 } from './rules.ts';
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
+import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -54,6 +55,8 @@ export interface WidgetEnv {
 export interface HandleResult {
   goto?: Id;
   notice?: string;
+  /** Demande de saisie de texte : le bot ouvre une fenêtre, la réponse revient au widget (verbe `modal.verb`). */
+  modal?: ModalRequest;
 }
 
 // ---------------------------------------------------------------------------
@@ -812,6 +815,12 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'trade':
       return renderTrade(env, findModule(ctx.building, w.trade, 'trade'), w.accent);
 
+    case 'map':
+      return renderMap(env, w.accent);
+
+    case 'map.book':
+      return renderBook(env, w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -1391,6 +1400,12 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'trade':
       return handleTrade(env, findModule(ctx.building, w.trade, 'trade'), verb, arg, values);
+
+    case 'map':
+      return handleMap(env, verb, arg, values);
+
+    case 'map.book':
+      return handleBook(env, verb, arg, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

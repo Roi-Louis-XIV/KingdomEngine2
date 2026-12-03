@@ -27,7 +27,9 @@ export interface Ctx {
 export type EngineEvent =
   | { type: 'audio.play'; building: Id; sound: Id; player: Id; character?: Id }
   /** Annonce publique (événement, météo) à diffuser dans le salon d'annonces. */
-  | { type: 'announce'; text: string; source: string };
+  | { type: 'announce'; text: string; source: string }
+  /** Bâtiment construit sur la carte : ses salons doivent être créés. */
+  | { type: 'building.built'; building: Id; x: number; y: number };
 
 export type Change =
   | { kind: 'stat'; stat: Id; before: number; after: number }

@@ -1,0 +1,557 @@
+/**
+ * Page « Carte » : la carte d'exploration du monde (world.map), entièrement réglable.
+ * - Réglages (taille, graine, trajet, Livre du village).
+ * - Grille complète (visible seulement ici : les joueurs avancent à la boussole, sans carte) :
+ *   clic sur une case pour la fixer à la main (terrain, nom, bâtiment) ou y mettre la case de départ.
+ *   En direct : bâtiments construits, chantiers, et ce que connaît un joueur.
+ * - Terrains (génération, exploration, fouille, butin, rencontres), passages, plans de construction.
+ * - Interventions : retirer une page du Livre, terminer un chantier, révéler des cases à un joueur.
+ */
+import type { EncounterDef, FixedTileDef, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, WorldDef } from '../../../../packages/engine/src/index.ts';
+import { coord, terrainAt } from '../../../../packages/engine/src/index.ts';
+import { h, clear, emptyState, field, selectField, uniqueId, toast, ago, confirmDialog } from '../ui.ts';
+import { can, draft, touch, server } from '../store.ts';
+import { conditionEditor, effectsEditor, opts, qtyMapEditor, textEditor } from '../editors.ts';
+import { get, post } from '../api.ts';
+
+type Live = {
+  map: MapDef | null;
+  built?: Record<string, { x: number; y: number; by: string; at: number }>;
+  sites?: Record<string, { plan: string; progress: Record<string, number>; by: string; startedAt: number }>;
+  book?: { id: string; x: number; y: number; title: string; text: string; authorName: string; at: number }[];
+  players?: { id: string; name: string; seen: string[]; pos: string | null; trip: { kind: string; tile: string; endsAt: number } | null }[];
+};
+
+/** « C4 » → {x: 2, y: 3}. */
+function parseCoord(s: string): TileRef | null {
+  const m = /^\s*([A-Za-z]{1,2})\s*(\d{1,2})\s*$/.exec(s);
+  if (!m) return null;
+  const letters = m[1]!.toUpperCase();
+  const x = letters.length === 1 ? letters.charCodeAt(0) - 65 : (letters.charCodeAt(0) - 64) * 26 + (letters.charCodeAt(1) - 65);
+  return { x, y: Number(m[2]) - 1 };
+}
+
+function defaultMap(w: WorldDef): MapDef {
+  const home = w.buildings[0]?.id;
+  return {
+    width: 15,
+    height: 15,
+    seed: Math.floor(Math.random() * 100000),
+    origin: { x: 7, y: 7 },
+    travelSecPerTile: 30,
+    viewRadius: 4,
+    book: { maxEntries: 300 },
+    terrains: [
+      { id: 'plaine', name: 'Plaine', emoji: '🌾', weight: 30, buildable: true, exploreSec: 120, investigate: { durationSec: 180, cooldownSec: 3600, loot: [] } },
+      { id: 'foret', name: 'Forêt', emoji: '🌲', weight: 30, buildable: true, exploreSec: 180, investigate: { durationSec: 300, cooldownSec: 3600, loot: [] } },
+      { id: 'colline', name: 'Colline', emoji: '⛰️', weight: 15, buildable: true, exploreSec: 240, investigate: { durationSec: 300, cooldownSec: 3600, loot: [] } },
+      { id: 'montagne', name: 'Montagne', emoji: '🏔️', weight: 8, blocked: true },
+      { id: 'lac', name: 'Lac', emoji: '🌊', weight: 6, blocked: true },
+    ],
+    tiles: home ? [{ x: 7, y: 7, terrain: 'plaine', name: 'Place du village', building: home }] : [],
+    passages: [],
+    plans: [],
+  };
+}
+
+export async function mapPage(main: HTMLElement) {
+  const d = await draft();
+  const w = d.world;
+  const s = server()!;
+  const editable = can('editor');
+  const manager = can('manager');
+  const changed = () => touch();
+  const redraw = () => void mapPage(main);
+  const head = h(
+    'header',
+    { class: 'page-head' },
+    h('div', null, h('h1', null, 'Carte'), h('p', { class: 'muted' }, 'La carte d’exploration du monde. Les joueurs ne la voient jamais : ils avancent à la boussole et s’orientent grâce au Livre du village. Elle n’est affichée qu’ici.')),
+  );
+  if (!w.map) {
+    clear(
+      main,
+      h(
+        'div',
+        { class: 'page' },
+        head,
+        emptyState(
+          'Pas de carte dans ce monde',
+          'Active la carte : une grille de cases à explorer, des terrains, une case de départ. Place ensuite le widget « Exploration » (et « Livre du village ») sur un écran de bâtiment.',
+          editable ? { label: 'Activer la carte', onclick: () => ((w.map = defaultMap(w)), changed(), redraw()) } : undefined,
+        ),
+      ),
+    );
+    return;
+  }
+  const m = w.map;
+  let live: Live = { map: null };
+  try {
+    live = await get(`/api/servers/${s.id}/map`);
+  } catch {
+    /* pas encore publié */
+  }
+  let selected: TileRef | null = null;
+  let viewer = ''; // joueur dont on montre le brouillard
+  const gridBox = h('div', { class: 'map-grid-wrap' });
+  const tileBox = h('div', { class: 'map-tile' });
+
+  const builtAt = (x: number, y: number) => Object.entries(live.built ?? {}).find(([, b]) => b.x === x && b.y === y)?.[0];
+  const drawGrid = () => {
+    const seen = new Set(live.players?.find((p) => p.id === viewer)?.seen ?? []);
+    const cells: HTMLElement[] = [];
+    cells.push(h('div', { class: 'map-head' }));
+    for (let x = 0; x < m.width; x++) cells.push(h('div', { class: 'map-head' }, coord(x, 0).replace(/\d+$/, '')));
+    for (let y = 0; y < m.height; y++) {
+      cells.push(h('div', { class: 'map-head' }, String(y + 1)));
+      for (let x = 0; x < m.width; x++) {
+        const t = terrainAt(m, x, y);
+        const fixed = m.tiles?.find((f) => f.x === x && f.y === y);
+        const bId = fixed?.building ?? builtAt(x, y);
+        const b = bId ? w.buildings.find((bb) => bb.id === bId) : undefined;
+        const site = live.sites?.[`${x},${y}`];
+        const isOrigin = m.origin.x === x && m.origin.y === y;
+        const fog = viewer && !seen.has(`${x},${y}`);
+        const passage = m.passages?.some((p) => (p.from.x === x && p.from.y === y) || (p.to.x === x && p.to.y === y));
+        cells.push(
+          h(
+            'button',
+            {
+              class: `map-cell${fixed ? ' fixed' : ''}${isOrigin ? ' origin' : ''}${t.blocked ? ' blocked' : ''}${fog ? ' fog' : ''}${selected?.x === x && selected?.y === y ? ' sel' : ''}${passage ? ' passage' : ''}`,
+              title: `${coord(x, y)} · ${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}`,
+              onclick: () => {
+                selected = { x, y };
+                drawGrid();
+                drawTile();
+              },
+            },
+            b?.emoji ?? (site ? '🏗️' : t.emoji),
+          ),
+        );
+      }
+    }
+    clear(gridBox, h('div', { class: 'map-grid', style: `grid-template-columns: 28px repeat(${m.width}, 30px)` }, cells));
+  };
+
+  const drawTile = () => {
+    if (!selected) return clear(tileBox, h('p', { class: 'muted' }, 'Clique sur une case pour la régler.'));
+    const { x, y } = selected;
+    const t = terrainAt(m, x, y);
+    const fixed = m.tiles?.find((f) => f.x === x && f.y === y);
+    const site = live.sites?.[`${x},${y}`];
+    const bId = builtAt(x, y);
+    const fix = (): FixedTileDef => {
+      m.tiles ??= [];
+      let f = m.tiles.find((ff) => ff.x === x && ff.y === y);
+      if (!f) m.tiles.push((f = { x, y, terrain: t.id }));
+      return f;
+    };
+    clear(
+      tileBox,
+      h('h3', null, `${coord(x, y)} · ${t.emoji} ${fixed?.name ?? t.name}`),
+      h('p', { class: 'muted small' }, fixed ? 'Case placée à la main.' : 'Case tirée au hasard (selon le poids des terrains et la graine).', m.origin.x === x && m.origin.y === y ? ' ⭐ Case de départ.' : ''),
+      editable
+        ? h(
+            'div',
+            { class: 'form' },
+            selectField('Terrain', fixed?.terrain ?? t.id, m.terrains.map((tt) => ({ value: tt.id, label: `${tt.emoji} ${tt.name}` })), (v) => ((fix().terrain = v), changed(), drawGrid(), drawTile())),
+            h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Nom propre (facultatif)'), h('input', { value: fixed?.name ?? '', placeholder: 'Le Gué aux Saules', oninput: (e: Event) => ((fix().name = (e.target as HTMLInputElement).value || undefined), changed()) })),
+            h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Description (facultatif)'), h('textarea', { rows: 2, oninput: (e: Event) => ((fix().description = (e.target as HTMLTextAreaElement).value || undefined), changed()) }, fixed?.description ?? '')),
+            selectField('Bâtiment déjà présent', fixed?.building ?? '', w.buildings.filter((b) => !m.plans?.some((p) => p.building === b.id)).map((b) => ({ value: b.id, label: `${b.emoji ?? ''} ${b.name}` })), (v) => ((fix().building = v || undefined), changed(), drawGrid()), { allowEmpty: 'Aucun' }),
+            h(
+              'div',
+              { class: 'actions' },
+              h('button', { class: 'btn small', onclick: () => ((m.origin = { x, y }), changed(), drawGrid(), drawTile()) }, '⭐ Case de départ ici'),
+              fixed ? h('button', { class: 'btn small ghost', onclick: () => ((m.tiles = m.tiles!.filter((f) => f !== fixed)), changed(), drawGrid(), drawTile()) }, 'Rendre au hasard') : null,
+            ),
+          )
+        : null,
+      bId ? h('p', null, `🏠 Construit : ${w.buildings.find((b) => b.id === bId)?.name ?? bId}`) : null,
+      site
+        ? h(
+            'div',
+            null,
+            h('p', null, `🏗️ Chantier : ${w.buildings.find((b) => b.id === site.plan)?.name ?? site.plan}`),
+            manager
+              ? h(
+                  'button',
+                  {
+                    class: 'btn small',
+                    onclick: async () => {
+                      if (!(await confirmDialog('Terminer le chantier', 'Le bâtiment sera construit tout de suite et ses salons créés sur Discord.', 'Terminer', 'primary'))) return;
+                      await intervene({ kind: 'finish', x, y });
+                    },
+                  },
+                  '✅ Terminer ce chantier',
+                )
+              : null,
+          )
+        : null,
+      manager && live.players?.length
+        ? h(
+            'div',
+            { class: 'actions' },
+            selectField(null, viewer, live.players.map((p) => ({ value: p.id, label: p.name })), (v) => (viewer = v), { allowEmpty: 'Révéler à…' }),
+            h('button', { class: 'btn small', onclick: () => (viewer ? void intervene({ kind: 'reveal', player: viewer, x, y, radius: 0 }) : toast('Choisis un joueur.', 'error')) }, 'Révéler cette case'),
+            h('button', { class: 'btn small', onclick: () => (viewer ? void intervene({ kind: 'reveal', player: viewer, x, y, radius: 1 }) : toast('Choisis un joueur.', 'error')) }, 'Révéler 3×3'),
+          )
+        : null,
+    );
+  };
+
+  const intervene = async (body: Record<string, unknown>) => {
+    try {
+      const r = await post(`/api/servers/${s.id}/map/intervention`, body);
+      toast(r.summary);
+      live = await get(`/api/servers/${s.id}/map`);
+      drawGrid();
+      drawTile();
+      drawLive();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  };
+
+  // Réglages.
+  const settings = h(
+    'section',
+    { class: 'block' },
+    h('h2', null, 'Réglages'),
+    h(
+      'div',
+      { class: 'row-fields' },
+      field(m, 'width', { label: 'Colonnes', type: 'number', min: 3, max: 52 }, () => (changed(), drawGrid())),
+      field(m, 'height', { label: 'Lignes', type: 'number', min: 3, max: 99 }, () => (changed(), drawGrid())),
+      field(m, 'seed', { label: 'Graine (même graine = même carte)', type: 'number' }, () => (changed(), drawGrid())),
+      editable ? h('button', { class: 'btn small', onclick: () => ((m.seed = Math.floor(Math.random() * 100000)), changed(), redraw()) }, '🎲 Nouvelle carte') : null,
+    ),
+    h(
+      'div',
+      { class: 'row-fields' },
+      field(m, 'travelSecPerTile', { label: 'Trajet : secondes par case de distance', type: 'number', min: 0 }, changed),
+      h(
+        'label',
+        { class: 'check' },
+        h('input', { type: 'checkbox', checked: !!m.book, onchange: (e: Event) => ((m.book = (e.target as HTMLInputElement).checked ? { maxEntries: 300 } : undefined), changed(), redraw()) }),
+        'Livre du village (les joueurs décrivent les lieux et écrivent les indications)',
+      ),
+      m.book ? field(m.book, 'maxEntries', { label: 'Pages au maximum (les plus anciennes s’effacent)', type: 'number', min: 10 }, changed) : null,
+    ),
+  );
+
+  // Terrains.
+  const terrainsBox = h('div', { class: 'offers' });
+  const drawTerrains = () =>
+    clear(
+      terrainsBox,
+      m.terrains.map((t) => terrainEditor(w, m, t, changed, () => ((m.terrains = m.terrains.filter((x) => x !== t)), changed(), drawTerrains(), drawGrid()))),
+      editable ? h('button', { class: 'btn small', onclick: () => (m.terrains.push({ id: uniqueId('terrain', m.terrains.map((x) => x.id)), name: 'Nouveau terrain', emoji: '🟩', weight: 10, exploreSec: 120 }), changed(), drawTerrains()) }, '+ Nouveau terrain') : null,
+    );
+
+  // Passages.
+  const passBox = h('div', { class: 'offers' });
+  const drawPassages = () =>
+    clear(
+      passBox,
+      (m.passages ?? []).map((p) => passageEditor(w, m, p, changed, () => ((m.passages = m.passages!.filter((x) => x !== p)), changed(), drawPassages(), drawGrid()))),
+      editable
+        ? h('button', { class: 'btn small', onclick: () => ((m.passages ??= []).push({ id: uniqueId('passage', (m.passages ?? []).map((x) => x.id)), name: 'Sentier caché', emoji: '🚪', from: { ...m.origin }, to: { x: m.origin.x, y: Math.max(0, m.origin.y - 2) }, hidden: true, chance: 25 }), changed(), drawPassages()) }, '+ Nouveau passage')
+        : null,
+    );
+
+  // Plans.
+  const planBox = h('div', { class: 'offers' });
+  const drawPlans = () =>
+    clear(
+      planBox,
+      (m.plans ?? []).map((p) => planEditor(w, m, p, changed, () => ((m.plans = m.plans!.filter((x) => x !== p)), changed(), drawPlans()))),
+      editable
+        ? h(
+            'button',
+            {
+              class: 'btn small',
+              onclick: () => {
+                const free = w.buildings.find((b) => !m.plans?.some((p) => p.building === b.id) && !m.tiles?.some((t) => t.building === b.id));
+                if (!free) return toast('Crée d’abord le bâtiment à construire (page Bâtiments).', 'error');
+                (m.plans ??= []).push({ building: free.id, terrains: m.terrains.filter((t) => t.buildable).map((t) => t.id).slice(0, 1), costs: {} });
+                changed();
+                drawPlans();
+              },
+            },
+            '+ Nouveau plan',
+          )
+        : null,
+    );
+
+  // En direct : Livre du village, chantiers, joueurs.
+  const liveBox = h('div');
+  const drawLive = () => {
+    if (!live.map) return clear(liveBox, h('p', { class: 'muted' }, 'Publie le monde pour suivre la carte en direct.'));
+    clear(
+      liveBox,
+      h(
+        'div',
+        { class: 'sup-detail-grid' },
+        h(
+          'div',
+          null,
+          h('h3', null, `📖 Livre du village (${live.book?.length ?? 0})`),
+          live.book?.length
+            ? h(
+                'ul',
+                { class: 'plain' },
+                [...live.book].reverse().map((e) =>
+                  h(
+                    'li',
+                    null,
+                    h('b', null, `${coord(e.x, e.y)} · ${e.title}`),
+                    h('span', { class: 'muted small' }, ` — ${e.authorName}, ${ago(e.at)}`),
+                    h('div', { class: 'small' }, e.text),
+                    manager ? h('button', { class: 'btn small ghost', onclick: () => void intervene({ kind: 'book.remove', entry: e.id }) }, 'Retirer') : null,
+                  ),
+                ),
+              )
+            : h('p', { class: 'muted' }, 'Aucune page pour l’instant.'),
+        ),
+        h(
+          'div',
+          null,
+          h('h3', null, '🧭 Joueurs'),
+          h(
+            'ul',
+            { class: 'plain' },
+            (live.players ?? []).map((p) => {
+              const pos = p.pos ? p.pos.split(',').map(Number) : [m.origin.x, m.origin.y];
+              return h('li', null, h('b', null, p.name), ` · ${p.seen.length} case(s) connue(s) · à ${coord(pos[0]!, pos[1]!)}`, p.trip ? h('span', { class: 'muted small' }, ` · ${p.trip.kind === 'explore' ? 'explore' : p.trip.kind === 'travel' ? 'en route' : 'fouille'}`) : null);
+            }),
+          ),
+          h('h3', null, '🏗️ Chantiers'),
+          Object.keys(live.sites ?? {}).length
+            ? h(
+                'ul',
+                { class: 'plain' },
+                Object.entries(live.sites!).map(([k, st]) => {
+                  const [x, y] = k.split(',').map(Number);
+                  const plan = m.plans?.find((p) => p.building === st.plan);
+                  const total = plan ? Object.values(plan.costs).reduce((a, b) => a + b, 0) : 1;
+                  const done = plan ? Object.entries(plan.costs).reduce((a, [i, n]) => a + Math.min(n, st.progress[i] ?? 0), 0) : 0;
+                  return h('li', null, `${coord(x!, y!)} · ${w.buildings.find((b) => b.id === st.plan)?.name ?? st.plan} · ${Math.floor((done / total) * 100)} %`);
+                }),
+              )
+            : h('p', { class: 'muted' }, 'Aucun chantier.'),
+        ),
+      ),
+    );
+  };
+
+  drawGrid();
+  drawTile();
+  drawTerrains();
+  drawPassages();
+  drawPlans();
+  drawLive();
+  clear(
+    main,
+    h(
+      'div',
+      { class: 'page map-page' },
+      head,
+      settings,
+      h(
+        'section',
+        { class: 'block' },
+        h('h2', null, 'La carte'),
+        h(
+          'div',
+          { class: 'map-legend muted small' },
+          '⭐ bordure verte : départ · bordure claire : case fixée à la main · pointillés : passage · 🏗️ chantier. ',
+          live.players?.length
+            ? selectField(null, viewer, live.players.map((p) => ({ value: p.id, label: `Brouillard de ${p.name}` })), (v) => ((viewer = v), drawGrid()), { allowEmpty: 'Tout voir' })
+            : null,
+        ),
+        h('div', { class: 'map-layout' }, gridBox, tileBox),
+      ),
+      h('section', { class: 'block' }, h('h2', null, 'Terrains'), h('p', { class: 'muted' }, 'Le poids règle la part de chaque terrain sur la carte tirée au hasard. Un terrain infranchissable se voit mais ne s’explore pas : seul un passage permet d’aller au-delà.'), terrainsBox),
+      h('section', { class: 'block' }, h('h2', null, 'Passages'), h('p', { class: 'muted' }, 'Pont, porte, sentier secret… Un passage caché se découvre en fouillant sa case de départ.'), passBox),
+      h('section', { class: 'block' }, h('h2', null, 'Bâtiments à construire'), h('p', { class: 'muted' }, 'Un bâtiment cité ici n’existe qu’une fois construit sur la carte : ses salons Discord sont alors créés. Crée d’abord le bâtiment dans la page Bâtiments.'), planBox),
+      h('section', { class: 'block' }, h('h2', null, 'En direct'), liveBox),
+    ),
+  );
+}
+
+function terrainEditor(w: WorldDef, m: MapDef, t: TerrainDef, changed: () => void, remove: () => void) {
+  const inv = () => (t.investigate ??= { durationSec: 300, cooldownSec: 3600, loot: [] });
+  const lootBox = h('div');
+  const drawLoot = () =>
+    clear(
+      lootBox,
+      t.investigate
+        ? h(
+            'table',
+            { class: 'grid compact' },
+            h('thead', null, h('tr', null, h('th', null, 'Objet'), h('th', null, 'Chance %'), h('th', null, 'Min'), h('th', null, 'Max'), h('th'))),
+            h(
+              'tbody',
+              null,
+              (t.investigate.loot ?? []).map((l) =>
+                h(
+                  'tr',
+                  null,
+                  h('td', null, selectField(null, l.item, opts.items(w), (v) => ((l.item = v), changed()))),
+                  h('td', null, field(l, 'chance', { type: 'number', min: 0, max: 100 }, changed)),
+                  h('td', null, field(l, 'min', { type: 'number', min: 0 }, changed)),
+                  h('td', null, field(l, 'max', { type: 'number', min: 0 }, changed)),
+                  h('td', null, h('button', { class: 'btn small ghost', onclick: () => ((t.investigate!.loot = t.investigate!.loot!.filter((x) => x !== l)), changed(), drawLoot()) }, '✕')),
+                ),
+              ),
+            ),
+          )
+        : null,
+      t.investigate && w.items.length ? h('button', { class: 'btn small', onclick: () => ((inv().loot ??= []).push({ item: w.items[0]!.id, chance: 50, min: 1, max: 2 }), changed(), drawLoot()) }, '+ Butin') : null,
+    );
+  drawLoot();
+  const encBox = h('div', { class: 'offers' });
+  const drawEnc = () =>
+    clear(
+      encBox,
+      (t.encounters ?? []).map((e) => encounterEditor(w, e, changed, () => ((t.encounters = t.encounters!.filter((x) => x !== e)), changed(), drawEnc()))),
+      h('button', { class: 'btn small', onclick: () => ((t.encounters ??= []).push({ id: uniqueId('rencontre', (t.encounters ?? []).map((x) => x.id)), name: 'Un coffre', emoji: '🧰', on: 'investigate', chance: 10, once: true, text: 'Tu trouves un vieux coffre.', actions: [] }), changed(), drawEnc()) }, '+ Rencontre ou trésor'),
+    );
+  drawEnc();
+  return h(
+    'details',
+    { class: 'card' },
+    h('summary', null, `${t.emoji} ${t.name}`, h('span', { class: 'muted small' }, ` · poids ${t.weight}${t.blocked ? ' · infranchissable' : ''}${t.buildable ? ' · constructible' : ''}`)),
+    h(
+      'div',
+      { class: 'form' },
+      h('div', { class: 'row-fields' }, field(t, 'name', { label: 'Nom' }, changed), field(t, 'emoji', { label: 'Emoji' }, changed), field(t, 'weight', { label: 'Poids (0 = seulement à la main)', type: 'number', min: 0 }, changed), field(t, 'exploreSec', { label: 'Exploration (s, hors trajet)', type: 'number', min: 0 }, changed)),
+      field(t, 'description', { label: 'Description (montrée quand on y est)', type: 'textarea' }, changed),
+      h(
+        'div',
+        { class: 'row-fields' },
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.blocked, onchange: (e: Event) => ((t.blocked = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Infranchissable'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.buildable, onchange: (e: Event) => ((t.buildable = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Constructible'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!t.investigate, onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? inv() : delete t.investigate, changed(), drawLoot()) }), 'On peut y fouiller'),
+      ),
+      h('div', { class: 'sup-detail-grid' }, h('div', null, h('b', null, 'Coûts de l’exploration'), effectsEditor(w, (t.exploreCosts ??= []), changed)), h('div', null, h('b', null, 'Gains de l’exploration'), effectsEditor(w, (t.exploreActions ??= []), changed))),
+      t.investigate
+        ? h(
+            'div',
+            null,
+            h('h4', null, '🔎 Fouille'),
+            h('div', { class: 'row-fields' }, field(t.investigate, 'durationSec', { label: 'Durée (s)', type: 'number', min: 0 }, changed), field(t.investigate, 'cooldownSec', { label: 'Délai avant de refouiller (s)', type: 'number', min: 0 }, changed)),
+            h('div', { class: 'sup-detail-grid' }, h('div', null, h('b', null, 'Coûts'), effectsEditor(w, (t.investigate.costs ??= []), changed)), h('div', null, h('b', null, 'Gains sûrs'), effectsEditor(w, (t.investigate.actions ??= []), changed))),
+            h('b', null, 'Butin au hasard (chaque ligne tirée séparément)'),
+            lootBox,
+          )
+        : null,
+      h('h4', null, '✨ Rencontres et trésors'),
+      encBox,
+      m.terrains.length > 1 ? h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer ce terrain') : null,
+    ),
+  );
+}
+
+function encounterEditor(w: WorldDef, e: EncounterDef, changed: () => void, remove: () => void) {
+  return h(
+    'details',
+    { class: 'card' },
+    h('summary', null, `${e.emoji ?? '✨'} ${e.name}`, h('span', { class: 'muted small' }, ` · ${e.on === 'explore' ? 'à l’exploration' : 'à la fouille'} · ${e.chance} %${e.once ? ' · une fois' : ''}`)),
+    h(
+      'div',
+      { class: 'form' },
+      h(
+        'div',
+        { class: 'row-fields' },
+        field(e, 'name', { label: 'Nom' }, changed),
+        field(e, 'emoji', { label: 'Emoji' }, changed),
+        selectField('Quand', e.on, [{ value: 'explore', label: 'À l’exploration' }, { value: 'investigate', label: 'À la fouille' }], (v) => ((e.on = v as EncounterDef['on']), changed())),
+        field(e, 'chance', { label: 'Chance %', type: 'number', min: 0, max: 100 }, changed),
+      ),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!e.once, onchange: (ev: Event) => ((e.once = (ev.target as HTMLInputElement).checked || undefined), changed()) }), 'Une seule fois par joueur et par case (trésor)'),
+      h('b', null, 'Texte'),
+      textEditor(w, undefined, () => e.text, (v) => ((e.text = v), changed())),
+      h('b', null, 'Effets'),
+      effectsEditor(w, e.actions, changed),
+      h('b', null, 'Seulement si…'),
+      conditionEditor(w, undefined, e.when, (c) => ((e.when = c), changed())),
+      h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer'),
+    ),
+  );
+}
+
+function coordField(label: string, t: TileRef, changed: () => void) {
+  return h(
+    'label',
+    { class: 'field' },
+    h('span', { class: 'field-label' }, label),
+    h('input', {
+      value: coord(t.x, t.y),
+      placeholder: 'C4',
+      onchange: (e: Event) => {
+        const c = parseCoord((e.target as HTMLInputElement).value);
+        if (!c) return toast('Case invalide : une lettre puis un nombre (ex. C4).', 'error');
+        t.x = c.x;
+        t.y = c.y;
+        changed();
+      },
+    }),
+  );
+}
+
+function passageEditor(w: WorldDef, _m: MapDef, p: PassageDef, changed: () => void, remove: () => void) {
+  return h(
+    'details',
+    { class: 'card' },
+    h('summary', null, `${p.emoji ?? '🚪'} ${p.name}`, h('span', { class: 'muted small' }, ` · ${coord(p.from.x, p.from.y)} → ${coord(p.to.x, p.to.y)}${p.hidden ? ` · caché (${p.chance ?? 25} %)` : ' · visible'}`)),
+    h(
+      'div',
+      { class: 'form' },
+      h('div', { class: 'row-fields' }, field(p, 'name', { label: 'Nom' }, changed), field(p, 'emoji', { label: 'Emoji' }, changed), coordField('Départ (case)', p.from, changed), coordField('Arrivée (case)', p.to, changed)),
+      h(
+        'div',
+        { class: 'row-fields' },
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!p.hidden, onchange: (e: Event) => ((p.hidden = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Caché (se découvre en fouillant la case de départ)'),
+        field(p, 'chance', { label: 'Chance de découverte à chaque fouille (%)', type: 'number', min: 0, max: 100 }, changed),
+      ),
+      h('b', null, 'Texte de la découverte (facultatif)'),
+      textEditor(w, undefined, () => p.text ?? '', (v) => ((p.text = v || undefined), changed())),
+      h('b', null, 'Seulement si… (ex. avoir une corde)'),
+      conditionEditor(w, undefined, p.when, (c) => ((p.when = c), changed())),
+      h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer'),
+    ),
+  );
+}
+
+function planEditor(w: WorldDef, m: MapDef, p: PlanDef, changed: () => void, remove: () => void) {
+  const b = w.buildings.find((x) => x.id === p.building);
+  return h(
+    'details',
+    { class: 'card' },
+    h('summary', null, `${b?.emoji ?? '🏠'} ${b?.name ?? p.building}`, h('span', { class: 'muted small' }, ` · ${Object.entries(p.costs).map(([i, n]) => `${n} ${w.items.find((x) => x.id === i)?.name ?? i}`).join(', ') || 'aucun coût'}`)),
+    h(
+      'div',
+      { class: 'form' },
+      selectField('Bâtiment construit', p.building, w.buildings.filter((x) => x.id === p.building || (!m.plans?.some((pp) => pp.building === x.id) && !m.tiles?.some((t) => t.building === x.id))).map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}` })), (v) => ((p.building = v), changed())),
+      h('b', null, 'Terrains où il peut s’élever'),
+      h(
+        'div',
+        { class: 'row-fields' },
+        m.terrains.map((t) =>
+          h(
+            'label',
+            { class: 'check' },
+            h('input', { type: 'checkbox', checked: p.terrains.includes(t.id), onchange: (e: Event) => ((p.terrains = (e.target as HTMLInputElement).checked ? [...p.terrains, t.id] : p.terrains.filter((x) => x !== t.id)), changed()) }),
+            `${t.emoji} ${t.name}${t.buildable ? '' : ' (pas constructible)'}`,
+          ),
+        ),
+      ),
+      h('b', null, 'Matériaux à livrer (par tous les joueurs)'),
+      qtyMapEditor(w, p.costs, changed, { qty: 'Quantité', add: '+ Matériau' }),
+      field(p, 'description', { label: 'Description (facultatif)', type: 'textarea' }, changed),
+      h('b', null, 'Pour celui qui pose la dernière pierre'),
+      effectsEditor(w, (p.onBuilt ??= []), changed),
+      h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer ce plan'),
+    ),
+  );
+}

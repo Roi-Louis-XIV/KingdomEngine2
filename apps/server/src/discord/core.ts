@@ -17,6 +17,7 @@ import {
   type Interaction,
   type Message,
   type MessageComponentInteraction,
+  type ModalSubmitInteraction,
   type OverwriteResolvable,
   type PermissionOverwriteOptions,
   type TextChannel,
@@ -58,7 +59,7 @@ interface Live {
   userId: string;
   buildingId: string;
   /** Dernière interaction reçue : son jeton permet de modifier ou d'effacer le message. */
-  interaction: MessageComponentInteraction;
+  interaction: MessageComponentInteraction | ModalSubmitInteraction;
   tokenAt: number;
   json: string;
   revision: number;
@@ -82,6 +83,8 @@ export class CoreBot implements DiscordBridge {
   private readonly runtimes: Runtimes;
   private readonly token: string;
   private readonly live = new Map<string, Live>();
+  /** Fenêtres de saisie ouvertes : identifiants des champs, dans l'ordre attendu par le moteur. */
+  private readonly modals = new Map<string, string[]>();
   /** Dernier panneau publié par salon texte (évite de toucher Discord quand rien n'a changé). */
   private readonly panels = new Map<string, string>();
   private readonly syncing = new Map<string, Promise<void>>();
@@ -123,7 +126,11 @@ export class CoreBot implements DiscordBridge {
       if (sig.type === 'reloaded') void this.syncBuildings(sig.serverId).catch(() => {});
       // Annonces des événements et de la météo dans le salon choisi.
       if (sig.type === 'engine')
-        for (const e of sig.events) if (e.type === 'announce') void this.announce(sig.serverId, e.text).catch((err) => console.warn('Annonce :', err.message));
+        for (const e of sig.events) {
+          if (e.type === 'announce') void this.announce(sig.serverId, e.text).catch((err) => console.warn('Annonce :', err.message));
+          // Bâtiment construit sur la carte : création de sa catégorie, de ses salons et de son panneau d'entrée.
+          if (e.type === 'building.built') void this.openBuilt(sig.serverId, e.building).catch((err) => console.warn('Bâtiment construit :', err.message));
+        }
     });
     await c.login(this.token);
   }
@@ -202,6 +209,14 @@ export class CoreBot implements DiscordBridge {
    * puis, pour chaque bâtiment, sa propre catégorie avec son salon texte et son salon vocal.
    * Les salons existants sont déplacés dans la catégorie de leur bâtiment.
    */
+  /** Un bâtiment vient d'être construit : ses salons sont créés et enregistrés, son panneau d'entrée posé. */
+  private async openBuilt(serverId: string, buildingId: string) {
+    const created = await this.provision(serverId, [buildingId]);
+    this.platform.setSetting(serverId, 'discord.channels', { ...this.channelsOf(serverId), ...created });
+    this.platform.audit(serverId, null, 'discord.provision', `Bâtiment construit sur la carte : salons créés pour ${buildingId}`);
+    await this.syncBuildings(serverId, true);
+  }
+
   async provision(serverId: string, buildingIds?: string[]): Promise<Record<string, BuildingChannels>> {
     const s = this.platform.server(serverId);
     if (!s?.guildId) throw new Error('Aucun serveur Discord associé.');
@@ -223,6 +238,8 @@ export class CoreBot implements DiscordBridge {
     const out: Record<string, BuildingChannels> = {};
     for (const b of world.buildings) {
       if (buildingIds?.length && !buildingIds.includes(b.id)) continue;
+      // Bâtiment d'un plan de la carte pas encore construit : pas de salons.
+      if (engine.isUnbuilt(b.id)) continue;
       // Chaque bâtiment a sa catégorie : son salon texte et son salon vocal se suivent.
       const cat = await this.ensureCategory(g, serverId, null, categoryName(b), gated, categories[b.id]);
       categories[b.id] = cat;
@@ -518,7 +535,7 @@ export class CoreBot implements DiscordBridge {
   // -------------------------------------------------------------------------
 
   private async onInteraction(i: Interaction) {
-    if (!i.isMessageComponent()) return;
+    if (!i.isMessageComponent() && !i.isModalSubmit()) return;
     if (!i.guildId) return;
     const server = this.platform.serverByGuild(i.guildId);
     if (!server) {
@@ -531,6 +548,10 @@ export class CoreBot implements DiscordBridge {
       avatarUrl: i.user.displayAvatarURL({ size: 128 }),
     };
     try {
+      if (i.isModalSubmit()) {
+        if (i.customId.includes('|')) await this.onComponent(i, server.id, player);
+        return;
+      }
       const enter = parseEnter(i.customId);
       if (isOath(i.customId) && i.isButton()) await this.swear(i, server.id, player);
       else if (enter && i.isButton()) await this.enter(i, server.id, enter, player);
@@ -602,7 +623,7 @@ export class CoreBot implements DiscordBridge {
   }
 
   /** Clic dans l'interface : le message se modifie sur place. */
-  private async onComponent(i: MessageComponentInteraction, serverId: string, player: Player) {
+  private async onComponent(i: MessageComponentInteraction | ModalSubmitInteraction, serverId: string, player: Player) {
     const engine = this.runtimes.require(serverId);
     const sessionId = i.customId.split('|')[0]!;
     const session = engine.session(sessionId);
@@ -615,8 +636,46 @@ export class CoreBot implements DiscordBridge {
       await i.reply({ content: '❌ Tu n’es plus dans le salon vocal de ce bâtiment.', flags: EPHEMERAL });
       return;
     }
-    const values = i.isStringSelectMenu() ? i.values : [];
+    let values: string[] = [];
+    if (i.isModalSubmit()) {
+      // Réponse d'une fenêtre de saisie : les champs dans l'ordre où le moteur les a demandés.
+      const ids = this.modals.get(`${player.id}|${i.customId}`) ?? i.fields.fields.map((f) => f.customId);
+      this.modals.delete(`${player.id}|${i.customId}`);
+      values = ids.map((id) => {
+        try {
+          return i.fields.getTextInputValue(id);
+        } catch {
+          return '';
+        }
+      });
+    } else if (i.isStringSelectMenu()) values = i.values;
     const result = this.runtimes.interact(serverId, player, i.customId, values);
+    if (result.modal && !i.isModalSubmit()) {
+      // Le moteur demande une saisie de texte : Discord ouvre une fenêtre, la réponse reviendra ici.
+      const m = result.modal;
+      this.modals.set(`${player.id}|${m.customId}`, m.fields.map((f) => f.id));
+      await i.showModal({
+        custom_id: m.customId,
+        title: m.title.slice(0, 45),
+        components: m.fields.map((f) => ({
+          type: 1,
+          components: [
+            {
+              type: 4,
+              custom_id: f.id,
+              label: f.label.slice(0, 45),
+              style: f.style === 'paragraph' ? 2 : 1,
+              ...(f.min !== undefined ? { min_length: f.min } : {}),
+              ...(f.max !== undefined ? { max_length: f.max } : {}),
+              required: f.required ?? true,
+              ...(f.value ? { value: f.value } : {}),
+              ...(f.placeholder ? { placeholder: f.placeholder.slice(0, 100) } : {}),
+            },
+          ],
+        })),
+      } as never);
+      return;
+    }
     if (!result.message) {
       await i.reply({ content: this.links(serverId, result.private ?? 'Action impossible.'), flags: EPHEMERAL });
       return;
@@ -625,7 +684,8 @@ export class CoreBot implements DiscordBridge {
     const prev = this.live.get(sessionId);
     if (prev) prev.busy = true;
     try {
-      await i.update({ components: components as never });
+      if (i.isModalSubmit() && !i.isFromMessage()) await i.reply({ content: this.links(serverId, result.notice ?? 'C’est noté.'), flags: EPHEMERAL });
+      else await (i as MessageComponentInteraction).update({ components: components as never });
     } finally {
       this.live.set(sessionId, {
         serverId,
