@@ -217,6 +217,7 @@ export function pickText(ctx: Ctx, t: Text | undefined): string {
  * {player} {player.stat.<id>} {player.job} {player.level.<job>} {player.xp.<job>}
  * {var.<id>} {var.<id>.label} {building.name} {npc.name}
  * {stock.<inventaire>.<objet>} {production.<module>.free|cooking|ready} {objective.<bâtiment>.<objectif>} (en %)
+ * {event.left.<minute>} : temps restant avant la minute <minute> de l'événement en cours (« 12 min »)
  */
 export function interpolate(ctx: Ctx, s: string): string {
   return s.replace(/\{([a-zA-Z0-9_.\-]+)\}/g, (whole, path: string) => {
@@ -242,6 +243,17 @@ function resolvePath(ctx: Ctx, parts: string[]): string | number | undefined {
       const value = ctx.state.variables[a];
       if (b === 'label') return findVariable(ctx.world, a)?.options?.find((o) => o.value === value)?.label ?? value;
       return value;
+    }
+    case 'event': {
+      // Événement en cours (le scénario) : temps restant avant une de ses minutes.
+      if (a !== 'left' || b === undefined) return undefined;
+      const minute = Number(b);
+      const st = Object.values(ctx.state.events ?? {}).find((e) => e.status === 'running' || e.status === 'paused');
+      if (!Number.isFinite(minute)) return undefined;
+      if (!st) return '—';
+      const el = st.elapsedMs + (st.status === 'running' && st.resumedAt !== undefined ? ctx.now - st.resumedAt : 0);
+      const left = Math.ceil((minute * 60_000 - el) / 60_000);
+      return left <= 0 ? 'terminé' : left === 1 ? 'moins d’une minute' : left >= 60 ? `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}` : `${left} min`;
     }
     case 'building':
       return a === 'name' ? ctx.building.name : undefined;
@@ -296,7 +308,7 @@ export function applyAction(ctx: Ctx, a: Action): void {
       if (!def) throw new RuleError(`Statistique inconnue : ${a.stat}`);
       const before = p.stats[a.stat] ?? def.initial;
       // Une dépense impossible échoue (bourse insuffisante) ; un gain est simplement plafonné.
-      if (a.amount < 0 && before + a.amount < def.min)
+      if (a.amount < 0 && before + a.amount < def.min && !def.floorAtMin)
         throw new RuleError(`${def.emoji ?? ''} ${def.name} insuffisant(e) : il manque ${def.min - (before + a.amount)}`.trim());
       const after = clampStat(ctx, a.stat, before + a.amount);
       p.stats[a.stat] = after;

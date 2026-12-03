@@ -698,3 +698,30 @@ test('« Métal utile » compte aussi les lingots de bronze, d’argent et d’o
   const tags = (q.steps[0] as { tags: string[] }).tags;
   for (const a of ['fondre', 'fondre_bronze', 'fondre_argent', 'fondre_or']) assert.ok(tags.includes(`activity:forge/${a}`), a);
 });
+
+test('remarques du 3 décembre : eau à faible ivresse, église sur place, temps restant des objectifs', () => {
+  const world = load();
+  const clock = new Clock();
+  let n = 0;
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded(), newId: () => `s${++n}` });
+  engine.acceptOath('a');
+  engine.eventControl(world.events![0]!.id, 'start');
+  // Eau à 8 d'ivresse : acceptée, l'ivresse retombe à 0.
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'alcool', value: 8 }, { type: 'item.give', item: 'gourde_eau', qty: 1 }]);
+  engine.adminApply('a', undefined, [{ type: 'stat.add', stat: 'alcool', amount: -10 }]);
+  assert.equal(engine.player('a')!.stats.alcool, 0);
+  // Les écus, eux, ne descendent toujours pas sous zéro.
+  assert.throws(() => engine.adminApply('a', undefined, [{ type: 'stat.add', stat: 'ecus', amount: -999999 }]));
+  // Église : rien à emporter, l'effet s'applique tout de suite.
+  const tronc = world.buildings.find((b) => b.id === 'eglise')!.modules.find((m) => m.type === 'shop')!;
+  assert.ok(tronc.type === 'shop' && tronc.offers.every((o) => !o.takeaway && o.effects.length > 0));
+  // Fête : le temps restant s'affiche sur la Place.
+  for (let i = 0; i < 10; i++) {
+    clock.advance(60);
+    engine.tick();
+  }
+  const p = new Player(engine, 'a', 'place');
+  p.click(/Fête & Trésor/);
+  const txt = p.text;
+  assert.match(txt, /Temps restant : \*\*50 min\*\* \(fin à T\+60\)/);
+});

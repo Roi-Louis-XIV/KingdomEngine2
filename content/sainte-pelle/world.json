@@ -1676,7 +1676,8 @@
           "blocksWork": true,
           "text": "Tu titubes : impossible de travailler. Bois de l’eau, allume un cierge béni ou attends que ça passe."
         }
-      ]
+      ],
+      "floorAtMin": true
     },
     {
       "id": "xp",
@@ -4835,7 +4836,7 @@
           "type": "objective",
           "id": "fete",
           "name": "🎉 Préparer la fête",
-          "description": "Le bûcher, le banquet : tout doit être prêt pour **T+60**.",
+          "description": "Le bûcher, le banquet : tout doit être prêt pour **T+60**.\n⏳ Temps restant : **{event.left.60}** (fin à T+60)",
           "goals": {
             "buche": 30,
             "poisson": 15,
@@ -9785,7 +9786,7 @@
           "type": "objective",
           "id": "eboulement",
           "name": "🚨 Éboulement : dégager Roland",
-          "description": "L’eau monte. Il faut 30 coups de pioche avant **T+100** !",
+          "description": "L’eau monte. Il faut 30 coups de pioche avant **T+100** !\n⏳ Temps restant : **{event.left.100}** (fin à T+100)",
           "goals": {
             "deblai": 30
           },
@@ -12580,7 +12581,7 @@
           "type": "objective",
           "id": "incendie",
           "name": "🔥 Incendie : sauver la forge",
-          "description": "La foudre a frappé la pierre ! 30 seaux d’eau avant **T+100** (puits de la Place).",
+          "description": "La foudre a frappé la pierre ! 30 seaux d’eau avant **T+100** (puits de la Place).\n⏳ Temps restant : **{event.left.100}** (fin à T+100)",
           "goals": {
             "seau": 30
           },
@@ -20200,7 +20201,7 @@
           "type": "objective",
           "id": "recolte",
           "name": "🌾 La dernière récolte",
-          "description": "Rentrer 60 gerbes avant l’orage (**T+85**). Sinon, pas de soupe pour personne pendant la tempête !",
+          "description": "Rentrer 60 gerbes avant l’orage (**T+85**). Sinon, pas de soupe pour personne pendant la tempête !\n⏳ Temps restant : **{event.left.85}** (fin à T+85)",
           "goals": {
             "gerbe": 60
           },
@@ -23936,7 +23937,7 @@
           "type": "objective",
           "id": "arbre",
           "name": "🌿 Dégager l’arbre",
-          "description": "Le grand chêne bloque la nef.",
+          "description": "Le grand chêne bloque la nef.\n⏳ Temps restant : **{event.left.170}** (fin à T+170)",
           "goals": {
             "branche": 12
           },
@@ -23971,7 +23972,7 @@
           "type": "objective",
           "id": "chantier",
           "name": "⛪ Matériaux du chantier",
-          "description": "Le bois, la pierre, les ferrures de Wagner et de quoi nourrir les ouvriers.",
+          "description": "Le bois, la pierre, les ferrures de Wagner et de quoi nourrir les ouvriers.\n⏳ Temps restant : **{event.left.170}** (fin à T+170)",
           "goals": {
             "buche": 40,
             "pierre": 30,
@@ -24029,7 +24030,7 @@
           "type": "objective",
           "id": "assemblage",
           "name": "🪚 La charpente",
-          "description": "Trois assemblages pour couvrir la nef.",
+          "description": "Trois assemblages pour couvrir la nef.\n⏳ Temps restant : **{event.left.170}** (fin à T+170)",
           "goals": {
             "assemblage": 3
           },
@@ -24187,11 +24188,18 @@
               "category": "Bénédictions",
               "stockItem": "cierge",
               "price": 8,
-              "effects": [],
-              "takeaway": {
-                "item": "cierge",
-                "surcharge": 0
-              }
+              "effects": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": 10
+                },
+                {
+                  "type": "stat.add",
+                  "stat": "alcool",
+                  "amount": -20
+                }
+              ]
             },
             {
               "id": "eau_benite",
@@ -24200,11 +24208,13 @@
               "category": "Bénédictions",
               "stockItem": "eau_benite",
               "price": 6,
-              "effects": [],
-              "takeaway": {
-                "item": "eau_benite",
-                "surcharge": 0
-              }
+              "effects": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": 20
+                }
+              ]
             }
           ]
         }

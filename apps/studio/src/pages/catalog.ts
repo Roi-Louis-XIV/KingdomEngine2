@@ -445,9 +445,16 @@ function statExtras(s: StatDef, changed: () => void, redraw: () => void): HTMLEl
     h('input', { type: 'checkbox', checked: !!s.drift, onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? (s.drift = { amount: -5, everySec: 60 }) : delete s.drift, changed(), redraw()) }),
     'Évolue toute seule avec le temps',
   );
+  const floor = h(
+    'label',
+    { class: 'check' },
+    h('input', { type: 'checkbox', checked: !!s.floorAtMin, onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? (s.floorAtMin = true) : delete s.floorAtMin, changed()) }),
+    'Une baisse s’arrête au minimum au lieu d’être refusée (ex. boire de l’eau quand on est presque sobre)',
+  );
   return h(
     'div',
     { class: 'stack stat-extras' },
+    floor,
     drift,
     s.drift
       ? h('div', { class: 'row-fields' }, field(s.drift, 'amount', { label: 'De combien (négatif = redescend)', type: 'number' }, changed), field(s.drift, 'everySec', { label: 'Toutes les (secondes)', type: 'number', min: 5 }, changed), field(s.drift, 'restSec', { label: 'Seulement au repos : après (secondes sans baisser, vide = toujours)', type: 'number', min: 0 }, changed))

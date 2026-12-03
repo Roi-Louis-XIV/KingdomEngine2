@@ -82,11 +82,23 @@ const activity = (id, name, emoji, o) => ({
   ...(o.locked || o.when ? { lockedText: o.locked ?? 'Pas avant le début de la fête, ni pendant la tempête' } : {}),
 });
 
+/** Fin de la fenêtre d'un objectif : la valeur N d'une condition « t < N », s'il y en a une. */
+function untilOf(c) {
+  if (!c) return undefined;
+  if (c.type === 'variable' && c.variable === 't' && c.op === 'lt') return c.value;
+  for (const x of c.conditions ?? []) {
+    const u = untilOf(x);
+    if (u !== undefined) return u;
+  }
+  return undefined;
+}
 const objective = (id, name, goals, o = {}) => ({
   type: 'objective',
   id,
   name,
-  ...(o.description ? { description: o.description } : {}),
+  // Bêta du 3 décembre : les joueurs ne voyaient pas quand un objectif fermait. Si sa fenêtre a une fin
+  // (« t < N »), la description affiche le temps restant.
+  ...((o.description || untilOf(o.when) !== undefined) ? { description: [o.description, untilOf(o.when) !== undefined ? `⏳ Temps restant : **{event.left.${untilOf(o.when)}}** (fin à T+${untilOf(o.when)})` : ''].filter(Boolean).join('\n') } : {}),
   goals,
   quantities: o.quantities ?? [1, 5],
   ...(o.when ? { when: o.when } : {}),
@@ -229,6 +241,12 @@ const variables = [
 const ware = (item, price, category = 'Objets') => {
   const def = items.find((i) => i.id === item);
   return { id: item, name: def?.name ?? item, emoji: def?.emoji, category, stockItem: item, price, effects: [], takeaway: { item, surcharge: 0 } };
+};
+
+/** Article servi et consommé sur place (bêta du 3 décembre : les bénédictions de l'église ne s'emportent pas). */
+const here = (item, price, category) => {
+  const def = items.find((i) => i.id === item);
+  return { ...ware(item, price, category), effects: [...(def?.consumable?.effects ?? [])], takeaway: undefined };
 };
 
 /** Ajoute à un lieu son échoppe : réserve garnie, vente, rachat, écrans, bouton d'accès. */
@@ -1443,7 +1461,7 @@ addStall(forge, { name: 'L’étal de Wagner', intro: '« De l’acier honnête,
 addStall(foret, { name: 'La cabane de Sylvain', intro: '« Le bois, c’est la vie. Et un peu d’argent, aussi. »', stock: { hache: 5, buche: 10, champignon: 4 }, offers: [ware('hache', 24, 'Outils')], buy: { buche: 2, champignon: 3, viande: 6, volaille: 5, miel: 4, baies: 3, herbes: 3, armoise: 6 }, targets: { buche: 60, champignon: 20, viande: 15, volaille: 15, miel: 20, baies: 20, herbes: 20, armoise: 10 } });
 addStall(ferme, { name: 'L’étal d’Agathe', intro: '« Des produits frais, du poulailler à ta besace ! »', stock: { oeuf: 12, legumes: 15, panier_agathe: 8, gourde_eau: 10 }, offers: [ware('panier_agathe', 28, 'Vivres'), ware('oeuf', 2, 'Vivres'), ware('legumes', 5, 'Vivres'), ware('gourde_eau', 3, 'Vivres')], buy: { gerbe: 1, oeuf: 1, legumes: 3, farine: 2, jus_pomme: 4, orge: 2, houblon: 3, raisin: 3, cerises: 3, oignon: 2, fromage: 4 }, targets: { gerbe: 40, oeuf: 30, legumes: 30, farine: 20, jus_pomme: 15, orge: 30, houblon: 20, raisin: 20, cerises: 20, oignon: 20, fromage: 15 } });
 addStall(pont, { name: 'L’étal du vieux pêcheur', who: 'le vieux pêcheur', intro: 'Un vieux pêcheur somnole près de sa caisse, une canne sur les genoux.', stock: { canne: 6, poisson: 6 }, offers: [ware('canne', 18, 'Outils'), ware('poisson', 6, 'Vivres')], buy: { poisson: 4, ecrevisses: 3, truite: 7, anguille: 8, brochet: 12, carpe_doree: 40 }, targets: { poisson: 40, ecrevisses: 20, truite: 20, anguille: 15, brochet: 10, carpe_doree: 2 } });
-addStall(eglise, { name: 'Le tronc des offrandes', who: 'le Père Anselme', intro: '« Une obole pour l’église, une bénédiction pour toi. »', stock: { cierge: 30, eau_benite: 30 }, offers: [ware('cierge', 8, 'Bénédictions'), ware('eau_benite', 6, 'Bénédictions')] });
+addStall(eglise, { name: 'Le tronc des offrandes', who: 'le Père Anselme', intro: '« Une obole pour l’église, une bénédiction pour toi. »', stock: { cierge: 30, eau_benite: 30 }, offers: [here('cierge', 8, 'Bénédictions'), here('eau_benite', 6, 'Bénédictions')] });
 
 
 // ---------------------------------------------------------------------------
@@ -2185,6 +2203,12 @@ JSON.stringify(world, (k, v) => {
   if (v && typeof v === 'object' && typeof v.emoji === 'string') v.emoji = v.emoji.replace('➶', '🏹').replace('➵', '🎯');
   return v;
 });
+
+// Bêta du 3 décembre : à 8 d'ivresse, l'eau (−10) était refusée. L'ivresse s'arrête désormais à 0.
+{
+  const alcool = world.stats.find((x) => x.id === 'alcool');
+  if (alcool) alcool.floorAtMin = true;
+}
 
 // La Taverne V11 parle d'« Énergie » : même statistique, renommée « Endurance » pour la bêta.
 const json = JSON.stringify(world, null, 2).replaceAll('Énergie', 'Endurance');

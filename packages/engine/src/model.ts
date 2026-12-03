@@ -132,6 +132,8 @@ export interface StatDef {
   };
   /** Paliers : tant que la valeur atteint `from`, le palier le plus haut atteint s'applique à son travail. */
   levels?: StatLevel[];
+  /** Une baisse s'arrête au minimum au lieu d'échouer (ex. boire de l'eau à 8 d'ivresse ramène à 0). */
+  floorAtMin?: boolean;
 }
 
 /** Palier d'une statistique (ex. ivresse « Éméché » à partir de 50) et ses effets sur les activités de métier. */
