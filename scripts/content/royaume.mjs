@@ -266,6 +266,18 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
   };
 }
 
+// Camp de bûcherons (demandé par Louis) : seulement couper du bois, en forêt. Peu cher : c'est souvent le premier chantier.
+const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.', [
+  activity('couper', 'Couper du bois', '🪓', {
+    duration: 120,
+    costs: [energy(5)],
+    job: 'bucheron',
+    results: [
+      { weight: 70, label: '3 bûches', actions: [give('buche', 3)] },
+      { weight: 30, label: '5 bûches', actions: [give('buche', 5)] },
+    ],
+  }),
+]);
 const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie : ici, les bûches deviennent des planches.', [
   activity('scier', 'Scier des planches', '🪚', { duration: 120, costs: [energy(6), take('buche', 2)], job: 'artisan', actions: [give('planche', 2)], label: '2 planches', description: '2 bûches → 2 planches' }),
 ]);
@@ -410,6 +422,7 @@ const place = {
 };
 
 const plans = [
+  { building: 'camp', terrains: ['foret'], costs: { buche: 10, pierre: 5 }, onBuilt: [xp(15)] },
   { building: 'scierie', terrains: ['foret'], costs: { buche: 40, pierre: 10 }, onBuilt: [xp(20)] },
   { building: 'mine', terrains: ['colline'], costs: { buche: 30, pierre: 20 }, onBuilt: [xp(20)] },
   { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, ble: 10 }, onBuilt: [xp(20)] },
@@ -483,7 +496,7 @@ const world = {
     actions: [stat('ecus', 50), give('pain', 3)],
   },
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, terrains, tiles, passages, plans },
-  buildings: [place, scierie, mine, ferme, moulin, forge, port, taverne, chapelle],
+  buildings: [place, camp, scierie, mine, ferme, moulin, forge, port, taverne, chapelle],
 };
 
 if (RAPIDE) {

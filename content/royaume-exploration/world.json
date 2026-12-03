@@ -591,6 +591,7 @@
             "kind": "count",
             "label": "Poser la dernière pierre d’un bâtiment",
             "tags": [
+              "map:build:camp",
               "map:build:scierie",
               "map:build:mine",
               "map:build:ferme",
@@ -1390,6 +1391,23 @@
     ],
     "plans": [
       {
+        "building": "camp",
+        "terrains": [
+          "foret"
+        ],
+        "costs": {
+          "buche": 10,
+          "pierre": 5
+        },
+        "onBuilt": [
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 15
+          }
+        ]
+      },
+      {
         "building": "scierie",
         "terrains": [
           "foret"
@@ -2054,6 +2072,227 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil"
+    },
+    {
+      "id": "camp",
+      "name": "Camp de bûcherons",
+      "emoji": "🪓",
+      "accentColor": 682821,
+      "entrance": {
+        "text": "Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.",
+        "button": "Entrer : Camp de bûcherons",
+        "buttonEmoji": "🪓"
+      },
+      "modules": [
+        {
+          "type": "activity",
+          "id": "travaux",
+          "name": "🪓 Travaux",
+          "activities": [
+            {
+              "id": "couper",
+              "name": "Couper du bois",
+              "emoji": "🪓",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                }
+              ],
+              "job": {
+                "id": "bucheron",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 70,
+                  "label": "3 bûches",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "buche",
+                      "qty": 3
+                    }
+                  ]
+                },
+                {
+                  "weight": 30,
+                  "label": "5 bûches",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "buche",
+                      "qty": 5
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## 🪓 Camp de bûcherons\n*Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                }
+              ],
+              "accent": 682821
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "activity.board",
+                "activity": "travaux",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
                     }
                   }
                 }
