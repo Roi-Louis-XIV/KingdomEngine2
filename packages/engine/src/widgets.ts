@@ -192,19 +192,22 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'player.consumables': {
       const owned = Object.entries(p.items).filter(([id, q]) => q > 0 && findItem(ctx.world, id)?.consumable);
       const out: RTopLevel[] = [];
-      out.push(
-        box(
-          [`### ${w.title ?? '🎒 Inventaire'}`, modifierLine(env)]
-            .concat(
-              owned.length
-                ? owned.map(([id, q]) => `**${itemName(ctx.world, id)}** ×${q}\n${effectsLine(ctx, findItem(ctx.world, id)!.consumable!.effects)}`)
-                : [w.all ? '*Rien à consommer.*' : '*Ton inventaire est vide.*'],
-            )
-            .concat(w.all ? [inventoryLines(ctx)] : [])
-            .join('\n\n'),
-          w.accent,
-        ),
-      );
+      // Beaucoup d'objets : une ligne par consommable (plus de détail des effets), et le texte s'arrête avant la limite Discord.
+      const compact = owned.length > 8;
+      const lines = [`### ${w.title ?? '🎒 Inventaire'}`, modifierLine(env)]
+        .concat(
+          owned.length
+            ? compact
+              ? [owned.map(([id, q]) => `**${itemName(ctx.world, id)}** ×${q}`).join(' · ')]
+              : owned.map(([id, q]) => `**${itemName(ctx.world, id)}** ×${q}\n${effectsLine(ctx, findItem(ctx.world, id)!.consumable!.effects)}`)
+            : [w.all ? '*Rien à consommer.*' : '*Ton inventaire est vide.*'],
+        )
+        .concat(w.all ? [inventoryLines(ctx)] : [])
+        .join('\n\n');
+      // Le message entier (fiche, boutons…) doit rester sous 4 000 caractères : l'inventaire en prend au plus 2 600.
+      const MAX = 2600;
+      const cut = Math.max(lines.lastIndexOf('\n', MAX), lines.lastIndexOf(' · ', MAX));
+      out.push(box(lines.length > MAX ? `${lines.slice(0, cut > 0 ? cut : MAX)}\n\n-# … et d’autres objets (la liste est trop longue pour Discord).` : lines, w.accent));
       if (owned.length) {
         const st = env.local(() => ({ selected: '' as string }));
         out.push({
@@ -212,8 +215,8 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
           items: [
             select(
               env.id('pick'),
-              'Choisir un objet à consommer…',
-              owned.map(([id, q]) => ({
+              owned.length > 25 ? 'Choisir un objet à consommer (les 25 plus nombreux)…' : 'Choisir un objet à consommer…',
+              [...owned].sort((a, b) => b[1] - a[1] || (a[0] === st.selected ? -1 : 0)).slice(0, 25).map(([id, q]) => ({
                 label: findItem(ctx.world, id)!.name,
                 value: id,
                 emoji: findItem(ctx.world, id)!.emoji,

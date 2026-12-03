@@ -3,7 +3,7 @@
 // (brouillard propre à chaque joueur, on avance à la boussole), un Livre du village écrit par les joueurs,
 // et des bâtiments à construire ensemble sur la carte (leurs salons Discord naissent à la construction).
 // Lancer : node scripts/content/royaume.mjs
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,8 +61,7 @@ const items = [
   { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Ressources' },
   { id: 'minerai', name: 'Minerai de fer', emoji: '⚫', category: 'Ressources' },
   { id: 'lingot', name: 'Lingot de fer', emoji: '🔩', category: 'Matériaux' },
-  { id: 'ble', name: 'Gerbe de blé', emoji: '🌾', category: 'Ressources' },
-  { id: 'farine', name: 'Sac de farine', emoji: '🥡', category: 'Matériaux' },
+    { id: 'farine', name: 'Sac de farine', emoji: '🥡', category: 'Matériaux' },
   { id: 'herbes', name: 'Herbes sauvages', emoji: '🌿', category: 'Ressources' },
   { id: 'plume', name: 'Plume', emoji: '🪶', category: 'Ressources' },
   { id: 'corde', name: 'Corde', emoji: '🪢', category: 'Outils' },
@@ -103,7 +102,7 @@ const terrains = [
     exploreSec: 120,
     exploreCosts: [energy(4)],
     exploreActions: [xp(3)],
-    investigate: { durationSec: 240, cooldownSec: 1800, costs: [energy(5)], actions: [xp(2)], loot: [loot('ble', 45, 1, 3), loot('herbes', 35, 1, 2), loot('pierre', 15, 1)] },
+    investigate: { durationSec: 240, cooldownSec: 1800, costs: [energy(5)], actions: [xp(2)], loot: [loot('gerbe', 45, 1, 3), loot('herbes', 35, 1, 2), loot('pierre', 15, 1)] },
     encounters: [
       { id: 'voyageur', name: 'Un voyageur', emoji: '🧳', on: 'investigate', chance: 8, text: 'Un voyageur égaré te paie pour le remettre sur la route.', actions: [stat('ecus', 10)] },
       { id: 'piece-plaine', name: 'Une pièce dans l’herbe', emoji: '🪙', on: 'investigate', chance: 6, once: true, text: 'Quelque chose brille entre deux touffes d’herbe.', actions: [give('piece')] },
@@ -281,28 +280,9 @@ const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un
 const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie : ici, les bûches deviennent des planches.', [
   activity('scier', 'Scier des planches', '🪚', { duration: 120, costs: [energy(6), take('buche', 2)], job: 'artisan', actions: [give('planche', 2)], label: '2 planches', description: '2 bûches → 2 planches' }),
 ]);
-const mine = workshop('mine', 'Mine', '⛏️', 'Une galerie creusée à flanc de colline. Ça sent la poussière et le fer.', [
-  activity('miner', 'Miner la galerie', '⛏️', {
-    duration: 180,
-    costs: [energy(8)],
-    job: 'mineur',
-    results: [
-      { weight: 55, label: '3 pierres', actions: [give('pierre', 3)] },
-      { weight: 40, label: '2 minerais de fer', actions: [give('minerai', 2)] },
-      { weight: 5, label: 'Une gemme brute !', actions: [give('gemme', 1)] },
-    ],
-  }),
-]);
-const ferme = workshop('ferme', 'Ferme', '🌾', 'Des champs bien droits et une grange qui sent le foin.', [
-  activity('cultiver', 'Cultiver le blé', '🌾', { duration: 240, costs: [energy(6)], job: 'fermier', actions: [give('ble', 4)], label: '4 gerbes de blé' }),
-  activity('tresser', 'Tresser une corde', '🪢', { duration: 90, costs: [energy(3), take('herbes', 3)], job: 'artisan', actions: [give('corde', 1)], label: 'une corde', description: '3 herbes sauvages → 1 corde' }),
-]);
 const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent : farine et pain chaud.', [
-  activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('ble', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
+  activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('gerbe', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
   activity('cuire', 'Cuire du pain', '🍞', { duration: 150, costs: [energy(3), take('farine', 1), take('buche', 1)], job: 'cuisinier', actions: [give('pain', 3)], label: '3 pains', description: '1 farine + 1 bûche → 3 pains' }),
-]);
-const forge = workshop('forge', 'Forge', '🔨', 'L’enclume chante : le fer devient lingot, puis outil.', [
-  activity('fondre', 'Fondre du fer', '🔥', { duration: 150, costs: [energy(6), take('minerai', 2), take('buche', 1)], job: 'artisan', jobXp: 8, actions: [give('lingot', 1)], label: '1 lingot de fer', description: '2 minerais + 1 bûche → 1 lingot' }),
 ]);
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
   activity('pecher', 'Pêcher depuis le ponton', '🎣', {
@@ -316,43 +296,6 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
     ],
   }),
 ]);
-const chapelle = workshop('chapelle', 'Chapelle', '⛪', 'Une petite chapelle de pierre, fraîche et silencieuse.', [
-  activity('prier', 'Prier', '🙏', { duration: 0, cooldown: 900, costs: [], actions: [stat('energie', 15), xp(2)], label: 'Un moment de paix', description: 'Rend de l’endurance.' }),
-]);
-// La taverne : cuisine, et une carte servie sur place (stock rempli par ce que les joueurs lui vendent).
-const taverne = workshop(
-  'taverne',
-  'Taverne',
-  '🍺',
-  'Une salle chaude, des tables de bois et l’odeur de la soupe.',
-  [activity('soupe', 'Préparer une soupe', '🥣', { duration: 120, costs: [energy(3), take('champignon', 2), take('herbes', 1)], job: 'cuisinier', actions: [give('soupe', 2)], label: '2 soupes', description: '2 champignons + 1 herbes → 2 soupes' })],
-  {
-    modules: [
-      { type: 'inventory', id: 'cave', name: 'Cuisine de la taverne', emoji: '🍲', initial: { soupe: 6, pain: 6 }, targets: { soupe: 20, pain: 20, poisson: 20 } },
-      {
-        type: 'shop',
-        id: 'carte',
-        name: 'La carte',
-        emoji: '🍽️',
-        inventory: 'cave',
-        currency: 'ecus',
-        offers: [
-          { id: 'soupe', name: 'Bol de soupe', emoji: '🥣', category: 'Repas', stockItem: 'soupe', price: 8, effects: [stat('energie', 35)], takeaway: { item: 'soupe', surcharge: 2 } },
-          { id: 'pain', name: 'Pain chaud', emoji: '🍞', category: 'Repas', stockItem: 'pain', price: 6, effects: [stat('energie', 25)], takeaway: { item: 'pain', surcharge: 1 } },
-          { id: 'poisson', name: 'Poisson grillé', emoji: '🐟', category: 'Repas', stockItem: 'poisson', price: 6, effects: [stat('energie', 15)] },
-        ],
-      },
-      { type: 'buyback', id: 'achat', name: 'La taverne achète', inventory: 'cave', currency: 'ecus', prices: { soupe: 5, pain: 4, poisson: 3 }, emptyFactor: 1.5, tiers: [{ maxRatio: 0.25, factor: 1.3 }, { maxRatio: 0.5, factor: 1.15 }, { maxRatio: 0.8, factor: 1 }], aboveFactor: 0.8, quantities: [1, 5, 10] },
-    ],
-    blocks: [buttons([go('🍽️ La carte', 'carte', { style: 'success' }), go('💰 Vendre à la taverne', 'vendre')])],
-    screens: [
-      { id: 'carte', name: 'La carte', blocks: [notice(), widget({ kind: 'shop.catalog', shop: 'carte', checkoutScreen: 'carte-achat', accent: ACCENT, filters: false }), buttons([go('↩️ Retour', 'accueil')])] },
-      { id: 'carte-achat', name: 'Commande', blocks: [widget({ kind: 'shop.checkout', backScreen: 'carte', prompt: '« Et avec ceci ? »', accent: ACCENT }), notice()] },
-      { id: 'vendre', name: 'Vendre', blocks: [notice(), widget({ kind: 'buyback.sell', buyback: 'achat', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil')])] },
-    ],
-  },
-);
-
 // La Place du village : le seul lieu au départ.
 const place = {
   id: 'place',
@@ -361,7 +304,7 @@ const place = {
   accentColor: ACCENT,
   entrance: { text: 'Le cœur du Royaume : d’ici partent toutes les expéditions.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
   modules: [
-    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', initial: { pain: 30, corde: 4, buche: 20, pierre: 20 }, targets: { buche: 60, pierre: 60, minerai: 30, ble: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
+    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', initial: { pain: 30, corde: 4, buche: 20, pierre: 20 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
       id: 'colporteur',
@@ -383,7 +326,7 @@ const place = {
       name: 'Le comptoir du village',
       inventory: 'reserve',
       currency: 'ecus',
-      prices: { buche: 2, pierre: 2, minerai: 4, ble: 2, herbes: 2, champignon: 3, baies: 2, poisson: 3, plume: 3, planche: 5, lingot: 15, piece: 20, gemme: 60, carte_tresor: 25 },
+      prices: { buche: 2, pierre: 2, minerai: 4, gerbe: 2, herbes: 2, champignon: 3, baies: 2, poisson: 3, plume: 3, planche: 5, lingot: 15, piece: 20, gemme: 60, carte_tresor: 25 },
       emptyFactor: 1.5,
       tiers: [{ maxRatio: 0.25, factor: 1.3 }, { maxRatio: 0.5, factor: 1.15 }, { maxRatio: 0.8, factor: 1 }],
       aboveFactor: 0.8,
@@ -421,16 +364,34 @@ const place = {
   homeScreen: 'accueil',
 };
 
+// ---------------------------------------------------------------------------
+// Les lieux de la bêta « La Nuit de la Sainte Pelle » (demandé par Louis le 3 décembre)
+// ---------------------------------------------------------------------------
+// Repris tels quels depuis content/sainte-pelle/world.json (régénérer d'abord scripts/content/sainte-pelle.mjs).
+// Leurs conditions dépendent des variables du scénario : ces variables sont figées sur un « jour calme »
+// (aucun événement ne les change), donc pas de tempête, d'incendie, de messe ni de finale. Ils deviennent des
+// bâtiments à construire sur la carte. Leurs sons sont ceux de la Médiathèque du serveur.
+const beta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../content/sainte-pelle/world.json'), 'utf8'));
+const CALME = { t: 5, acte: 'veille', phase: 'calme', meteo: 'soleil', monde: 'ouvert', apocalypse: 'non' };
+const betaVariables = beta.variables.map((v) => (v.id in CALME ? { ...v, initial: CALME[v.id] } : v));
+const BETA_LIEUX = ['taverne', 'mine', 'forge', 'foret', 'ferme', 'pont', 'eglise'];
+// Ici on peut exercer jusqu'à 3 métiers (un seul pendant la bêta).
+const betaBuildings = JSON.parse(JSON.stringify(beta.buildings.filter((b) => BETA_LIEUX.includes(b.id))).replaceAll('Un seul métier à la fois.', 'Jusqu’à 3 métiers à la fois.'));
+// Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
+const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
+
 const plans = [
   { building: 'camp', terrains: ['foret'], costs: { buche: 10, pierre: 5 }, onBuilt: [xp(15)] },
+  { building: 'foret', terrains: ['foret'], costs: { buche: 20, pierre: 10 }, onBuilt: [xp(15)] },
   { building: 'scierie', terrains: ['foret'], costs: { buche: 40, pierre: 10 }, onBuilt: [xp(20)] },
   { building: 'mine', terrains: ['colline'], costs: { buche: 30, pierre: 20 }, onBuilt: [xp(20)] },
-  { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, ble: 10 }, onBuilt: [xp(20)] },
-  { building: 'moulin', terrains: ['plaine'], costs: { planche: 20, pierre: 30, ble: 10 }, onBuilt: [xp(25)] },
+  { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(20)] },
+  { building: 'moulin', terrains: ['plaine'], costs: { planche: 20, pierre: 30, gerbe: 10 }, onBuilt: [xp(25)] },
   { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 40, buche: 20, minerai: 10 }, onBuilt: [xp(25)] },
   { building: 'port', terrains: ['berge'], costs: { planche: 20, buche: 20, corde: 2 }, onBuilt: [xp(25)] },
+  { building: 'pont', terrains: ['berge'], costs: { planche: 25, pierre: 25, corde: 2 }, onBuilt: [xp(25)] },
   { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 30, pierre: 20, buche: 20 }, onBuilt: [xp(30)] },
-  { building: 'chapelle', terrains: ['plaine', 'colline'], costs: { pierre: 50, planche: 20, gemme: 1 }, onBuilt: [xp(40)] },
+  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 50, planche: 20, gemme: 1 }, onBuilt: [xp(40)] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -476,13 +437,15 @@ const world = {
   id: 'royaume-exploration',
   name: 'Le Royaume — exploration',
   description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
-  settings: { maxActiveJobs: 3, maxActivities: 1, timezone: 'Europe/Paris' },
-  stats,
-  items,
-  modifiers: [],
-  jobs,
-  variables: [],
-  newPlayer: { items: { pain: 2 } },
+  settings: { maxActiveJobs: 3, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
+  // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
+  stats: [...beta.stats, ...stats.filter((x) => !beta.stats.some((y) => y.id === x.id))],
+  items: [...beta.items, ...items.filter((x) => !beta.items.some((y) => y.id === x.id))],
+  modifiers: beta.modifiers,
+  jobs: [...beta.jobs, ...jobs.filter((x) => !beta.jobs.some((y) => y.id === x.id))],
+  variables: betaVariables,
+  newPlayer: { items: { ...(beta.newPlayer?.items ?? {}), pain: 2 } },
+  characters: betaCharacters,
   quests,
   onboarding: {
     enabled: true,
@@ -496,7 +459,7 @@ const world = {
     actions: [stat('ecus', 50), give('pain', 3)],
   },
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, terrains, tiles, passages, plans },
-  buildings: [place, camp, scierie, mine, ferme, moulin, forge, port, taverne, chapelle],
+  buildings: [place, camp, scierie, moulin, port, ...betaBuildings],
 };
 
 if (RAPIDE) {
@@ -506,13 +469,14 @@ if (RAPIDE) {
     if (t.exploreSec !== undefined) t.exploreSec = 15;
     if (t.investigate) Object.assign(t.investigate, { durationSec: 20, cooldownSec: 20 });
   }
-  for (const b of world.buildings)
-    for (const m of b.modules)
-      if (m.type === 'activity')
-        for (const a of m.activities) {
-          if (a.durationSec > 0) a.durationSec = 20;
-          if (a.cooldownSec > 0) a.cooldownSec = 20;
-        }
+  // Travaux, recettes et productions de tous les lieux (y compris ceux de la bêta).
+  const fast = (o) => {
+    if (Array.isArray(o)) return o.forEach(fast);
+    if (!o || typeof o !== 'object') return;
+    for (const k of ['durationSec', 'cooldownSec']) if (typeof o[k] === 'number' && o[k] > 20) o[k] = 20;
+    Object.values(o).forEach(fast);
+  };
+  for (const b of world.buildings) fast(b.modules);
   world.description += ' (Mode test rapide : environ 20 secondes pour chaque action.)';
 }
 
