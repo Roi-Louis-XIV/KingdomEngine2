@@ -4743,6 +4743,7 @@
             "text": "✨ **Éclat 6/6 retrouvé !** Edgar le gardait dans sa poche « comme porte-bonheur ». Tous les éclats sont réunis : le Père Anselme pourra les rendre à la terre."
           }
         ],
+        "featured": true,
         "unique": true,
         "success": "« Bon, bon… Tiens, le voilà. Il brillait si joliment au fond de ma chope ! »"
       },
@@ -16549,7 +16550,27 @@
             "lingot_argent": 10,
             "lingot_or": 5,
             "ferrure": 10,
-            "buche": 30
+            "buche": 30,
+            "epee_courte": 3,
+            "epee_longue": 3,
+            "hache_guerre": 3,
+            "marteau_guerre": 3,
+            "dague": 3,
+            "lame_dragon": 3,
+            "arc_court": 3,
+            "arc_long": 3,
+            "arbalete_guerre": 3,
+            "arbalete_precision": 3,
+            "cuirasse_cuir": 3,
+            "heaume": 3,
+            "cotte_mailles": 3,
+            "armure_plates": 3,
+            "armure_royale": 3,
+            "bouclier_rond": 3,
+            "carquois": 3,
+            "gantelets": 3,
+            "eperons": 3,
+            "bouclier_heraldique": 3
           }
         },
         {
@@ -16715,6 +16736,266 @@
                 "item": "carreau",
                 "surcharge": 0
               }
+            },
+            {
+              "id": "epee_courte",
+              "name": "Épée courte du Novice",
+              "emoji": "🗡️",
+              "category": "Armes",
+              "stockItem": "epee_courte",
+              "price": 60,
+              "effects": [],
+              "takeaway": {
+                "item": "epee_courte",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "epee_longue",
+              "name": "Épée longue du Chevalier",
+              "emoji": "⚔️",
+              "category": "Armes",
+              "stockItem": "epee_longue",
+              "price": 125,
+              "effects": [],
+              "takeaway": {
+                "item": "epee_longue",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "hache_guerre",
+              "name": "Hache de guerre des Montagnes",
+              "emoji": "🪓",
+              "category": "Armes",
+              "stockItem": "hache_guerre",
+              "price": 170,
+              "effects": [],
+              "takeaway": {
+                "item": "hache_guerre",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "marteau_guerre",
+              "name": "Marteau de guerre du Colosse",
+              "emoji": "🔨",
+              "category": "Armes",
+              "stockItem": "marteau_guerre",
+              "price": 145,
+              "effects": [],
+              "takeaway": {
+                "item": "marteau_guerre",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "dague",
+              "name": "Dague d’assassin",
+              "emoji": "🔪",
+              "category": "Armes",
+              "stockItem": "dague",
+              "price": 130,
+              "effects": [],
+              "takeaway": {
+                "item": "dague",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "lame_dragon",
+              "name": "Lame du Dragon",
+              "emoji": "🐉",
+              "category": "Armes",
+              "stockItem": "lame_dragon",
+              "price": 325,
+              "effects": [],
+              "takeaway": {
+                "item": "lame_dragon",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "arc_court",
+              "name": "Arc court du Chasseur",
+              "emoji": "🏹",
+              "category": "Armes de tir",
+              "stockItem": "arc_court",
+              "price": 75,
+              "effects": [],
+              "takeaway": {
+                "item": "arc_court",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "arc_long",
+              "name": "Arc long des Elfes",
+              "emoji": "🏹",
+              "category": "Armes de tir",
+              "stockItem": "arc_long",
+              "price": 190,
+              "effects": [],
+              "takeaway": {
+                "item": "arc_long",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "arbalete_guerre",
+              "name": "Arbalète de guerre",
+              "emoji": "🎯",
+              "category": "Armes de tir",
+              "stockItem": "arbalete_guerre",
+              "price": 170,
+              "effects": [],
+              "takeaway": {
+                "item": "arbalete_guerre",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "arbalete_precision",
+              "name": "Arbalète de précision",
+              "emoji": "🎯",
+              "category": "Armes de tir",
+              "stockItem": "arbalete_precision",
+              "price": 200,
+              "effects": [],
+              "takeaway": {
+                "item": "arbalete_precision",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "cuirasse_cuir",
+              "name": "Cuirasse de cuir renforcé",
+              "emoji": "🦺",
+              "category": "Armures",
+              "stockItem": "cuirasse_cuir",
+              "price": 75,
+              "effects": [],
+              "takeaway": {
+                "item": "cuirasse_cuir",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "heaume",
+              "name": "Heaume à visage fermé",
+              "emoji": "⛑️",
+              "category": "Armures",
+              "stockItem": "heaume",
+              "price": 85,
+              "effects": [],
+              "takeaway": {
+                "item": "heaume",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "cotte_mailles",
+              "name": "Cotte de mailles du Soldat",
+              "emoji": "⛓️",
+              "category": "Armures",
+              "stockItem": "cotte_mailles",
+              "price": 170,
+              "effects": [],
+              "takeaway": {
+                "item": "cotte_mailles",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "armure_plates",
+              "name": "Armure de plates du Chevalier",
+              "emoji": "🛡️",
+              "category": "Armures",
+              "stockItem": "armure_plates",
+              "price": 310,
+              "effects": [],
+              "takeaway": {
+                "item": "armure_plates",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "armure_royale",
+              "name": "Armure royale du Roi-Dragon",
+              "emoji": "👑",
+              "category": "Armures",
+              "stockItem": "armure_royale",
+              "price": 580,
+              "effects": [],
+              "takeaway": {
+                "item": "armure_royale",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "bouclier_rond",
+              "name": "Bouclier rond",
+              "emoji": "🛡️",
+              "category": "Accessoires",
+              "stockItem": "bouclier_rond",
+              "price": 65,
+              "effects": [],
+              "takeaway": {
+                "item": "bouclier_rond",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "carquois",
+              "name": "Carquois en cuir",
+              "emoji": "🎒",
+              "category": "Accessoires",
+              "stockItem": "carquois",
+              "price": 30,
+              "effects": [],
+              "takeaway": {
+                "item": "carquois",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "gantelets",
+              "name": "Gantelets de combat",
+              "emoji": "🧤",
+              "category": "Accessoires",
+              "stockItem": "gantelets",
+              "price": 65,
+              "effects": [],
+              "takeaway": {
+                "item": "gantelets",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "eperons",
+              "name": "Éperons de chevalier",
+              "emoji": "✴️",
+              "category": "Accessoires",
+              "stockItem": "eperons",
+              "price": 35,
+              "effects": [],
+              "takeaway": {
+                "item": "eperons",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "bouclier_heraldique",
+              "name": "Bouclier héraldique gravé",
+              "emoji": "🛡️",
+              "category": "Accessoires",
+              "stockItem": "bouclier_heraldique",
+              "price": 65,
+              "effects": [],
+              "takeaway": {
+                "item": "bouclier_heraldique",
+                "surcharge": 0
+              }
             }
           ]
         },
@@ -16735,7 +17016,27 @@
             "ferrure": 42,
             "buche": 2,
             "minerai_argent": 8,
-            "minerai_or": 15
+            "minerai_or": 15,
+            "epee_courte": 36,
+            "epee_longue": 75,
+            "hache_guerre": 102,
+            "marteau_guerre": 87,
+            "dague": 78,
+            "lame_dragon": 195,
+            "arc_court": 45,
+            "arc_long": 114,
+            "arbalete_guerre": 102,
+            "arbalete_precision": 120,
+            "cuirasse_cuir": 45,
+            "heaume": 51,
+            "cotte_mailles": 102,
+            "armure_plates": 186,
+            "armure_royale": 348,
+            "bouclier_rond": 39,
+            "carquois": 18,
+            "gantelets": 39,
+            "eperons": 21,
+            "bouclier_heraldique": 39
           },
           "emptyFactor": 1.5,
           "tiers": [

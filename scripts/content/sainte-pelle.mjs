@@ -1511,7 +1511,7 @@ const quests = [
   q('q32', 'Charpentier', 'Sylvain', 3, between(110, 170), [count('bois', 'Apporter 15 bûches au chantier', 'objective:eglise/chantier:buche', 15)], { rewards: [give('hache_maitre')] }),
   q('q33', 'Héros de la tempête', 'Maëlis', 3, between(90, 100), [count('urgence', 'Contribuer 5 fois à l’urgence (forge ou mine)', ['objective:forge/incendie', 'objective:mine/eboulement'], 5)], { rewards: [give('titre_heros')] }),
   q('q34', 'Suivre les étincelles', 'Sylvain', 3, from(110), [visit('pont', 'Suivre la traînée d’étincelles jusqu’au vieux pont', 'pont'), visit('foret', 'Puis jusqu’à la forêt', 'foret'), visit('taverne', 'Puis jusqu’à la taverne', 'taverne')], { ordered: true, rewards: [revealShard(2, 'coincé entre deux pierres du vieux pont.')] }),
-  q('q35', 'Le porte-bonheur d’Edgar', 'Edgar', 3, all(from(110), v('eclats', 5, 'gte'), v('eclat6', 'non')), [deliver('hydromel', 'Offrir 3 flasques d’hydromel à Edgar pour qu’il lâche son « porte-bonheur »', 'flasque_hydromel', 3, 'taverne')], { rewards: [give('titre_limier'), set('eclat6', 'oui'), add('eclats', 1), voice('edgar-aveu', 'taverne'), announce('✨ **Éclat 6/6 retrouvé !** Edgar le gardait dans sa poche « comme porte-bonheur ». Tous les éclats sont réunis : le Père Anselme pourra les rendre à la terre.')], success: '« Bon, bon… Tiens, le voilà. Il brillait si joliment au fond de ma chope ! »' }),
+  q('q35', 'Le porte-bonheur d’Edgar', 'Edgar', 3, all(from(110), v('eclats', 5, 'gte'), v('eclat6', 'non')), [deliver('hydromel', 'Offrir 3 flasques d’hydromel à Edgar pour qu’il lâche son « porte-bonheur »', 'flasque_hydromel', 3, 'taverne')], { featured: true, rewards: [give('titre_limier'), set('eclat6', 'oui'), add('eclats', 1), voice('edgar-aveu', 'taverne'), announce('✨ **Éclat 6/6 retrouvé !** Edgar le gardait dans sa poche « comme porte-bonheur ». Tous les éclats sont réunis : le Père Anselme pourra les rendre à la terre.')], success: '« Bon, bon… Tiens, le voilà. Il brillait si joliment au fond de ma chope ! »' }),
   q('q36', 'La dîme du Royaume', 'Maëlis', 3, from(0), [count('don', 'Verser 100 écus au Trésor du Royaume (Place)', 'objective:place/tresor', 100)], { rewards: [give('titre_bienfaiteur')] }),
 ];
 
@@ -2228,6 +2228,31 @@ for (const b of world.buildings) {
   const inv = b.screens.find((x) => x.id === 'inventaire');
   const row = inv?.blocks.findLast((x) => x.type === 'buttons');
   if (row && row.buttons.length < 5) row.buttons.splice(1, 0, go('🤝 Échanger', 'echange', { style: 'success' }));
+}
+
+// Bêta du 3 décembre : les armes, armures et accessoires mis en stock à la forge n'apparaissaient pas à l'étal
+// (aucun article). Wagner les vend désormais (stock à 0 : forgés par les joueurs forgerons, ou remis par le Studio)
+// et les rachète. Prix : matériaux de la recette × 1,5 ; rachat : 60 %.
+{
+  const forge = world.buildings.find((b) => b.id === 'forge');
+  const shop = forge.modules.find((m) => m.type === 'shop' && m.id === 'echoppe');
+  const rachat = forge.modules.find((m) => m.type === 'buyback' && m.id === 'rachat');
+  const etal = forge.modules.find((m) => m.type === 'inventory' && m.id === 'etal');
+  const unit = { lingot_bronze: 10, lingot: 14, lingot_argent: 22, lingot_or: 45, diamant: 80, cuir: 6, buche: 2 };
+  const cats = { Armes: 'Armes', 'Armes de tir': 'Armes de tir', Armures: 'Armures', Accessoires: 'Accessoires' };
+  for (const m of forge.modules) {
+    if (m.type !== 'activity') continue;
+    for (const a of m.activities) {
+      const give = (a.results ?? []).flatMap((r) => r.actions ?? []).find((x) => x.type === 'item.give') ?? (a.actions ?? []).find((x) => x.type === 'item.give');
+      const def = give && world.items.find((i) => i.id === give.item);
+      if (!def || !cats[def.category] || shop.offers.some((o) => o.id === def.id)) continue;
+      const cost = (a.costs ?? []).filter((c) => c.type === 'item.take').reduce((t, c) => t + (unit[c.item] ?? 10) * c.qty, 0);
+      const price = Math.max(10, Math.round((cost * 1.5) / 5) * 5);
+      shop.offers.push({ ...ware(def.id, price, cats[def.category]) });
+      if (rachat) rachat.prices[def.id] = Math.round(price * 0.6);
+      if (etal) etal.targets[def.id] ??= 3;
+    }
+  }
 }
 
 // La Taverne V11 parle d'« Énergie » : même statistique, renommée « Endurance » pour la bêta.

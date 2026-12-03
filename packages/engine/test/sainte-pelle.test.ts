@@ -818,3 +818,28 @@ test('église : dès que le chantier est fini, l’accueil dit « L’église es
   ]);
   assert.match(a.refresh().text, /L’église est relevée/);
 });
+
+test('6ᵉ éclat : « Le porte-bonheur d’Edgar » est toujours proposé au panneau quand 5 éclats sont trouvés', () => {
+  const world = load();
+  const clock = new Clock();
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const ev = world.events![0]!.id;
+  engine.eventControl(ev, 'start');
+  engine.eventSeek(ev, 115);
+  engine.setVariable('eclats', 5);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  // Le panneau des quêtes de la Place propose la quête d'Edgar.
+  const screens = world.buildings.find((b) => b.id === 'place')!.screens;
+  const questScreen = screens.find((s) => JSON.stringify(s).includes('quest.board'))!;
+  (engine as any).state.sessions[a.sessionId].screen = questScreen.id;
+  assert.match(a.refresh().text, /porte-bonheur d’Edgar/);
+});
+
+test('forge : armes et armures en vente à l’étal de Wagner (et rachetées)', () => {
+  const forge = load().buildings.find((b) => b.id === 'forge')!;
+  const shop = forge.modules.find((m) => m.type === 'shop')!;
+  const buy = forge.modules.find((m) => m.type === 'buyback')!;
+  assert.ok(shop.type === 'shop' && shop.offers.some((o) => o.id === 'epee_courte'));
+  assert.ok(buy.type === 'buyback' && buy.prices.epee_courte! > 0);
+});
