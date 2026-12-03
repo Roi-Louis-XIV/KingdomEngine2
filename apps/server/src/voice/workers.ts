@@ -295,7 +295,7 @@ export class VoiceWorkers implements VoiceBridge {
         if (l.chatter) l.chatter.last = pick;
       }
     }
-    if (path && l.connection) this.mixer(l).say(path, p.volume);
+    if (path && l.connection) this.mixer(l).say(path, p.voiceVolume ?? p.volume);
   }
 
   /**
@@ -336,7 +336,7 @@ export class VoiceWorkers implements VoiceBridge {
         const sound = choices[Math.floor(Math.random() * choices.length)];
         const path = sound && this.soundPath(l.presence!.serverId, sound);
         if (path) {
-          this.mixer(l).say(path, l.presence!.volume);
+          this.mixer(l).say(path, l.presence!.voiceVolume ?? l.presence!.volume);
           l.chatter!.last = sound;
         }
       }
@@ -368,7 +368,7 @@ export class VoiceWorkers implements VoiceBridge {
         return;
       }
       const path = this.soundPath(p.serverId, sound);
-      if (path && l.connection) this.mixer(l).say(path, p.volume);
+      if (path && l.connection) this.mixer(l).say(path, p.voiceVolume ?? p.volume);
     };
     const timer = setInterval(say, every * 1000);
     timer.unref();
@@ -384,7 +384,7 @@ export class VoiceWorkers implements VoiceBridge {
     if (!p.message) return;
     const say = () => {
       const path = this.soundPath(p.serverId, p.message!.sound);
-      if (path && l.connection && !l.mixer?.speaking) this.mixer(l).say(path, p.volume);
+      if (path && l.connection && !l.mixer?.speaking) this.mixer(l).say(path, p.voiceVolume ?? p.volume);
     };
     say();
     const timer = setInterval(say, Math.max(5, p.message.every) * 1000);
@@ -411,7 +411,7 @@ export class VoiceWorkers implements VoiceBridge {
     const l = this.live.get(w.key)!;
     const path = this.soundPath(serverId, sound);
     if (!path || !l.connection) return;
-    if (character) this.mixer(l).say(path, l.presence?.volume ?? 0.8);
+    if (character) this.mixer(l).say(path, l.presence?.voiceVolume ?? l.presence?.volume ?? 0.8);
     else this.mixer(l).effect(path, l.presence?.volume ?? 0.8);
   }
 

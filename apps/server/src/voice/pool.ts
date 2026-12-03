@@ -33,6 +33,8 @@ export interface Presence {
   /** Saluer quand le salon passe de vide à occupé : l'accueil, sinon une réplique de vie du moment. */
   greet?: boolean;
   volume: number;
+  /** Volume des voix (répliques, accueil) ; à défaut, `volume`. */
+  voiceVolume?: number;
 }
 
 export interface WorkerState {
@@ -82,7 +84,7 @@ export class VoicePool {
       const p = wanted.get(w.presence.key);
       if (p && w.online) {
         w.wantedAt = now;
-        if (p.ambience !== w.presence.ambience || p.music !== w.presence.music || JSON.stringify(p.line) !== JSON.stringify(w.presence.line) || p.channelId !== w.presence.channelId || p.identity.name !== w.presence.identity.name || p.volume !== w.presence.volume || p.holder !== w.presence.holder || p.greet !== w.presence.greet || p.welcome !== w.presence.welcome || p.building !== w.presence.building || JSON.stringify(p.message) !== JSON.stringify(w.presence.message) || JSON.stringify(p.chatter) !== JSON.stringify(w.presence.chatter)) {
+        if (p.ambience !== w.presence.ambience || p.music !== w.presence.music || JSON.stringify(p.line) !== JSON.stringify(w.presence.line) || p.channelId !== w.presence.channelId || p.identity.name !== w.presence.identity.name || p.volume !== w.presence.volume || p.voiceVolume !== w.presence.voiceVolume || p.holder !== w.presence.holder || p.greet !== w.presence.greet || p.welcome !== w.presence.welcome || p.building !== w.presence.building || JSON.stringify(p.message) !== JSON.stringify(w.presence.message) || JSON.stringify(p.chatter) !== JSON.stringify(w.presence.chatter)) {
           w.presence = p;
           plan.update.push({ worker: w.key, presence: p });
         }

@@ -223,6 +223,11 @@ export interface WorldDef {
      * 1 = on ne peut être qu'à un seul endroit. Les productions (qui cuisent seules) ne comptent pas.
      */
     maxActivities?: number;
+    /**
+     * Volume des voix des personnages (répliques, accueil), multiplié au volume du lieu : 1 = inchangé.
+     * Réglé par le serveur, il vaut pour tous les bots vocaux (le volume réglé dans Discord est propre à chaque bot).
+     */
+    voiceVolume?: number;
     /** Fuseau horaire des programmations (défaut : Europe/Paris). */
     timezone?: string;
     /**

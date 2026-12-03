@@ -55,6 +55,8 @@ export function desiredPresences(input: {
     const music = engine.musicFor(b.id);
     const message = amb?.message ? { sound: amb.message, every: amb.every ?? 30 } : undefined;
     const volume = b.audio?.volume ?? 0.6;
+    // Voix des personnages : réglage du monde, multiplié au volume du lieu.
+    const voiceVolume = volume * (engine.world.settings?.voiceVolume ?? 1);
     // L'accueil n'a de sens que si quelqu'un l'entend.
     const welcome = occupied ? b.audio?.welcome : undefined;
     // Pas de salut quand le monde est fermé ou dans un moment silencieux (messe, finale) : seulement la musique/le message.
@@ -83,10 +85,11 @@ export function desiredPresences(input: {
         welcome: holder && c.home === b.id ? welcome : undefined,
         greet: holder && canGreet,
         volume,
+        voiceVolume,
       });
     });
     if (!here.length && b.audio)
-      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, music, message, line: occupied ? engine.lineFor(`@${b.id}`) : undefined, welcome, greet: canGreet, volume });
+      out.push({ occupied, key: buildingKey(serverId, b.id), guildId, channelId: voice, serverId, building: b.id, holder: true, identity: { name: b.name }, ambience, music, message, line: occupied ? engine.lineFor(`@${b.id}`) : undefined, welcome, greet: canGreet, volume, voiceVolume });
   }
   // Bâtiments occupés d'abord (et, dans un bâtiment, celui qui joue l'ambiance) : ils sont servis en priorité.
   return out.sort((a, b) => Number(b.occupied) - Number(a.occupied) || Number(b.holder) - Number(a.holder)).map(({ occupied: _, ...p }) => p);

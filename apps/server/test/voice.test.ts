@@ -98,6 +98,8 @@ test('personnages : un worker par PNJ présent si des joueurs sont là, le PNJ d
   const plan = (occupied: string[]) => desiredPresences({ serverId: 's', guildId: 'g1', engine, channels, occupancy: new Map(occupied.map((b) => [`vc-${b}`, 1])) });
 
   assert.deepEqual(plan([]), [], 'personne dans les vocaux : aucun worker');
+  // Voix des PNJ réglées par le serveur (identiques quel que soit le bot qui reprend le personnage).
+  for (const p of plan(['taverne'])) assert.ok(Math.abs(p.voiceVolume! - p.volume * world.settings.voiceVolume) < 1e-9);
   const taverne = plan(['taverne']);
   assert.deepEqual(taverne.map((p) => [p.identity.name, p.holder, p.ambience]), [['Edgar Brassebarbe', true, 'taverne-calme']]);
   assert.equal(taverne[0]!.welcome, 'edgar-bienvenue');

@@ -2109,6 +2109,8 @@ const balance = (() => {
 // de la taverne cuisent seules et n'en font pas partie. On simule un joueur assidu qui enchaîne, à chaque niveau,
 // le travail qui rapporte le plus d'XP à la minute (plus les petits gestes à recharge). L'XP par niveau en découle.
 world.settings.maxActivities = 1;
+// Bêta du 3 décembre : voix des PNJ trop fortes (le volume réglé dans Discord est perdu quand un autre bot vocal reprend le personnage).
+world.settings.voiceVolume = 0.6;
 const LEVEL5_MINUTES = 60;
 const ENDURANCE_PER_MIN = 6;
 // Temps mesuré jusqu'au niveau 5 par la simulation (joueurs à 60 %) → facteur pour viser 60 min.
