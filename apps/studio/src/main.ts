@@ -5,6 +5,7 @@ import { state, loadSession, selectServer, server, can, subscribe, saveDraft, pu
 import { authPage, newServerPage } from './pages/auth.ts';
 import { overviewPage } from './pages/overview.ts';
 import { playersPage, playerPage } from './pages/players.ts';
+import { supervisionPage } from './pages/supervision.ts';
 import { buildingsPage, buildingPage } from './pages/buildings.ts';
 import { catalogPage } from './pages/catalog.ts';
 import { questsPage } from './pages/quests.ts';
@@ -32,6 +33,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { route: 'apercu', label: 'Vue d’ensemble', icon: '◈', page: overviewPage, group: 'Superviser' },
   { route: 'direct', label: 'En direct', icon: '◉', page: livePage, group: 'Superviser' },
+  { route: 'supervision', label: 'Supervision', icon: '▦', page: supervisionPage, group: 'Superviser' },
   { route: 'joueurs', label: 'Joueurs', icon: '☺', page: playersPage, group: 'Superviser' },
   { route: 'journal', label: 'Journal', icon: '☰', page: journalPage, group: 'Superviser' },
   { route: 'batiments', label: 'Bâtiments', icon: '⌂', page: buildingsPage, group: 'Créer' },

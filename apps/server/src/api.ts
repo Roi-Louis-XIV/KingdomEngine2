@@ -329,6 +329,58 @@ export function registerApi(router: Router, deps: ApiDeps) {
     });
   });
 
+  /** Supervision : tous les joueurs d'un coup (quête, quêtes réussies, participation aux objectifs collectifs). */
+  router.get('/api/servers/:id/supervision', (r) => {
+    const s = server(r, 'viewer');
+    const engine = runtimes.engine(s.id);
+    if (!engine) return { players: [], objectives: [], quests: [], stats: [], jobs: [] };
+    const w = engine.world;
+    const snap = engine.snapshot();
+    const meta = platform.playerMeta(s.id);
+    const objectives = w.buildings.flatMap((b) =>
+      b.modules.flatMap((m) => {
+        if (m.type !== 'objective') return [];
+        const st = snap.objectives?.[`${b.id}/${m.id}`];
+        const total = Object.values(m.goals).reduce((x, y) => x + y, 0);
+        const done = Object.entries(m.goals).reduce((x, [it, g]) => x + Math.min(g, st?.progress[it] ?? 0), 0);
+        return [{ key: `${b.id}/${m.id}`, building: b.name, name: m.name, emoji: m.emoji ?? b.emoji ?? '', percent: Math.floor((done / Math.max(1, total)) * 100), completed: !!st?.completedAt, contributors: st?.contributors ?? {} }];
+      }),
+    );
+    // Dernier lieu ouvert par chaque joueur (sa session la plus récente).
+    const where = new Map<string, { building: string; at: number }>();
+    for (const se of Object.values(snap.sessions)) {
+      const prev = where.get(se.player);
+      if (!prev || se.createdAt > prev.at) where.set(se.player, { building: se.building, at: se.createdAt });
+    }
+    const stepTarget = (x: any) => (x.kind === 'visit' ? (x.building ? 1 : (x.count ?? 1)) : x.kind === 'deliver' ? x.qty : x.target);
+    const defs = w.quests?.quests ?? [];
+    const players = engine.playerIds().map((id) => {
+      const p = engine.player(id)!;
+      const m = meta.get(id);
+      const q = p.quest ? defs.find((x) => x.id === p.quest!.id) : undefined;
+      return {
+        id,
+        name: m?.name ?? id,
+        avatarUrl: m?.avatarUrl ?? null,
+        lastSeen: m?.lastSeen ?? null,
+        building: w.buildings.find((b) => b.id === where.get(id)?.building)?.name ?? null,
+        stats: p.stats,
+        jobs: p.activeJobs.map((j) => ({ name: w.jobs.find((x) => x.id === j)?.name ?? j, emoji: w.jobs.find((x) => x.id === j)?.emoji ?? '', level: p.jobs[j]?.level ?? 1 })),
+        quest: q
+          ? { id: q.id, name: q.name, done: !!p.quest!.done, since: p.quest!.since, steps: q.steps.map((x: any) => ({ label: x.label, n: Math.min(p.quest!.progress[x.id] ?? 0, stepTarget(x)), target: stepTarget(x) })) }
+          : null,
+        questsDone: p.questsDone,
+        contributions: Object.fromEntries(objectives.filter((o) => o.contributors[id]).map((o) => [o.key, o.contributors[id]])),
+      };
+    });
+    return {
+      players,
+      objectives: objectives.map(({ contributors, ...o }) => ({ ...o, total: Object.values(contributors).reduce((a, b) => a + b, 0), count: Object.keys(contributors).length })),
+      quests: defs.map((q) => ({ id: q.id, name: q.name, difficulty: q.difficulty })),
+      stats: w.stats.filter((x) => ['ecus', 'xp'].includes(x.id) || x.id === w.quests?.xpStat).map((x) => ({ id: x.id, name: x.name, emoji: x.emoji ?? '' })),
+    };
+  });
+
   router.get('/api/servers/:id/players/:pid', (r) => {
     const s = server(r, 'viewer');
     const engine = runtimes.require(s.id);

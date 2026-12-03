@@ -142,6 +142,21 @@ test('interventions : actions auditées, atomiques, droits gestionnaire requis',
   assert.match(audit.data[0].summary, /Perceval : ecus \+50, cuisinier niveau 3 \(compensation\)/);
 });
 
+test('supervision : tableau de tous les joueurs (lieu, métier, quêtes, objectifs collectifs)', async () => {
+  const r = await louis.get(`/api/servers/${serverId}/supervision`);
+  assert.equal(r.status, 200);
+  const p = r.data.players.find((x: any) => x.id === '42');
+  assert.equal(p.name, 'Perceval');
+  assert.equal(p.building, 'À la Gueuse Cocue');
+  assert.equal(p.jobs[0].name.length > 0, true);
+  assert.ok(Array.isArray(p.questsDone));
+  assert.ok(Array.isArray(r.data.objectives));
+  const q = await louis.post(`/api/servers/${serverId}/players/42/quest`, { cmd: 'complete' });
+  assert.equal(q.status, 400, 'pas de quête en cours');
+  const bad = await louis.post(`/api/servers/${serverId}/players/42/quest`, { cmd: 'supprimer' });
+  assert.equal(bad.status, 400);
+});
+
 test('variables : changer la phase du scénario depuis le Studio', async () => {
   assert.equal((await louis.post(`/api/servers/${serverId}/variables`, { variable: 'phase', value: 'tempete' })).status, 200);
   assert.equal(app.runtimes.engine(serverId)!.variables.phase, 'tempete');
