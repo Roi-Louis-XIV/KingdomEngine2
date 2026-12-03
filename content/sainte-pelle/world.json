@@ -5813,6 +5813,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -9098,6 +9099,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -11796,6 +11798,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -17231,6 +17234,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -19902,6 +19906,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -22013,6 +22018,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -23512,6 +23518,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],
@@ -24987,6 +24994,7 @@
               "widget": {
                 "kind": "player.sheet",
                 "stats": [
+                  "ecus",
                   "energie",
                   "alcool"
                 ],

@@ -791,3 +791,11 @@ test('bannière d’échange sur l’accueil plein de la Taverne : le message re
   assert.match(b.text, /Alice\*\* te propose un échange/);
   assert.deepEqual(validateRendered(b.message), []);
 });
+
+test('la bourse est affichée dans « Mon inventaire »', () => {
+  const world = load();
+  const engine = new Engine(world, undefined, { now: new Clock().now });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice').click('🎒 Mon inventaire');
+  assert.match(a.text, /Bourse :\*\* \d+ écus/);
+});

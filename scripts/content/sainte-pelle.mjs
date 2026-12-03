@@ -112,7 +112,8 @@ const inventoryScreen = (accent) => ({
   id: 'inventaire',
   name: 'Mon inventaire',
   blocks: [
-    widget({ kind: 'player.sheet', stats: ['energie', 'alcool'], jobs: true, accent }),
+    // Bêta du 3 décembre : la bourse apparaît dans la fiche (« on ne voit pas notre argent dans l'inventaire »).
+    widget({ kind: 'player.sheet', stats: ['ecus', 'energie', 'alcool'], jobs: true, accent }),
     notice(),
     widget({ kind: 'player.consumables', title: '🎒 Mon inventaire', all: true, accent }),
     buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'inventaire')]),
