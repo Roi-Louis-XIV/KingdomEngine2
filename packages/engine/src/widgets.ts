@@ -845,7 +845,9 @@ function questCard(env: WidgetEnv, q: QuestDef, active: boolean): string {
     const target = stepTarget(s);
     const done = active ? Math.min(target, ctx.player.quest?.progress[s.id] ?? 0) : 0;
     const count = target > 1 ? ` (${done}/${target})` : '';
-    return active ? `${done >= target ? '✅' : '▫️'} ${s.label}${count}` : `• ${s.label}${target > 1 ? ` (${target})` : ''}`;
+    // Où et comment livrer : le bouton n'existe que dans « Mon inventaire » du bon lieu, et seulement avec l'objet en poche.
+    const where = s.kind === 'deliver' && done < target ? `\n   ↳ *${itemName(ctx.world, s.item)} : bouton 📦 Livrer dans 🎒 Mon inventaire, ${ctx.world.buildings.find((b) => b.id === s.building)?.name ?? s.building}*` : '';
+    return active ? `${done >= target ? '✅' : '▫️'} ${s.label}${count}${where}` : `• ${s.label}${target > 1 ? ` (${target})` : ''}`;
   });
   const reward = effectsLine(ctx, [...(sys.rewards?.[String(q.difficulty) as '1' | '2' | '3'] ?? []), ...q.rewards]);
   return [head, desc ? `*${desc}*` : '', ...steps, `🎁 ${reward}`].filter(Boolean).join('\n');

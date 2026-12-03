@@ -3950,7 +3950,7 @@
           {
             "id": "minerai",
             "kind": "deliver",
-            "label": "Livrer 4 minerais à la forge (Mineur niv. 2, ou l’étal de Wagner)",
+            "label": "Livrer 4 minerais de fer à la forge (mine, ou l’étal de Wagner)",
             "item": "minerai",
             "qty": 4,
             "building": "forge"

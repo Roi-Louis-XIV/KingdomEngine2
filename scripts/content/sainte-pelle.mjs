@@ -1472,7 +1472,7 @@ const quests = [
   q('q13', 'Ramasser les branches', 'Sylvain', 1, from(110), [count('chablis', 'Débiter le chablis 2 fois (Bûcheron niv. 2)', 'activity:foret/chablis', 2)]),
   q('q14', 'Soupe pour les sinistrés', 'Edgar', 1, between(110, 170), [count('soupe', 'Apporter 2 soupes en gamelle au chantier', 'objective:eglise/chantier:gamelle_soupe', 2)]),
   q('q15', 'Le repas du travailleur', 'Edgar', 2, from(0), [count('travail', 'Travailler en forêt ou à la mine', ['activity:foret/jeune', 'activity:foret/abattre', 'activity:foret/chablis', 'activity:mine/pierres', 'activity:mine/minerai']), count('ragout', 'Manger un ragoût de sanglier', ['consume:plat_ragout', 'consume:gamelle_ragout'])]),
-  q('q16', 'Fer pour Wagner', 'Wagner', 2, from(0), [deliver('minerai', 'Livrer 4 minerais à la forge (Mineur niv. 2, ou l’étal de Wagner)', 'minerai', 4, 'forge')]),
+  q('q16', 'Fer pour Wagner', 'Wagner', 2, from(0), [deliver('minerai', 'Livrer 4 minerais de fer à la forge (mine, ou l’étal de Wagner)', 'minerai', 4, 'forge')]),
   q('q17', 'Métal utile', 'Wagner', 2, from(0), [count('fondre', 'Fondre 2 lingots (fer, bronze, argent ou or)', ['activity:forge/fondre', 'activity:forge/fondre_bronze', 'activity:forge/fondre_argent', 'activity:forge/fondre_or'], 2)]),
   q('q18', 'Outil fatigué', 'Wagner', 2, from(0), [count('reparer', 'Faire réparer un outil à la forge', 'repair')]),
   q('q19', 'Les poissons d’Edgar', 'Edgar', 2, between(0, 85), [deliver('poissons', 'Livrer 4 poissons à Edgar', 'poisson', 4, 'taverne')]),
