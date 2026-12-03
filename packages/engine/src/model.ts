@@ -299,6 +299,27 @@ export interface MapDef {
   viewRadius?: number;
   /** Livre du village (indications écrites par les joueurs). */
   book?: { maxEntries?: number };
+  /**
+   * Zones fermées : chaque zone couvre des rectangles de cases. Une case hors de toute zone est une frontière
+   * infranchissable (terrain `zoneBorder`). On ne change de zone que par un passage, et dans une zone on n'a accès
+   * qu'aux bâtiments de cette zone. Sans zones : toute la carte est une seule zone.
+   */
+  zones?: ZoneDef[];
+  /** Terrain des frontières entre zones (défaut : le premier terrain infranchissable). */
+  zoneBorder?: Id;
+}
+
+export interface ZoneDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  description?: string;
+  /** Rectangles de cases (x, y : coin haut-gauche ; w, h : largeur et hauteur). */
+  areas: { x: number; y: number; w: number; h: number }[];
+  /** Poids des terrains dans cette zone (remplace les poids généraux) : une forêt profonde, des monts… */
+  terrains?: Record<Id, number>;
+  /** Point de repère de la zone (son point d'arrivée) : les lieux s'y situent en mots (« 2 au nord du Camp de l'orée »). */
+  home?: TileRef;
 }
 
 export interface TerrainDef {
@@ -373,7 +394,15 @@ export interface PassageDef {
   hidden?: boolean;
   /** Chance de découverte en % à chaque investigation (défaut 25). */
   chance?: number;
+  /** Condition pour le découvrir (passage caché). */
   when?: Condition;
+  /** Dans les deux sens : on peut aussi l'emprunter depuis la case d'arrivée. */
+  twoWay?: boolean;
+  /** Condition pour l'emprunter (une corde, une clé, un niveau…), avec le message si elle manque. */
+  requires?: Condition;
+  requiresText?: string;
+  /** Durée du trajet en secondes (défaut : distance × trajet par case). */
+  travelSec?: number;
   /** Texte de la découverte. */
   text?: Text;
 }

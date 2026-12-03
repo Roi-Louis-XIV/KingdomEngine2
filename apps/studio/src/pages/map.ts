@@ -7,8 +7,8 @@
  * - Terrains (génération, exploration, fouille, butin, rencontres), passages, plans de construction.
  * - Interventions : retirer une page du Livre, terminer un chantier, révéler des cases à un joueur.
  */
-import type { EncounterDef, FixedTileDef, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, WorldDef } from '../../../../packages/engine/src/index.ts';
-import { coord, terrainAt } from '../../../../packages/engine/src/index.ts';
+import type { EncounterDef, FixedTileDef, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, WorldDef, ZoneDef } from '../../../../packages/engine/src/index.ts';
+import { coord, terrainAt, zoneAt } from '../../../../packages/engine/src/index.ts';
 import { h, clear, emptyState, field, selectField, uniqueId, toast, ago, confirmDialog } from '../ui.ts';
 import { can, draft, touch, server } from '../store.ts';
 import { conditionEditor, effectsEditor, opts, qtyMapEditor, textEditor } from '../editors.ts';
@@ -29,6 +29,26 @@ function parseCoord(s: string): TileRef | null {
   const letters = m[1]!.toUpperCase();
   const x = letters.length === 1 ? letters.charCodeAt(0) - 65 : (letters.charCodeAt(0) - 64) * 26 + (letters.charCodeAt(1) - 65);
   return { x, y: Number(m[2]) - 1 };
+}
+
+/** Couleurs des zones sur la grille du Studio. */
+const ZONE_COLORS = ['#0a6b45', '#2f5fa8', '#8a5a1f', '#6c3fa0', '#a03f5f', '#2f8a8a', '#7a7a2a', '#4a4a8a'];
+const zoneColor = (m: MapDef, id: string) => ZONE_COLORS[Math.max(0, m.zones?.findIndex((z) => z.id === id) ?? 0) % ZONE_COLORS.length]!;
+
+/** « A1:E5, G2:H3 » ↔ rectangles. */
+function areasText(z: ZoneDef): string {
+  return z.areas.map((a) => (a.w === 1 && a.h === 1 ? coord(a.x, a.y) : `${coord(a.x, a.y)}:${coord(a.x + a.w - 1, a.y + a.h - 1)}`)).join(', ');
+}
+function parseAreas(s: string): ZoneDef['areas'] | null {
+  const out: ZoneDef['areas'] = [];
+  for (const part of s.split(',').map((x) => x.trim()).filter(Boolean)) {
+    const [a, b] = part.split(':');
+    const p1 = parseCoord(a ?? '');
+    const p2 = b ? parseCoord(b) : p1;
+    if (!p1 || !p2) return null;
+    out.push({ x: Math.min(p1.x, p2.x), y: Math.min(p1.y, p2.y), w: Math.abs(p2.x - p1.x) + 1, h: Math.abs(p2.y - p1.y) + 1 });
+  }
+  return out;
 }
 
 function defaultMap(w: WorldDef): MapDef {
@@ -136,12 +156,14 @@ export async function mapPage(main: HTMLElement) {
         const k = `${x},${y}`;
         const people = here.get(k) ?? [];
         const coming = going.get(k) ?? [];
+        const zone = m.zones?.length ? zoneAt(m, x, y) : undefined;
         cells.push(
           h(
             'button',
             {
               class: `map-cell${fixed ? ' fixed' : ''}${isOrigin ? ' origin' : ''}${t.blocked ? ' blocked' : ''}${fog ? ' fog' : ''}${selected?.x === x && selected?.y === y ? ' sel' : ''}${passage ? ' passage' : ''}`,
-              title: `${coord(x, y)} · ${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}${people.length ? `\n🧍 ${people.join(', ')}` : ''}${coming.length ? `\n🧭 en route : ${coming.join(', ')}` : ''}`,
+              style: zone ? `background:${zoneColor(m, zone.id)}33` : m.zones?.length ? 'background:#050505' : '',
+              title: `${coord(x, y)} · ${zone ? `${zone.name} · ` : ''}${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}${people.length ? `\n🧍 ${people.join(', ')}` : ''}${coming.length ? `\n🧭 en route : ${coming.join(', ')}` : ''}`,
               onclick: () => {
                 selected = { x, y };
                 drawGrid();
@@ -185,7 +207,13 @@ export async function mapPage(main: HTMLElement) {
             coming.map((p) => h('div', { class: 'muted' }, `🧭 ${p.name} arrive · ${tripLabel(p.trip!)}`)),
           )
         : null,
-      h('p', { class: 'muted small' }, fixed ? 'Case placée à la main.' : 'Case tirée au hasard (selon le poids des terrains et la graine).', m.origin.x === x && m.origin.y === y ? ' ⭐ Case de départ.' : ''),
+      h(
+        'p',
+        { class: 'muted small' },
+        m.zones?.length ? (zoneAt(m, x, y) ? `Zone : ${zoneAt(m, x, y)!.emoji ?? ''} ${zoneAt(m, x, y)!.name}. ` : 'Frontière (hors zone, infranchissable). ') : '',
+        fixed ? 'Case placée à la main.' : 'Case tirée au hasard (selon le poids des terrains et la graine).',
+        m.origin.x === x && m.origin.y === y ? ' ⭐ Case de départ.' : '',
+      ),
       editable
         ? h(
             'div',
@@ -282,6 +310,43 @@ export async function mapPage(main: HTMLElement) {
       terrainsBox,
       m.terrains.map((t) => terrainEditor(w, m, t, changed, () => ((m.terrains = m.terrains.filter((x) => x !== t)), changed(), drawTerrains(), drawGrid()))),
       editable ? h('button', { class: 'btn small', onclick: () => (m.terrains.push({ id: uniqueId('terrain', m.terrains.map((x) => x.id)), name: 'Nouveau terrain', emoji: '🟩', weight: 10, exploreSec: 120 }), changed(), drawTerrains()) }, '+ Nouveau terrain') : null,
+    );
+
+  // Zones.
+  const zoneBox = h('div', { class: 'offers' });
+  const drawZones = () =>
+    clear(
+      zoneBox,
+      m.zones?.length
+        ? h(
+            'div',
+            { class: 'row-fields' },
+            selectField('Terrain des frontières (hors zone)', m.zoneBorder ?? '', m.terrains.filter((t) => t.blocked).map((t) => ({ value: t.id, label: `${t.emoji} ${t.name}` })), (v) => ((m.zoneBorder = v || undefined), changed(), drawGrid()), { allowEmpty: 'Premier terrain infranchissable' }),
+          )
+        : null,
+      (m.zones ?? []).map((z) => zoneEditor(w, m, z, () => (changed(), drawGrid()), () => ((m.zones = m.zones!.filter((x) => x !== z)), m.zones.length || delete m.zones, changed(), drawZones(), drawGrid()))),
+      editable
+        ? h(
+            'button',
+            {
+              class: 'btn small',
+              onclick: () => {
+                const first = !m.zones?.length;
+                (m.zones ??= []).push({
+                  id: uniqueId('zone', m.zones.map((z) => z.id)),
+                  name: first ? 'La Vallée' : 'Nouvelle zone',
+                  emoji: first ? '🌾' : '🗺️',
+                  // La première zone couvre toute la carte : on la découpe ensuite.
+                  areas: first ? [{ x: 0, y: 0, w: m.width, h: m.height }] : [{ x: 0, y: 0, w: 3, h: 3 }],
+                });
+                changed();
+                drawZones();
+                drawGrid();
+              },
+            },
+            '+ Nouvelle zone',
+          )
+        : null,
     );
 
   // Passages.
@@ -389,6 +454,7 @@ export async function mapPage(main: HTMLElement) {
   drawGrid();
   drawTile();
   drawTerrains();
+  drawZones();
   drawPassages();
   drawPlans();
   drawLive();
@@ -427,6 +493,13 @@ export async function mapPage(main: HTMLElement) {
         h('div', { class: 'map-layout' }, gridBox, tileBox),
       ),
       h('section', { class: 'block' }, h('h2', null, 'Terrains'), h('p', { class: 'muted' }, 'Le poids règle la part de chaque terrain sur la carte tirée au hasard. Un terrain infranchissable se voit mais ne s’explore pas : seul un passage permet d’aller au-delà.'), terrainsBox),
+      h(
+        'section',
+        { class: 'block' },
+        h('h2', null, 'Zones'),
+        h('p', { class: 'muted' }, 'Des régions fermées, chacune avec ses terrains et son rôle. Une case hors de toute zone est une frontière infranchissable. On ne change de zone que par un passage, et dans une zone on n’a accès qu’à ses bâtiments (pense à y placer un point d’arrivée avec un bâtiment pour explorer). Sans zone, toute la carte est ouverte.'),
+        zoneBox,
+      ),
       h('section', { class: 'block' }, h('h2', null, 'Passages'), h('p', { class: 'muted' }, 'Pont, porte, sentier secret… Un passage caché se découvre en fouillant sa case de départ.'), passBox),
       h('section', { class: 'block' }, h('h2', null, 'Bâtiments à construire'), h('p', { class: 'muted' }, 'Un bâtiment cité ici n’existe qu’une fois construit sur la carte : ses salons Discord sont alors créés. Crée d’abord le bâtiment dans la page Bâtiments.'), planBox),
       h('section', { class: 'block' }, h('h2', null, 'En direct'), liveBox),
@@ -537,6 +610,89 @@ function encounterEditor(w: WorldDef, e: EncounterDef, changed: () => void, remo
   );
 }
 
+function zoneEditor(w: WorldDef, m: MapDef, z: ZoneDef, changed: () => void, remove: () => void) {
+  const weights = h('div');
+  const drawW = () =>
+    clear(
+      weights,
+      h('b', null, 'Terrains de la zone (poids ; vide = poids généraux)'),
+      h(
+        'div',
+        { class: 'row-fields' },
+        m.terrains.map((t) =>
+          h(
+            'label',
+            { class: 'field small' },
+            h('span', { class: 'field-label' }, `${t.emoji} ${t.name}`),
+            h('input', {
+              type: 'number',
+              min: 0,
+              value: z.terrains?.[t.id] ?? '',
+              placeholder: '0',
+              oninput: (e: Event) => {
+                const v = Number((e.target as HTMLInputElement).value);
+                z.terrains ??= {};
+                if (v > 0) z.terrains[t.id] = v;
+                else delete z.terrains[t.id];
+                if (!Object.keys(z.terrains).length) delete z.terrains;
+                changed();
+              },
+            }),
+          ),
+        ),
+      ),
+    );
+  drawW();
+  return h(
+    'details',
+    { class: 'card', style: `border-left: 4px solid ${zoneColor(m, z.id)}` },
+    h('summary', null, `${z.emoji ?? '🗺️'} ${z.name}`, h('span', { class: 'muted small' }, ` · ${areasText(z)}`)),
+    h(
+      'div',
+      { class: 'form' },
+      h('div', { class: 'row-fields' }, field(z, 'name', { label: 'Nom' }, changed), field(z, 'emoji', { label: 'Emoji' }, changed)),
+      field(z, 'description', { label: 'Description (son rôle : bois, mines, pêche…)', type: 'textarea' }, changed),
+      h(
+        'div',
+        { class: 'row-fields' },
+        h(
+          'label',
+          { class: 'field wide' },
+          h('span', { class: 'field-label' }, 'Cases couvertes (rectangles, ex. « A1:E5, F3:G4 »)'),
+          h('input', {
+            value: areasText(z),
+            onchange: (e: Event) => {
+              const a = parseAreas((e.target as HTMLInputElement).value);
+              if (!a?.length) return toast('Rectangles invalides : « A1:E5 » (coin haut-gauche : coin bas-droit), séparés par des virgules.', 'error');
+              z.areas = a;
+              changed();
+            },
+          }),
+        ),
+        h(
+          'label',
+          { class: 'field' },
+          h('span', { class: 'field-label' }, 'Point d’arrivée (repère, ex. C4)'),
+          h('input', {
+            value: z.home ? coord(z.home.x, z.home.y) : '',
+            placeholder: 'C4',
+            onchange: (e: Event) => {
+              const v = (e.target as HTMLInputElement).value.trim();
+              if (!v) return (delete z.home, changed());
+              const c = parseCoord(v);
+              if (!c) return toast('Case invalide (ex. C4).', 'error');
+              z.home = c;
+              changed();
+            },
+          }),
+        ),
+      ),
+      weights,
+      h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer cette zone'),
+    ),
+  );
+}
+
 function coordField(label: string, t: TileRef, changed: () => void) {
   return h(
     'label',
@@ -571,10 +727,19 @@ function passageEditor(w: WorldDef, _m: MapDef, p: PassageDef, changed: () => vo
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!p.hidden, onchange: (e: Event) => ((p.hidden = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Caché (se découvre en fouillant la case de départ)'),
         field(p, 'chance', { label: 'Chance de découverte à chaque fouille (%)', type: 'number', min: 0, max: 100 }, changed),
       ),
+      h(
+        'div',
+        { class: 'row-fields' },
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!p.twoWay, onchange: (e: Event) => ((p.twoWay = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Dans les deux sens (on peut revenir par là)'),
+        field(p, 'travelSec', { label: 'Durée du trajet (s ; vide = selon la distance)', type: 'number', min: 0 }, changed),
+      ),
       h('b', null, 'Texte de la découverte (facultatif)'),
       textEditor(w, undefined, () => p.text ?? '', (v) => ((p.text = v || undefined), changed())),
-      h('b', null, 'Seulement si… (ex. avoir une corde)'),
+      h('b', null, 'Pour le découvrir, il faut… (passage caché)'),
       conditionEditor(w, undefined, p.when, (c) => ((p.when = c), changed())),
+      h('b', null, 'Pour l’emprunter, il faut… (une corde, une clé, un niveau)'),
+      conditionEditor(w, undefined, p.requires, (c) => ((p.requires = c), changed())),
+      field(p, 'requiresText', { label: 'Message si la condition manque', placeholder: 'Il te faut une corde pour franchir le ravin.' }, changed),
       h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer'),
     ),
   );

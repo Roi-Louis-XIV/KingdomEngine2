@@ -89,7 +89,7 @@ const jobs = [
 // ---------------------------------------------------------------------------
 const W = 15;
 const H = 15;
-const ORIGIN = { x: 7, y: 7 };
+const ORIGIN = { x: 7, y: 8 };
 
 const terrains = [
   {
@@ -179,39 +179,54 @@ const terrains = [
   { id: 'lac', name: 'Lac', emoji: '🏞️', description: 'Un grand lac aux eaux sombres.', weight: 4, blocked: true },
 ];
 
-const tiles = [
-  { ...ORIGIN, terrain: 'plaine', name: 'Place du village', description: 'Le cœur du Royaume : tout part d’ici.', building: 'place' },
-  // Les abords de la Place sont praticables.
-  { x: 7, y: 6, terrain: 'plaine' },
-  { x: 6, y: 7, terrain: 'plaine' },
-  { x: 8, y: 7, terrain: 'foret' },
-  { x: 7, y: 8, terrain: 'plaine' },
-  // La rivière, du nord au sud, à l'est ; un gué au sud-est.
-  ...Array.from({ length: H }, (_, y) => ({ x: 11, y, terrain: y === 10 ? 'gue' : 'riviere', ...(y === 10 ? { name: 'Le Gué aux Saules' } : {}) })),
-  { x: 10, y: 10, terrain: 'berge', name: 'La berge du gué' },
-  { x: 12, y: 10, terrain: 'berge' },
-  // La chaîne des Crocs, au nord ; un col caché la traverse.
-  ...Array.from({ length: 7 }, (_, i) => ({ x: 3 + i, y: 2, terrain: 'montagne' })),
-  { x: 6, y: 3, terrain: 'colline', name: 'Le pied des Crocs' },
-  { x: 6, y: 1, terrain: 'plaine', name: 'Le plateau des Brumes' },
-  // Des ruines à découvrir.
-  { x: 2, y: 12, terrain: 'ruines', name: 'La tour de guet effondrée' },
-  { x: 13, y: 3, terrain: 'ruines', name: 'Le temple englouti' },
+// Zones fermées (demandé par Louis le 3 décembre) : on n'en sort que par un passage, et dans une zone on n'a
+// accès qu'à ses lieux. Chaque zone a un rôle et un point d'arrivée (un petit bâtiment pour continuer d'explorer).
+//   Forêt (A1:D11) │ Monts du Nord (F1:O5)
+//                  ├──────────── frontière (ligne 6)
+//                  │ Vallée (F7:J11) │ Marais (L7:O15)
+//   rivière (ligne 12, colonne K)    │
+//   Côte du Sud (A13:J15)            │
+const zones = [
+  { id: 'vallee', name: 'La Vallée', emoji: '🌾', description: 'Le berceau du Royaume : des champs, quelques bosquets, et le village.', areas: [{ x: 5, y: 6, w: 5, h: 5 }], terrains: { plaine: 55, foret: 20, berge: 10, colline: 10 }, home: ORIGIN },
+  { id: 'foret', name: 'La Forêt profonde', emoji: '🌲', description: 'Des arbres à perte de vue : du bois, du gibier, et des ruines oubliées.', areas: [{ x: 0, y: 0, w: 4, h: 11 }], terrains: { foret: 70, marais: 8, plaine: 8, ruines: 4, lac: 6 }, home: { x: 3, y: 8 } },
+  { id: 'monts', name: 'Les Monts du Nord', emoji: '⛰️', description: 'Des pentes rocheuses : pierre, minerai… et des sommets infranchissables.', areas: [{ x: 5, y: 0, w: 10, h: 5 }], terrains: { colline: 55, montagne: 14, plaine: 10, foret: 10, ruines: 4 }, home: { x: 7, y: 4 } },
+  { id: 'marais', name: 'Le Marais', emoji: '🐸', description: 'Une eau stagnante, des herbes rares et des trésors engloutis.', areas: [{ x: 11, y: 6, w: 4, h: 9 }], terrains: { marais: 50, berge: 15, lac: 10, foret: 10, ruines: 5 }, home: { x: 11, y: 9 } },
+  { id: 'cote', name: 'La Côte du Sud', emoji: '🎣', description: 'Des berges et des prés salés : la pêche et le commerce par l’eau.', areas: [{ x: 0, y: 12, w: 10, h: 3 }], terrains: { berge: 45, plaine: 30, marais: 5, ruines: 3 }, home: { x: 7, y: 12 } },
 ];
 
+const tiles = [
+  { ...ORIGIN, terrain: 'plaine', name: 'Place du village', description: 'Le cœur du Royaume : tout part d’ici.', building: 'place' },
+  // Points d'arrivée des zones.
+  { x: 3, y: 8, terrain: 'foret', name: 'Camp de l’orée', description: 'Quelques tentes au bord de la Forêt profonde.', building: 'camp-oree' },
+  { x: 7, y: 4, terrain: 'colline', name: 'Refuge du col', description: 'Une cabane de pierre adossée à la montagne.', building: 'refuge' },
+  { x: 11, y: 9, terrain: 'berge', name: 'Cabane du passeur', description: 'Une cabane sur pilotis, au bord du marais.', building: 'cabane' },
+  { x: 7, y: 12, terrain: 'berge', name: 'Le Ponton', description: 'Un ponton de bois où accostent les barques.', building: 'ponton' },
+  // Départs des passages dans la Vallée : praticables.
+  { x: 5, y: 8, terrain: 'foret', name: 'L’orée des chênes' },
+  { x: 7, y: 6, terrain: 'colline', name: 'Le pied des Crocs' },
+  { x: 9, y: 9, terrain: 'berge', name: 'Le Gué aux Saules' },
+  { x: 7, y: 10, terrain: 'plaine', name: 'La tête du pont' },
+  { x: 1, y: 10, terrain: 'foret', name: 'Le vieux chêne creux' },
+  { x: 1, y: 12, terrain: 'berge', name: 'La crique des contrebandiers' },
+  { x: 13, y: 4, terrain: 'colline', name: 'Le bord de l’éboulis' },
+  { x: 13, y: 6, terrain: 'marais', name: 'Le pied de l’éboulis' },
+  // Ruines à découvrir.
+  { x: 1, y: 2, terrain: 'ruines', name: 'La tour de guet effondrée' },
+  { x: 13, y: 1, terrain: 'ruines', name: 'Le temple des cimes' },
+  { x: 13, y: 13, terrain: 'ruines', name: 'Le temple englouti' },
+  // La rivière sépare la Côte du reste.
+  ...Array.from({ length: 10 }, (_, x) => ({ x, y: 11, terrain: 'riviere' })),
+  ...Array.from({ length: 9 }, (_, i) => ({ x: 10, y: 6 + i, terrain: 'riviere' })),
+];
+
+const PASSAGE_SEC = 60;
 const passages = [
-  { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 6, y: 3 }, to: { x: 6, y: 1 }, hidden: true, chance: 30, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres serpente entre deux pics. On peut l’emprunter depuis le pied des Crocs.' },
-  {
-    id: 'pont',
-    name: 'Le vieux pont effondré',
-    emoji: '🌉',
-    from: { x: 10, y: 4 },
-    to: { x: 12, y: 4 },
-    hidden: true,
-    chance: 40,
-    when: { type: 'item', item: 'corde', op: 'gte', value: 1 },
-    text: '🌉 **Passage découvert : le vieux pont effondré !** Avec ta corde, tu peux franchir la rivière sur ce qu’il en reste.',
-  },
+  { id: 'chenes', name: 'Le sentier des chênes', emoji: '🌳', from: { x: 5, y: 8 }, to: { x: 3, y: 8 }, twoWay: true, travelSec: PASSAGE_SEC },
+  { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 7, y: 6 }, to: { x: 7, y: 4 }, twoWay: true, hidden: true, chance: 35, travelSec: PASSAGE_SEC * 2, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres grimpe entre deux pics, vers les Monts du Nord.' },
+  { id: 'gue', name: 'Le gué aux Saules', emoji: '🪨', from: { x: 9, y: 9 }, to: { x: 11, y: 9 }, twoWay: true, travelSec: PASSAGE_SEC, requires: { type: 'item', item: 'corde', op: 'gte', value: 1 }, requiresText: 'Le courant est fort : il te faut une corde pour traverser le gué.' },
+  { id: 'pont', name: 'Le vieux pont de bois', emoji: '🌉', from: { x: 7, y: 10 }, to: { x: 7, y: 12 }, twoWay: true, travelSec: PASSAGE_SEC },
+  { id: 'contrebandiers', name: 'Le sentier des contrebandiers', emoji: '🕳️', from: { x: 1, y: 10 }, to: { x: 1, y: 12 }, twoWay: true, hidden: true, chance: 25, travelSec: PASSAGE_SEC, text: '🕳️ **Passage découvert : le sentier des contrebandiers !** Sous les racines du vieux chêne, un tunnel file vers la côte.' },
+  { id: 'eboulis', name: 'L’éboulis', emoji: '🪨', from: { x: 13, y: 4 }, to: { x: 13, y: 6 }, twoWay: true, hidden: true, chance: 30, travelSec: PASSAGE_SEC, requires: { type: 'tool', item: 'pioche' }, requiresText: 'Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.', text: '🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Marais.' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -296,6 +311,40 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
     ],
   }),
 ]);
+/** Point d'arrivée d'une zone : explorer, inventaire, Livre, quêtes, échange (pas de commerce). */
+function hub(id, name, emoji, intro) {
+  return {
+    id,
+    name,
+    emoji,
+    accentColor: ACCENT,
+    entrance: { text: intro, button: `Entrer : ${name}`, buttonEmoji: emoji },
+    modules: [tradeModule()],
+    screens: [
+      {
+        id: 'accueil',
+        name: 'Accueil',
+        blocks: [
+          box([text(`## ${emoji} ${name}\n*${intro}*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}`)], ACCENT),
+          notice(),
+          buttons([go('🧭 Explorer', 'explorer', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre')]),
+        ],
+      },
+      { id: 'explorer', name: 'Explorer', blocks: [notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
+      { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
+      { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Explorer', 'explorer')])] },
+      ...commonScreens(ACCENT),
+    ],
+    homeScreen: 'accueil',
+  };
+}
+const hubs = [
+  hub('camp-oree', 'Camp de l’orée', '⛺', 'Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.'),
+  hub('refuge', 'Refuge du col', '🛖', 'Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.'),
+  hub('cabane', 'Cabane du passeur', '🏚️', 'Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.'),
+  hub('ponton', 'Le Ponton', '⛵', 'Un ponton de bois où accostent les barques de la côte.'),
+];
+
 // La Place du village : le seul lieu au départ.
 const place = {
   id: 'place',
@@ -424,7 +473,7 @@ const quests = {
     q('q10', 'Les brumes du marais', 'Le Roi', 2, [count('marais', 'Explorer un marais', 'map:explore:marais', 1)]),
     q('q11', 'Le chroniqueur', 'Le Roi', 2, [count('livre', 'Écrire 3 pages dans le Livre du village', 'map:book', 3)]),
     q('q12', 'Chercheur de trésors', 'Le Roi', 3, [count('ruines', 'Fouiller des ruines', 'map:investigate:ruines', 1)], { rewards: [give('gemme')] }),
-    q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:pont'], 1)]),
+    q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:contrebandiers', 'map:passage:eboulis'], 1)]),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
 };
@@ -458,13 +507,14 @@ const world = {
     confirmation: '✋ **Serment prêté !** Rejoins le salon vocal de la **Place du village**, puis 🧭 **Explorer** : le Royaume ne demande qu’à grandir.',
     actions: [stat('ecus', 50), give('pain', 3)],
   },
-  map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, terrains, tiles, passages, plans },
-  buildings: [place, camp, scierie, moulin, port, ...betaBuildings],
+  map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
+  buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
 };
 
 if (RAPIDE) {
   // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.
   world.map.travelSecPerTile = 5;
+  for (const p of world.map.passages) p.travelSec = 20;
   for (const t of world.map.terrains) {
     if (t.exploreSec !== undefined) t.exploreSec = 15;
     if (t.investigate) Object.assign(t.investigate, { durationSec: 20, cooldownSec: 20 });

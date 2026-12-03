@@ -3748,7 +3748,8 @@
             "label": "Découvrir un passage caché",
             "tags": [
               "map:passage:col",
-              "map:passage:pont"
+              "map:passage:contrebandiers",
+              "map:passage:eboulis"
             ],
             "target": 1
           }
@@ -3815,13 +3816,139 @@
     "seed": 2026,
     "origin": {
       "x": 7,
-      "y": 7
+      "y": 8
     },
     "travelSecPerTile": 5,
     "viewRadius": 4,
     "book": {
       "maxEntries": 500
     },
+    "zones": [
+      {
+        "id": "vallee",
+        "name": "La Vallée",
+        "emoji": "🌾",
+        "description": "Le berceau du Royaume : des champs, quelques bosquets, et le village.",
+        "areas": [
+          {
+            "x": 5,
+            "y": 6,
+            "w": 5,
+            "h": 5
+          }
+        ],
+        "terrains": {
+          "plaine": 55,
+          "foret": 20,
+          "berge": 10,
+          "colline": 10
+        },
+        "home": {
+          "x": 7,
+          "y": 8
+        }
+      },
+      {
+        "id": "foret",
+        "name": "La Forêt profonde",
+        "emoji": "🌲",
+        "description": "Des arbres à perte de vue : du bois, du gibier, et des ruines oubliées.",
+        "areas": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 11
+          }
+        ],
+        "terrains": {
+          "foret": 70,
+          "marais": 8,
+          "plaine": 8,
+          "ruines": 4,
+          "lac": 6
+        },
+        "home": {
+          "x": 3,
+          "y": 8
+        }
+      },
+      {
+        "id": "monts",
+        "name": "Les Monts du Nord",
+        "emoji": "⛰️",
+        "description": "Des pentes rocheuses : pierre, minerai… et des sommets infranchissables.",
+        "areas": [
+          {
+            "x": 5,
+            "y": 0,
+            "w": 10,
+            "h": 5
+          }
+        ],
+        "terrains": {
+          "colline": 55,
+          "montagne": 14,
+          "plaine": 10,
+          "foret": 10,
+          "ruines": 4
+        },
+        "home": {
+          "x": 7,
+          "y": 4
+        }
+      },
+      {
+        "id": "marais",
+        "name": "Le Marais",
+        "emoji": "🐸",
+        "description": "Une eau stagnante, des herbes rares et des trésors engloutis.",
+        "areas": [
+          {
+            "x": 11,
+            "y": 6,
+            "w": 4,
+            "h": 9
+          }
+        ],
+        "terrains": {
+          "marais": 50,
+          "berge": 15,
+          "lac": 10,
+          "foret": 10,
+          "ruines": 5
+        },
+        "home": {
+          "x": 11,
+          "y": 9
+        }
+      },
+      {
+        "id": "cote",
+        "name": "La Côte du Sud",
+        "emoji": "🎣",
+        "description": "Des berges et des prés salés : la pêche et le commerce par l’eau.",
+        "areas": [
+          {
+            "x": 0,
+            "y": 12,
+            "w": 10,
+            "h": 3
+          }
+        ],
+        "terrains": {
+          "berge": 45,
+          "plaine": 30,
+          "marais": 5,
+          "ruines": 3
+        },
+        "home": {
+          "x": 7,
+          "y": 12
+        }
+      }
+    ],
+    "zoneBorder": "montagne",
     "terrains": [
       {
         "id": "plaine",
@@ -4354,217 +4481,317 @@
     "tiles": [
       {
         "x": 7,
-        "y": 7,
+        "y": 8,
         "terrain": "plaine",
         "name": "Place du village",
         "description": "Le cœur du Royaume : tout part d’ici.",
         "building": "place"
       },
       {
-        "x": 7,
-        "y": 6,
-        "terrain": "plaine"
-      },
-      {
-        "x": 6,
-        "y": 7,
-        "terrain": "plaine"
-      },
-      {
-        "x": 8,
-        "y": 7,
-        "terrain": "foret"
-      },
-      {
-        "x": 7,
+        "x": 3,
         "y": 8,
-        "terrain": "plaine"
+        "terrain": "foret",
+        "name": "Camp de l’orée",
+        "description": "Quelques tentes au bord de la Forêt profonde.",
+        "building": "camp-oree"
       },
       {
-        "x": 11,
-        "y": 0,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 1,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 2,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 3,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
+        "x": 7,
         "y": 4,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 5,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 6,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 7,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 8,
-        "terrain": "riviere"
+        "terrain": "colline",
+        "name": "Refuge du col",
+        "description": "Une cabane de pierre adossée à la montagne.",
+        "building": "refuge"
       },
       {
         "x": 11,
         "y": 9,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 10,
-        "terrain": "gue",
-        "name": "Le Gué aux Saules"
-      },
-      {
-        "x": 11,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 12,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 13,
-        "terrain": "riviere"
-      },
-      {
-        "x": 11,
-        "y": 14,
-        "terrain": "riviere"
-      },
-      {
-        "x": 10,
-        "y": 10,
         "terrain": "berge",
-        "name": "La berge du gué"
-      },
-      {
-        "x": 12,
-        "y": 10,
-        "terrain": "berge"
-      },
-      {
-        "x": 3,
-        "y": 2,
-        "terrain": "montagne"
-      },
-      {
-        "x": 4,
-        "y": 2,
-        "terrain": "montagne"
-      },
-      {
-        "x": 5,
-        "y": 2,
-        "terrain": "montagne"
-      },
-      {
-        "x": 6,
-        "y": 2,
-        "terrain": "montagne"
+        "name": "Cabane du passeur",
+        "description": "Une cabane sur pilotis, au bord du marais.",
+        "building": "cabane"
       },
       {
         "x": 7,
-        "y": 2,
-        "terrain": "montagne"
+        "y": 12,
+        "terrain": "berge",
+        "name": "Le Ponton",
+        "description": "Un ponton de bois où accostent les barques.",
+        "building": "ponton"
       },
       {
-        "x": 8,
-        "y": 2,
-        "terrain": "montagne"
+        "x": 5,
+        "y": 8,
+        "terrain": "foret",
+        "name": "L’orée des chênes"
       },
       {
-        "x": 9,
-        "y": 2,
-        "terrain": "montagne"
-      },
-      {
-        "x": 6,
-        "y": 3,
+        "x": 7,
+        "y": 6,
         "terrain": "colline",
         "name": "Le pied des Crocs"
       },
       {
-        "x": 6,
-        "y": 1,
-        "terrain": "plaine",
-        "name": "Le plateau des Brumes"
+        "x": 9,
+        "y": 9,
+        "terrain": "berge",
+        "name": "Le Gué aux Saules"
       },
       {
-        "x": 2,
+        "x": 7,
+        "y": 10,
+        "terrain": "plaine",
+        "name": "La tête du pont"
+      },
+      {
+        "x": 1,
+        "y": 10,
+        "terrain": "foret",
+        "name": "Le vieux chêne creux"
+      },
+      {
+        "x": 1,
         "y": 12,
+        "terrain": "berge",
+        "name": "La crique des contrebandiers"
+      },
+      {
+        "x": 13,
+        "y": 4,
+        "terrain": "colline",
+        "name": "Le bord de l’éboulis"
+      },
+      {
+        "x": 13,
+        "y": 6,
+        "terrain": "marais",
+        "name": "Le pied de l’éboulis"
+      },
+      {
+        "x": 1,
+        "y": 2,
         "terrain": "ruines",
         "name": "La tour de guet effondrée"
       },
       {
         "x": 13,
-        "y": 3,
+        "y": 1,
+        "terrain": "ruines",
+        "name": "Le temple des cimes"
+      },
+      {
+        "x": 13,
+        "y": 13,
         "terrain": "ruines",
         "name": "Le temple englouti"
+      },
+      {
+        "x": 0,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 1,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 2,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 3,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 4,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 5,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 6,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 7,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 8,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 9,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 6,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 7,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 8,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 9,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 10,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 12,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 13,
+        "terrain": "riviere"
+      },
+      {
+        "x": 10,
+        "y": 14,
+        "terrain": "riviere"
       }
     ],
     "passages": [
+      {
+        "id": "chenes",
+        "name": "Le sentier des chênes",
+        "emoji": "🌳",
+        "from": {
+          "x": 5,
+          "y": 8
+        },
+        "to": {
+          "x": 3,
+          "y": 8
+        },
+        "twoWay": true,
+        "travelSec": 20
+      },
       {
         "id": "col",
         "name": "Le col des Brumes",
         "emoji": "🌫️",
         "from": {
-          "x": 6,
-          "y": 3
+          "x": 7,
+          "y": 6
         },
         "to": {
-          "x": 6,
-          "y": 1
+          "x": 7,
+          "y": 4
         },
+        "twoWay": true,
         "hidden": true,
-        "chance": 30,
-        "text": "🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres serpente entre deux pics. On peut l’emprunter depuis le pied des Crocs."
+        "chance": 35,
+        "travelSec": 20,
+        "text": "🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres grimpe entre deux pics, vers les Monts du Nord."
       },
       {
-        "id": "pont",
-        "name": "Le vieux pont effondré",
-        "emoji": "🌉",
+        "id": "gue",
+        "name": "Le gué aux Saules",
+        "emoji": "🪨",
         "from": {
-          "x": 10,
-          "y": 4
+          "x": 9,
+          "y": 9
         },
         "to": {
-          "x": 12,
-          "y": 4
+          "x": 11,
+          "y": 9
         },
-        "hidden": true,
-        "chance": 40,
-        "when": {
+        "twoWay": true,
+        "travelSec": 20,
+        "requires": {
           "type": "item",
           "item": "corde",
           "op": "gte",
           "value": 1
         },
-        "text": "🌉 **Passage découvert : le vieux pont effondré !** Avec ta corde, tu peux franchir la rivière sur ce qu’il en reste."
+        "requiresText": "Le courant est fort : il te faut une corde pour traverser le gué."
+      },
+      {
+        "id": "pont",
+        "name": "Le vieux pont de bois",
+        "emoji": "🌉",
+        "from": {
+          "x": 7,
+          "y": 10
+        },
+        "to": {
+          "x": 7,
+          "y": 12
+        },
+        "twoWay": true,
+        "travelSec": 20
+      },
+      {
+        "id": "contrebandiers",
+        "name": "Le sentier des contrebandiers",
+        "emoji": "🕳️",
+        "from": {
+          "x": 1,
+          "y": 10
+        },
+        "to": {
+          "x": 1,
+          "y": 12
+        },
+        "twoWay": true,
+        "hidden": true,
+        "chance": 25,
+        "travelSec": 20,
+        "text": "🕳️ **Passage découvert : le sentier des contrebandiers !** Sous les racines du vieux chêne, un tunnel file vers la côte."
+      },
+      {
+        "id": "eboulis",
+        "name": "L’éboulis",
+        "emoji": "🪨",
+        "from": {
+          "x": 13,
+          "y": 4
+        },
+        "to": {
+          "x": 13,
+          "y": 6
+        },
+        "twoWay": true,
+        "hidden": true,
+        "chance": 30,
+        "travelSec": 20,
+        "requires": {
+          "type": "tool",
+          "item": "pioche"
+        },
+        "requiresText": "Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.",
+        "text": "🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Marais."
       }
     ],
     "plans": [
@@ -5285,6 +5512,1238 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil"
+    },
+    {
+      "id": "camp-oree",
+      "name": "Camp de l’orée",
+      "emoji": "⛺",
+      "accentColor": 682821,
+      "entrance": {
+        "text": "Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.",
+        "button": "Entrer : Camp de l’orée",
+        "buttonEmoji": "⛺"
+      },
+      "modules": [
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## ⛺ Camp de l’orée\n*Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                }
+              ],
+              "accent": 682821
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📜 Mes quêtes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "explorer",
+          "name": "Explorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "quetes",
+          "name": "Mes quêtes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "quest.board",
+                "title": "📜 Mes quêtes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "livre",
+          "name": "Livre du village",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil"
+    },
+    {
+      "id": "refuge",
+      "name": "Refuge du col",
+      "emoji": "🛖",
+      "accentColor": 682821,
+      "entrance": {
+        "text": "Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.",
+        "button": "Entrer : Refuge du col",
+        "buttonEmoji": "🛖"
+      },
+      "modules": [
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## 🛖 Refuge du col\n*Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                }
+              ],
+              "accent": 682821
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📜 Mes quêtes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "explorer",
+          "name": "Explorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "quetes",
+          "name": "Mes quêtes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "quest.board",
+                "title": "📜 Mes quêtes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "livre",
+          "name": "Livre du village",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil"
+    },
+    {
+      "id": "cabane",
+      "name": "Cabane du passeur",
+      "emoji": "🏚️",
+      "accentColor": 682821,
+      "entrance": {
+        "text": "Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.",
+        "button": "Entrer : Cabane du passeur",
+        "buttonEmoji": "🏚️"
+      },
+      "modules": [
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## 🏚️ Cabane du passeur\n*Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                }
+              ],
+              "accent": 682821
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📜 Mes quêtes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "explorer",
+          "name": "Explorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "quetes",
+          "name": "Mes quêtes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "quest.board",
+                "title": "📜 Mes quêtes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "livre",
+          "name": "Livre du village",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil"
+    },
+    {
+      "id": "ponton",
+      "name": "Le Ponton",
+      "emoji": "⛵",
+      "accentColor": 682821,
+      "entrance": {
+        "text": "Un ponton de bois où accostent les barques de la côte.",
+        "button": "Entrer : Le Ponton",
+        "buttonEmoji": "⛵"
+      },
+      "modules": [
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## ⛵ Le Ponton\n*Un ponton de bois où accostent les barques de la côte.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                }
+              ],
+              "accent": 682821
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📜 Mes quêtes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "explorer",
+          "name": "Explorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "📖 Livre du village",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "livre"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "quetes",
+          "name": "Mes quêtes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "quest.board",
+                "title": "📜 Mes quêtes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "quetes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "livre",
+          "name": "Livre du village",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "map.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🧭 Explorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "explorer"
                     }
                   }
                 }

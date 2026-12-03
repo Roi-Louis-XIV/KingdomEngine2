@@ -599,6 +599,11 @@ export class CoreBot implements DiscordBridge {
       await i.reply({ content: '🏗️ Ce bâtiment n’est pas encore construit : il faut d’abord le bâtir sur la carte.', flags: EPHEMERAL });
       return;
     }
+    const away = engine.accessDenied(player.id, b.id);
+    if (away) {
+      await i.reply({ content: away, flags: EPHEMERAL });
+      return;
+    }
     const ob = engine.world.onboarding;
     const roleId = this.platform.setting<string | null>(serverId, 'discord.playerRole', null);
     if (oathRequired(ob) && roleId && i.guild && !(await i.guild.members.fetch(i.user.id)).roles.cache.has(roleId)) {

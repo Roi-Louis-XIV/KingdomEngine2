@@ -10,4 +10,4 @@ export { diceDuelKey } from './diceduel.ts';
 export { validateWorld, type Issue } from './validate.ts';
 export { enterCustomId, parseEnter, panelMarker, entrancePanel, DEFAULT_ENTRANCE_TEXT } from './entrance.ts';
 export { questLevel, currentOffers, questAvailable, STARS } from './quests.ts';
-export { coord, tileKey, parseKey, terrainAt, frontier, isUnbuilt, type ModalRequest } from './map.ts';
+export { coord, tileKey, parseKey, terrainAt, frontier, isUnbuilt, zoneAt, isBlocked, zoneDenied, type ModalRequest } from './map.ts';

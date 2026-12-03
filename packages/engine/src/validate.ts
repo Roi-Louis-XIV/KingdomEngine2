@@ -600,6 +600,21 @@ export function validateWorld(w: WorldDef): Issue[] {
       const where = `Carte › passage ${p.name}`;
       if (!inside(p.from) || !inside(p.to)) err(where, 'case hors de la carte');
       checkCondition(where, p.when);
+      checkCondition(where, p.requires);
+    }
+    if (m.zones?.length) {
+      ids(m.zones, 'Carte › zones');
+      const inZone = (t: { x: number; y: number }) => m.zones!.find((z) => z.areas.some((a) => t.x >= a.x && t.y >= a.y && t.x < a.x + a.w && t.y < a.y + a.h));
+      if (!inZone(m.origin)) err(W, 'la case de départ n’est dans aucune zone');
+      if (m.zoneBorder && !terrains.has(m.zoneBorder)) err(W, `terrain des frontières inconnu : ${m.zoneBorder}`);
+      for (const z of m.zones) {
+        const where = `Carte › zone ${z.name}`;
+        if (!z.areas.length) err(where, 'aucun rectangle de cases');
+        for (const a of z.areas) if (a.w < 1 || a.h < 1 || !inside(a) || !inside({ x: a.x + a.w - 1, y: a.y + a.h - 1 })) err(where, 'rectangle hors de la carte');
+        for (const t of Object.keys(z.terrains ?? {})) if (!terrains.has(t)) err(where, `terrain inconnu : ${t}`);
+        if (z.home && inZone(z.home)?.id !== z.id) err(where, 'le point d’arrivée n’est pas dans la zone');
+      }
+      for (const p of m.passages ?? []) if (inZone(p.from)?.id === inZone(p.to)?.id) warn(`Carte › passage ${p.name}`, 'relie deux cases de la même zone');
     }
     const planned = new Set<string>();
     for (const p of m.plans ?? []) {

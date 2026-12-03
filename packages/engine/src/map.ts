@@ -12,7 +12,7 @@
  *
  * Tout ce qui change passe par la transaction en cours (ctx) : tout ou rien.
  */
-import type { Action, Id, MapDef, PassageDef, PlanDef, TerrainDef, TileRef } from './model.ts';
+import type { Action, Id, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, ZoneDef, WorldDef } from './model.ts';
 import type { BookEntry, PlayerMapState, TileKey, WorldMapState, WorldState } from './state.ts';
 import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
@@ -47,20 +47,35 @@ function hash(seed: string): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** Zone d'une case (sans zones définies : undefined partout, la carte entière est une seule zone). */
+export function zoneAt(m: MapDef, x: number, y: number): ZoneDef | undefined {
+  return m.zones?.find((z) => z.areas.some((a) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h));
+}
+/** Deux cases dans la même zone (toujours vrai sans zones). */
+export const sameZone = (m: MapDef, a: TileRef, b: TileRef) => !m.zones?.length || (zoneAt(m, a.x, a.y)?.id ?? '') === (zoneAt(m, b.x, b.y)?.id ?? '');
+
 export function terrainAt(m: MapDef, x: number, y: number): TerrainDef {
   const fixed = m.tiles?.find((t) => t.x === x && t.y === y);
   const byId = (id: Id) => m.terrains.find((t) => t.id === id);
   if (fixed) return byId(fixed.terrain) ?? m.terrains[0]!;
-  const pool = m.terrains.filter((t) => t.weight > 0);
-  const total = pool.reduce((a, t) => a + t.weight, 0);
+  const zone = m.zones?.length ? zoneAt(m, x, y) : undefined;
+  // Hors de toute zone : frontière infranchissable.
+  if (m.zones?.length && !zone) return (m.zoneBorder ? byId(m.zoneBorder) : undefined) ?? m.terrains.find((t) => t.blocked) ?? m.terrains[0]!;
+  const weights = zone?.terrains;
+  const pool = weights ? m.terrains.filter((t) => (weights[t.id] ?? 0) > 0) : m.terrains.filter((t) => t.weight > 0);
+  const w = (t: TerrainDef) => (weights ? weights[t.id] ?? 0 : t.weight);
+  const total = pool.reduce((a, t) => a + w(t), 0);
   if (!pool.length || total <= 0) return m.terrains[0]!;
   let r = hash(`${m.seed}|${x}|${y}`) * total;
   for (const t of pool) {
-    r -= t.weight;
+    r -= w(t);
     if (r < 0) return t;
   }
   return pool.at(-1)!;
 }
+
+/** Infranchissable : terrain bloqué, ou frontière entre zones. */
+export const isBlocked = (m: MapDef, x: number, y: number) => terrainAt(m, x, y).blocked === true || (!!m.zones?.length && !zoneAt(m, x, y));
 
 export interface TileInfo {
   x: number;
@@ -92,6 +107,33 @@ export function isUnbuilt(world: { map?: MapDef }, state: WorldState, buildingId
   return !!world.map?.plans?.some((p) => p.building === buildingId) && !state.map?.built?.[buildingId];
 }
 
+/** Case où se trouve un bâtiment : placé à la main sur une case fixe, ou construit. */
+export function buildingTile(world: WorldDef, state: WorldState, buildingId: Id): TileRef | undefined {
+  const m = world.map;
+  if (!m) return undefined;
+  const fixed = m.tiles?.find((t) => t.building === buildingId);
+  if (fixed) return { x: fixed.x, y: fixed.y };
+  const b = state.map?.built?.[buildingId];
+  return b ? { x: b.x, y: b.y } : undefined;
+}
+
+/**
+ * Zones fermées : un joueur n'a accès qu'aux bâtiments de la zone où il se trouve.
+ * Renvoie le refus à afficher, ou undefined si l'accès est libre.
+ */
+export function zoneDenied(world: WorldDef, state: WorldState, playerId: Id, buildingId: Id): string | undefined {
+  const m = world.map;
+  if (!m?.zones?.length) return undefined;
+  const bt = buildingTile(world, state, buildingId);
+  if (!bt) return undefined;
+  const bz = zoneAt(m, bt.x, bt.y);
+  const pos = state.players[playerId]?.map?.pos;
+  const here = pos ? parseKey(pos) : m.origin;
+  const pz = zoneAt(m, here.x, here.y);
+  if (!bz || bz.id === pz?.id) return undefined;
+  return `🧭 **Tu es loin d’ici.** Tu te trouves dans ${pz ? `${pz.emoji ?? ''} **${pz.name}**`.replace('  ', ' ') : 'une autre zone'} ; ce lieu est dans ${bz.emoji ?? ''} **${bz.name}**. Pour y revenir, reprends le passage par lequel tu es venu·e.`.replace('dans  ', 'dans ');
+}
+
 // ---------------------------------------------------------------------------
 // État du joueur
 // ---------------------------------------------------------------------------
@@ -112,8 +154,22 @@ function readMap(ctx: Ctx): PlayerMapState {
   return pm.seen.includes(origin) ? pm : { ...pm, seen: [origin, ...pm.seen] };
 }
 
-const knownPassages = (ctx: Ctx, pm: PlayerMapState): PassageDef[] =>
-  (ctx.world.map!.passages ?? []).filter((p) => pm.seen.includes(tileKey(p.from.x, p.from.y)) && (!p.hidden || pm.passages?.includes(p.id)));
+/** Passage orienté utilisable : départ, arrivée (les passages à double sens donnent deux sens). */
+export interface PassageEdge {
+  def: PassageDef;
+  from: TileRef;
+  to: TileRef;
+}
+/** Passages connus de ce joueur, dans chaque sens praticable. */
+function knownPassages(ctx: Ctx, pm: PlayerMapState): PassageEdge[] {
+  const out: PassageEdge[] = [];
+  for (const p of ctx.world.map!.passages ?? []) {
+    if (p.hidden && !pm.passages?.includes(p.id)) continue;
+    if (pm.seen.includes(tileKey(p.from.x, p.from.y))) out.push({ def: p, from: p.from, to: p.to });
+    if (p.twoWay && pm.seen.includes(tileKey(p.to.x, p.to.y))) out.push({ def: p, from: p.to, to: p.from });
+  }
+  return out;
+}
 
 /**
  * Cases que ce joueur peut explorer : voisines d'une case connue franchissable, ou au bout d'un passage connu.
@@ -125,12 +181,13 @@ export function frontier(ctx: Ctx, pm: PlayerMapState, from?: TileRef): TileRef[
   const out = new Map<TileKey, TileRef>();
   for (const k of from ? [tileKey(from.x, from.y)] : pm.seen) {
     const { x, y } = parseKey(k);
-    if (terrainAt(m, x, y).blocked) continue;
+    if (isBlocked(m, x, y)) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx;
       const ny = y + dy;
       const nk = tileKey(nx, ny);
-      if (!inside(m, nx, ny) || seen.has(nk) || terrainAt(m, nx, ny).blocked) continue;
+      // On ne passe pas d'une zone à l'autre à pied : seulement par un passage.
+      if (!inside(m, nx, ny) || seen.has(nk) || isBlocked(m, nx, ny) || !sameZone(m, { x, y }, { x: nx, y: ny })) continue;
       out.set(nk, { x: nx, y: ny });
     }
   }
@@ -156,28 +213,30 @@ function runAll(ctx: Ctx, actions: Action[] | undefined) {
   for (const a of actions ?? []) applyAction(ctx, a);
 }
 
-export function startExplore(ctx: Ctx, t: TileRef) {
+export function startExplore(ctx: Ctx, t: TileRef, travel?: number) {
   const pm = playerMap(ctx);
   if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
   const here = position(ctx, pm);
   if (!frontier(ctx, pm, here).some((f) => f.x === t.x && f.y === t.y)) throw new RuleError('Tu ne peux pas aller par là d’ici.');
   const terrain = terrainAt(ctx.world.map!, t.x, t.y);
   runAll(ctx, terrain.exploreCosts);
-  const sec = travelSec(ctx, here, t) + (terrain.exploreSec ?? 60);
+  const sec = (travel ?? travelSec(ctx, here, t)) + (terrain.exploreSec ?? 60);
   pm.trip = { kind: 'explore', tile: tileKey(t.x, t.y), startedAt: ctx.now, endsAt: ctx.now + sec * 1000 };
   return `🧭 Tu pars vers l’inconnu. Retour dans ${fmt(sec)}.`;
 }
 
 /** Se rendre dans un lieu déjà connu (trajet seulement). */
-export function startTravel(ctx: Ctx, t: TileRef) {
+export function startTravel(ctx: Ctx, t: TileRef, viaPassage?: number) {
   const pm = playerMap(ctx);
   if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
   const k = tileKey(t.x, t.y);
   if (!pm.seen.includes(k)) throw new RuleError('Tu ne connais pas encore ce lieu.');
-  if (terrainAt(ctx.world.map!, t.x, t.y).blocked) throw new RuleError('On ne peut pas aller là.');
+  const m = ctx.world.map!;
+  if (isBlocked(m, t.x, t.y)) throw new RuleError('On ne peut pas aller là.');
   const here = position(ctx, pm);
   if (here.x === t.x && here.y === t.y) throw new RuleError('Tu y es déjà.');
-  const sec = Math.max(5, travelSec(ctx, here, t));
+  if (viaPassage === undefined && !sameZone(m, here, t)) throw new RuleError('Ce lieu est dans une autre zone : il faut repasser par un passage.');
+  const sec = Math.max(5, viaPassage ?? travelSec(ctx, here, t));
   pm.trip = { kind: 'travel', tile: k, startedAt: ctx.now, endsAt: ctx.now + sec * 1000 };
   return `🚶 En route vers **${placeName(ctx, tileInfo(ctx, t.x, t.y))}**. Arrivée dans ${fmt(sec)}.`;
 }
@@ -235,7 +294,8 @@ export function finishTrip(ctx: Ctx, random: () => number): string {
     lines.push(`🔎 **Fouille terminée : ${info.terrain.emoji} ${placeName(ctx, info)}.**`);
     // Passages cachés au départ de cette case.
     for (const p of m.passages ?? []) {
-      if (!p.hidden || p.from.x !== t.x || p.from.y !== t.y || pm.passages?.includes(p.id)) continue;
+      const atEnd = (p.from.x === t.x && p.from.y === t.y) || (p.twoWay && p.to.x === t.x && p.to.y === t.y);
+      if (!p.hidden || !atEnd || pm.passages?.includes(p.id)) continue;
       if (!evaluate(ctx, p.when).ok || random() * 100 >= (p.chance ?? 25)) continue;
       (pm.passages ??= []).push(p.id);
       lines.push(pickText(ctx, p.text) || `${p.emoji ?? '🚪'} **Passage découvert : ${p.name}** ! Tu peux l’emprunter depuis ici.`);
@@ -370,8 +430,11 @@ type Dir = keyof typeof DIRS;
 /** Position d'un lieu par rapport à la case de départ, en mots (« 2 au nord et 1 à l’est de la Place »). */
 export function relative(ctx: Ctx, t: TileRef): string {
   const m = ctx.world.map!;
-  const o = m.origin;
-  const originName = m.tiles?.find((x) => x.x === o.x && x.y === o.y)?.name ?? 'départ';
+  // Repère : le point d'arrivée de la zone (ou la case de départ).
+  const zone = zoneAt(m, t.x, t.y);
+  const o = zone?.home ?? (zone && !sameZone(m, zone.areas[0]!, m.origin) ? { x: zone.areas[0]!.x, y: zone.areas[0]!.y } : m.origin);
+  const fixedO = m.tiles?.find((x) => x.x === o.x && x.y === o.y);
+  const originName = fixedO?.name ?? (fixedO?.building ? ctx.world.buildings.find((b) => b.id === fixedO.building)?.name : undefined) ?? 'départ';
   const parts: string[] = [];
   if (t.y < o.y) parts.push(`${o.y - t.y} au nord`);
   if (t.y > o.y) parts.push(`${t.y - o.y} au sud`);
@@ -398,12 +461,17 @@ export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
 
   const bHere = info.building ? ctx.world.buildings.find((b) => b.id === info.building) : undefined;
   const atOrigin = here.x === m.origin.x && here.y === m.origin.y;
-  const lines = [`### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`, `-# ${atOrigin ? 'Ton point de départ' : relative(ctx, here)} · tu connais ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''}`];
+  const zone = zoneAt(m, here.x, here.y);
+  const where = atOrigin ? 'Ton point de départ' : relative(ctx, here);
+  const lines = [`### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`, `-# ${zone ? `${zone.emoji ?? '🗺️'} ${zone.name} · ` : ''}${where} · tu connais ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''}`];
   const desc = info.description ?? info.terrain.description;
   if (desc) lines.push(`*${desc}*`);
   if (bHere && bHere.name !== placeName(ctx, info)) lines.push(`🏠 **${bHere.name}** se trouve ici.`);
   const passages = knownPassages(ctx, pm).filter((p) => p.from.x === here.x && p.from.y === here.y);
-  for (const p of passages) lines.push(`${p.emoji ?? '🚪'} **${p.name}** part d’ici.`);
+  for (const p of passages) {
+    const dest = zoneAt(m, p.to.x, p.to.y);
+    lines.push(`${p.def.emoji ?? '🚪'} **${p.def.name}** part d’ici${dest && dest !== zone ? ` vers ${dest.emoji ?? ''} ${dest.name}`.replace('  ', ' ') : ''}.`);
+  }
   // Ce que l'on aperçoit autour.
   const around = (Object.keys(DIRS) as Dir[]).flatMap((d) => {
     const nx = here.x + DIRS[d].dx;
@@ -411,8 +479,8 @@ export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
     if (!inside(m, nx, ny)) return [`${DIRS[d].emoji} ${DIRS[d].label} : le bout du Royaume`];
     const k = tileKey(nx, ny);
     const t = tileInfo(ctx, nx, ny);
+    if (isBlocked(m, nx, ny) || !sameZone(m, here, { x: nx, y: ny })) return [`${DIRS[d].emoji} ${DIRS[d].label} : ${t.terrain.emoji} ${t.terrain.name} (infranchissable)`];
     if (pm.seen.includes(k)) return [`${DIRS[d].emoji} ${DIRS[d].label} : ${t.terrain.emoji} ${placeName(ctx, t)}`];
-    if (t.terrain.blocked) return [`${DIRS[d].emoji} ${DIRS[d].label} : ${t.terrain.emoji} ${t.terrain.name} (infranchissable)`];
     return [`${DIRS[d].emoji} ${DIRS[d].label} : ❔ inconnu`];
   });
   lines.push('', ...around);
@@ -448,19 +516,19 @@ export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
       const ny = here.y + DIRS[d].dy;
       const k = tileKey(nx, ny);
       const known = pm.seen.includes(k);
-      const can = front.has(k) || (known && inside(m, nx, ny) && !terrainAt(m, nx, ny).blocked);
+      const can = front.has(k) || (known && inside(m, nx, ny) && !isBlocked(m, nx, ny) && sameZone(m, here, { x: nx, y: ny }));
       return button(env.id('go', d), `${known ? 'Aller' : 'Explorer'} : ${DIRS[d].label}`, known ? 'secondary' : 'primary', DIRS[d].emoji, !can);
     }),
   });
   const actions: RButton[] = [];
   if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé (${fmt((until - ctx.now) / 1000)})` : 'Fouiller les environs', 'primary', '🔎', until > ctx.now));
-  for (const p of passages.slice(0, 2)) actions.push(button(env.id('passage', p.id), `Emprunter : ${p.name}`.slice(0, 80), 'secondary', p.emoji ?? '🚪'));
+  for (const p of passages.slice(0, 2)) actions.push(button(env.id('passage', p.def.id), `Emprunter : ${p.def.name}`.slice(0, 80), 'secondary', p.def.emoji ?? '🚪'));
   if (m.book) actions.push(button(env.id('write', info.key), 'Décrire ce lieu', 'secondary', '✍️'));
   if (actions.length) out.push({ type: 'row', items: actions.slice(0, 5) });
   // Se rendre dans un lieu connu.
   const known = pm.seen
     .map(parseKey)
-    .filter((t) => (t.x !== here.x || t.y !== here.y) && !terrainAt(m, t.x, t.y).blocked)
+    .filter((t) => (t.x !== here.x || t.y !== here.y) && !isBlocked(m, t.x, t.y) && sameZone(m, here, t))
     .sort((a, b) => dist(a, here) - dist(b, here))
     .slice(0, 25);
   if (known.length)
@@ -530,9 +598,12 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       return { notice: pm.seen.includes(tileKey(t.x, t.y)) ? startTravel(ctx, t) : startExplore(ctx, t) };
     }
     case 'passage': {
-      const p = knownPassages(ctx, pm).find((x) => x.id === arg && x.from.x === here.x && x.from.y === here.y);
+      const p = knownPassages(ctx, pm).find((x) => x.def.id === arg && x.from.x === here.x && x.from.y === here.y);
       if (!p) throw new RuleError('Ce passage n’est pas ici.');
-      return { notice: pm.seen.includes(tileKey(p.to.x, p.to.y)) ? startTravel(ctx, p.to) : startExplore(ctx, p.to) };
+      const ok = evaluate(ctx, p.def.requires);
+      if (!ok.ok) throw new RuleError(p.def.requiresText ? `⚠️ ${p.def.requiresText}` : `⚠️ Impossible de passer : ${ok.reason}`);
+      const sec = p.def.travelSec ?? travelSec(ctx, here, p.to);
+      return { notice: pm.seen.includes(tileKey(p.to.x, p.to.y)) ? startTravel(ctx, p.to, sec) : startExplore(ctx, p.to, sec) };
     }
     case 'travel':
       return { notice: startTravel(ctx, parseKey(values[0] ?? '')) };

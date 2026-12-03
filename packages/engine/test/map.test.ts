@@ -150,3 +150,66 @@ test('Livre du village : la fenêtre de saisie revient au widget, page écrite, 
   const bad = engine.interact('a', r.modal!.customId.replace('2,2', '0,0'), ['X', 'Y']);
   assert.match(bad.notice ?? '', /que tu as exploré/);
 });
+
+/** Deux zones séparées par une frontière : la Vallée (départ) et le Bois, reliées par un passage à corde. */
+function zones(): WorldDef {
+  const w = world();
+  const screen = (id: string, kind: 'map' | 'map.book') => ({ id, name: id, blocks: [{ type: 'notice' as const }, { type: 'widget' as const, widget: { kind } }] });
+  w.map = {
+    width: 5,
+    height: 3,
+    seed: 3,
+    origin: { x: 0, y: 1 },
+    travelSecPerTile: 10,
+    zoneBorder: 'montagne',
+    terrains: w.map!.terrains,
+    zones: [
+      { id: 'vallee', name: 'La Vallée', emoji: '🌾', areas: [{ x: 0, y: 0, w: 2, h: 3 }], terrains: { plaine: 1 }, home: { x: 0, y: 1 } },
+      { id: 'bois', name: 'Le Bois', emoji: '🌲', areas: [{ x: 3, y: 0, w: 2, h: 3 }], terrains: { foret: 1 }, home: { x: 3, y: 1 } },
+    ],
+    tiles: [
+      { x: 0, y: 1, terrain: 'plaine', name: 'Place du village', building: 'place' },
+      { x: 3, y: 1, terrain: 'foret', name: 'Camp de l’orée', building: 'camp' },
+    ],
+    passages: [{ id: 'sentier', name: 'Sentier des chênes', emoji: '🌳', from: { x: 1, y: 1 }, to: { x: 3, y: 1 }, twoWay: true, travelSec: 30, requires: { type: 'item', item: 'coffre', op: 'gte', value: 1 }, requiresText: 'Il te faut un coffre pour passer.' }],
+    plans: [],
+    book: { maxEntries: 10 },
+  };
+  w.buildings = [w.buildings[0]!, { id: 'camp', name: 'Camp de l’orée', emoji: '⛺', modules: [], screens: [screen('carte', 'map')], homeScreen: 'carte' }];
+  return w;
+}
+
+test('zones fermées : frontière infranchissable, passage avec condition, accès limité à sa zone, retour par le même passage', () => {
+  const w = zones();
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  assert.match(a.text, /🌾 La Vallée/);
+  a.click('Explorer : Est');
+  clock.advance(10 + 60);
+  a.refresh().click('Rentrer');
+  // À l'est de la Vallée : la frontière.
+  assert.match(a.text, /Est : ⛰️ Montagne \(infranchissable\)/);
+  assert.match(a.text, /Sentier des chênes\*\* part d’ici vers 🌲 Le Bois/);
+  a.click('Emprunter : Sentier des chênes');
+  assert.match(a.text, /Il te faut un coffre pour passer/);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'coffre', qty: 1 }]);
+  a.refresh().click('Emprunter : Sentier des chênes');
+  clock.advance(30 + 60);
+  a.refresh().click('Rentrer');
+  assert.match(a.text, /Camp de l’orée/);
+  // Dans le Bois : la Place (Vallée) est fermée, le Camp ouvert.
+  assert.match(engine.accessDenied('a', 'place') ?? '', /Tu es loin d’ici/);
+  assert.equal(engine.accessDenied('a', 'camp'), undefined);
+  a.click('Explorer : Nord');
+  assert.match(a.lastPrivate ?? '', /Tu es loin d’ici/, 'l’ancienne interface de la Place ne répond plus');
+  // Depuis le Camp, on revient par le même passage.
+  const c = new Player(engine, 'a', 'camp', 'Alice');
+  assert.ok(!c.hasSelect(/Se rendre/) || !c.options(/Se rendre/).some((o) => o.value === '0,1'), 'pas de trajet direct vers une autre zone');
+  c.click('Emprunter : Sentier des chênes');
+  clock.advance(30);
+  c.refresh().click('Arriver');
+  assert.equal(engine.accessDenied('a', 'place'), undefined);
+});

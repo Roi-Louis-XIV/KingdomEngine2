@@ -16,7 +16,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { isUnbuilt, type ModalRequest } from './map.ts';
+import { isUnbuilt, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -204,6 +204,11 @@ export class Engine {
       for (const a of actions) applyAction(ctx, a);
       return describeChanges(ctx);
     });
+  }
+
+  /** Zones fermées : refus d'accès à ce bâtiment pour ce joueur (il est dans une autre zone), sinon undefined. */
+  accessDenied(playerId: Id, buildingId: Id): string | undefined {
+    return zoneDenied(this.world, this.state, playerId, buildingId);
   }
 
   /** Bâtiment d'un plan de la carte pas encore construit : il n'a ni salons ni interface. */
@@ -918,6 +923,9 @@ export class Engine {
     const b = this.building(session.building);
     const closed = this.closureText(this.ctx(structuredClone(this.state), session));
     if (closed !== undefined) return { ok: false, private: closed };
+    // Zones fermées : le joueur est parti dans une autre zone depuis l'ouverture de cette interface.
+    const away = zoneDenied(this.world, this.state, playerId, b.id);
+    if (away) return { ok: false, private: away };
     const screen = b.screens.find((s) => s.id === screenId);
     if (!screen || !path) return { ok: false, private: 'Interaction inconnue.' };
 

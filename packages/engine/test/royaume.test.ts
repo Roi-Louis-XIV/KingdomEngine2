@@ -7,12 +7,14 @@ import { Clock, Player, seeded } from './harness.ts';
 
 const load = () => JSON.parse(readFileSync(new URL('../../../content/royaume-exploration/world.json', import.meta.url), 'utf8')) as WorldDef;
 
-test('Royaume — exploration : monde valide, seule la Place existe au départ', () => {
+test('Royaume — exploration : monde valide, seuls la Place et les points d’arrivée existent au départ', () => {
   const w = load();
   assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
   const e = new Engine(w, undefined, { now: new Clock().now });
   assert.equal(e.isUnbuilt('place'), false);
-  for (const b of w.buildings.filter((x) => x.id !== 'place')) assert.equal(e.isUnbuilt(b.id), true, b.id);
+  const fixed = new Set(w.map!.tiles!.flatMap((t) => (t.building ? [t.building] : [])));
+  assert.deepEqual([...fixed].sort(), ['cabane', 'camp-oree', 'place', 'ponton', 'refuge'], 'la Place et les points d’arrivée des zones');
+  for (const b of w.buildings.filter((x) => !fixed.has(x.id))) assert.equal(e.isUnbuilt(b.id), true, b.id);
 });
 
 test('Royaume — exploration : chaque écran de chaque bâtiment respecte les limites Discord', () => {
@@ -35,10 +37,11 @@ test('Royaume — exploration : la Place a ses cinq entrées, on explore et on d
   for (const b of ['🧭 Explorer', '📜 Mes quêtes', '📦 Stock', '🎒 Mon inventaire', '📖 Livre du village']) assert.ok(a.buttons.includes(b), b);
   a.click('🧭 Explorer');
   assert.match(a.text, /Place du village/);
+  assert.match(a.text, /🌾 La Vallée/);
   a.click('Explorer : Est');
-  clock.advance(30 + 180);
+  clock.advance(600);
   a.refresh().click('Rentrer');
-  assert.match(a.text, /Découverte : 🌲 Forêt/);
+  assert.match(a.text, /Découverte :/);
   // Quête « Premiers pas » proposée d'office, et l'exploration la fait avancer.
   const r = engine.interact('a', a.buttonId('Décrire ce lieu'), []);
   assert.ok(r.modal);
@@ -46,11 +49,29 @@ test('Royaume — exploration : la Place a ses cinq entrées, on explore et on d
   assert.equal(engine.snapshot().map!.book!.length, 1);
 });
 
-test('Royaume — exploration : le pont caché ne se découvre qu’avec une corde', () => {
+test('Royaume — exploration : cinq zones fermées, un point d’arrivée chacune ; le gué demande une corde', () => {
   const w = load();
-  const pont = w.map!.passages!.find((p) => p.id === 'pont')!;
-  assert.deepEqual(pont.when, { type: 'item', item: 'corde', op: 'gte', value: 1 });
+  assert.deepEqual(w.map!.zones!.map((z) => z.id), ['vallee', 'foret', 'monts', 'marais', 'cote']);
+  for (const z of w.map!.zones!) assert.ok(w.map!.tiles!.some((t) => t.x === z.home!.x && t.y === z.home!.y && t.building), z.id);
+  assert.deepEqual(w.map!.passages!.find((p) => p.id === 'gue')!.requires, { type: 'item', item: 'corde', op: 'gte', value: 1 });
   assert.ok(w.map!.passages!.find((p) => p.id === 'col')!.hidden);
+  // Dans la Forêt profonde, la Place est fermée et le Camp de l’orée ouvert.
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('🧭 Explorer');
+  for (let i = 0; i < 2; i++) {
+    a.click('Explorer : Ouest');
+    clock.advance(600);
+    a.refresh().click('Rentrer');
+  }
+  a.click('Emprunter : Le sentier des chênes');
+  clock.advance(600);
+  a.refresh().click('Rentrer');
+  assert.match(a.text, /Camp de l’orée/);
+  assert.match(engine.accessDenied('a', 'place') ?? '', /La Forêt profonde/);
+  assert.equal(engine.accessDenied('a', 'camp-oree'), undefined);
 });
 
 test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () => {
