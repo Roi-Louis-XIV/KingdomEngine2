@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Engine, validateRendered, validateWorld, type WorldDef, type WorldState } from '../src/index.ts';
+import { Engine, validateRendered, countComponents, validateWorld, type WorldDef, type WorldState } from '../src/index.ts';
 import { Clock, Player, seeded } from './harness.ts';
 
 const load = (): WorldDef => JSON.parse(readFileSync(new URL('../../../content/sainte-pelle/world.json', import.meta.url), 'utf8'));
@@ -641,4 +641,24 @@ test("l'ambiance n'ajoute pas de faux joueur, et un ancien « __ambience__ » es
   for (const b of world.buildings) e.ambienceCase(b.id);
   e.tick();
   assert.deepEqual(Object.keys(e.snapshot().players).filter((k) => k.startsWith('__')), []);
+});
+
+test('l’accueil de la Taverne reste sous la limite Discord de 40 composants pendant toute la soirée', () => {
+  const world = load();
+  const clock = new Clock();
+  let n = 0;
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded(), newId: () => `s${++n}` });
+  engine.acceptOath('a');
+  const sid = engine.openSession('a', 'taverne', 'Joueur a').sessionId;
+  engine.eventControl(world.events![0]!.id, 'start');
+  let max = 0;
+  for (let t = 0; t <= 175; t++) {
+    if (t > 0) {
+      clock.advance(60);
+      engine.tick();
+    }
+    if (t === 84) engine.setVariable('recolte', 'reussie');
+    max = Math.max(max, countComponents(engine.view(sid).message));
+  }
+  assert.ok(max <= 38, `accueil de la Taverne : ${max} composants (40 max, avec la marge d’un message)`);
 });

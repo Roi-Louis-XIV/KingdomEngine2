@@ -8276,12 +8276,18 @@
               "type": "notice"
             },
             {
-              "type": "widget",
-              "widget": {
-                "kind": "activity.board",
-                "activity": "scenario",
-                "accent": 8936500
-              },
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🎉 Offert par la maison : en profiter !",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "offert"
+                    }
+                  },
+                  "style": "success"
+                }
+              ],
               "visibleIf": {
                 "type": "any",
                 "conditions": [
@@ -8546,6 +8552,15 @@
               "type": "buttons",
               "buttons": [
                 {
+                  "label": "🛒 Échoppe",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echoppe"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
                   "label": "🛢️ Brasserie",
                   "rule": {
                     "onSuccess": {
@@ -8571,20 +8586,6 @@
                       "type": "hasJob"
                     }
                   }
-                }
-              ]
-            },
-            {
-              "type": "buttons",
-              "buttons": [
-                {
-                  "label": "🛒 Échoppe",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "echoppe"
-                    }
-                  },
-                  "style": "success"
                 },
                 {
                   "label": "📜 Démissionner",
@@ -9230,6 +9231,36 @@
                 },
                 {
                   "label": "Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "offert",
+          "name": "Offert par la maison",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "activity.board",
+                "activity": "scenario",
+                "accent": 8936500
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour à la Taverne",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"

@@ -414,7 +414,19 @@ taverne.entrance = { text: 'La chaleur du foyer, l’odeur du ragoût et la voix
   if (lab >= 0) acc.blocks.splice(lab, 2);
   // Offres du scénario, juste après le message de retour.
   const at = acc.blocks.findIndex((b) => b.type === 'notice') + 1;
-  acc.blocks.splice(at, 0, widget({ kind: 'activity.board', activity: 'scenario', accent: 0x885c34 }, any(between(10, 20), all(STORM, v('recolte', 'reussie')))));
+  // Bêta du 3 décembre : l'encadré complet faisait dépasser l'accueil de la limite Discord de 40 composants
+  // (« Invalid Form Body »). L'accueil n'affiche plus qu'une ligne ; les offres ont leur propre écran.
+  const OFFERT = any(between(10, 20), all(STORM, v('recolte', 'reussie')));
+  acc.blocks.splice(at, 0, buttons([go('🎉 Offert par la maison : en profiter !', 'offert', { style: 'success' })], OFFERT));
+  taverne.screens.push({
+    id: 'offert',
+    name: 'Offert par la maison',
+    blocks: [
+      { type: 'notice' },
+      widget({ kind: 'activity.board', activity: 'scenario', accent: 0x885c34 }),
+      buttons([go('↩️ Retour à la Taverne', 'accueil')]),
+    ],
+  });
   taverne.modules.push({
     type: 'activity',
     id: 'scenario',
@@ -2154,6 +2166,18 @@ const pace = (() => {
     ...balance.sort((x, y) => (jobName[x.job] ?? '').localeCompare(jobName[y.job] ?? '') || x.level - y.level).map((r) => `| ${jobName[r.job] ?? r.job} | ${r.place} | ${r.name} | ${r.level} | ${r.energy || '—'} | ${r.tool} | ${f(r.diff)} | ${r.xp} | ${r.prod ? '0' : r.priced ? f(r.before) : '—'} | ${r.priced ? f(r.after) + (r.prod ? ' (paie)' : '') : '—'} |`),
   ].join('\n');
   writeFileSync(new URL('content/sainte-pelle/equilibrage.md', root), md + '\n');
+}
+
+// Bêta du 3 décembre : accueil de la Taverne sous la limite Discord de 40 composants. Les deux rangées
+// du bas (brasserie / échoppe, inventaire) n'en font plus qu'une : un composant de marge.
+{
+  const acc = world.buildings.find((b) => b.id === 'taverne').screens.find((s) => s.id === 'accueil');
+  const i = acc.blocks.findIndex((b) => b.type === 'buttons' && b.buttons.some((x) => x.rule?.onSuccess?.goto === 'brasserie'));
+  const bas = acc.blocks[i + 1];
+  if (i >= 0 && bas?.type === 'buttons') {
+    bas.buttons.splice(1, 0, ...acc.blocks[i].buttons);
+    acc.blocks.splice(i, 1);
+  }
 }
 
 // La Taverne V11 parle d'« Énergie » : même statistique, renommée « Endurance » pour la bêta.
