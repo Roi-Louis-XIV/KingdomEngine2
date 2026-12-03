@@ -24691,6 +24691,41 @@
                       },
                       {
                         "when": {
+                          "type": "all",
+                          "conditions": [
+                            {
+                              "type": "variable",
+                              "variable": "t",
+                              "op": "gte",
+                              "value": 110
+                            },
+                            {
+                              "type": "objective",
+                              "building": "eglise",
+                              "objective": "arbre",
+                              "op": "gte",
+                              "value": 100
+                            },
+                            {
+                              "type": "objective",
+                              "building": "eglise",
+                              "objective": "chantier",
+                              "op": "gte",
+                              "value": 70
+                            },
+                            {
+                              "type": "objective",
+                              "building": "eglise",
+                              "objective": "assemblage",
+                              "op": "gte",
+                              "value": 100
+                            }
+                          ]
+                        },
+                        "text": "## ⛪ Église de la Sainte Pelle\n*✅ L’église est relevée ! L’arbre est dégagé, la charpente posée : la nef a de nouveau un toit. Le Père Anselme prépare la messe de T+170.*\n-# Le chantier reste ouvert : chaque matériau en plus embellit l’église.\n⚡ **Endurance :** {player.stat.energie}/100 · 💰 **Bourse :** {player.stat.ecus} écus · ⭐ **XP :** {player.stat.xp}\n🌦️ **Météo :** {var.meteo.label}"
+                      },
+                      {
+                        "when": {
                           "type": "variable",
                           "variable": "t",
                           "op": "gte",

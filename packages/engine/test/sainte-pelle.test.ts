@@ -799,3 +799,22 @@ test('la bourse est affichée dans « Mon inventaire »', () => {
   const a = new Player(engine, 'a', 'place', 'Alice').click('🎒 Mon inventaire');
   assert.match(a.text, /Bourse :\*\* \d+ écus/);
 });
+
+test('église : dès que le chantier est fini, l’accueil dit « L’église est relevée » (sans attendre la messe)', () => {
+  const world = load();
+  const clock = new Clock();
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const ev = world.events![0]!.id;
+  engine.eventControl(ev, 'start');
+  engine.eventSeek(ev, 115);
+  const a = new Player(engine, 'a', 'eglise', 'Alice');
+  assert.match(a.text, /Un chêne a crevé la nef/);
+  engine.adminApply('a', 'eglise', [
+    { type: 'objective.add', building: 'eglise', objective: 'arbre', item: 'branche', qty: 12 },
+    { type: 'objective.add', building: 'eglise', objective: 'chantier', item: 'buche', qty: 40 },
+    { type: 'objective.add', building: 'eglise', objective: 'chantier', item: 'pierre', qty: 30 },
+    { type: 'objective.add', building: 'eglise', objective: 'assemblage', item: 'assemblage', qty: 3 },
+  ]);
+  assert.match(a.refresh().text, /L’église est relevée/);
+});

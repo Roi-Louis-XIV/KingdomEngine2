@@ -868,7 +868,8 @@ const eglise = {
       guard: { when: notStorm, redirect: 'ferme' },
       blocks: [
         box([
-          text(cases([v('acte', 'fin'), '## ⛪ Église de la Sainte Pelle\n{var.fin.label}'], [from(110), '## ⛪ Église de la Sainte Pelle\n*Un chêne a crevé la nef. Le Père Anselme organise le chantier sur le parvis.*'], [null, '## ⛪ Église de la Sainte Pelle\n*Sur l’autel, le vieux reliquaire de la Sainte Pelle, vide depuis des siècles. Le Père Anselme allume les cierges.*'])),
+          // Bêta du 3 décembre : chantier fini avant la messe, mais l'église restait « en chantier » jusqu'à T+170.
+          text(cases([v('acte', 'fin'), '## ⛪ Église de la Sainte Pelle\n{var.fin.label}'], [all(from(110), obj('eglise', 'arbre', 'gte', 100), obj('eglise', 'chantier', 'gte', 70), obj('eglise', 'assemblage', 'gte', 100)), '## ⛪ Église de la Sainte Pelle\n*✅ L’église est relevée ! L’arbre est dégagé, la charpente posée : la nef a de nouveau un toit. Le Père Anselme prépare la messe de T+170.*\n-# Le chantier reste ouvert : chaque matériau en plus embellit l’église.'], [from(110), '## ⛪ Église de la Sainte Pelle\n*Un chêne a crevé la nef. Le Père Anselme organise le chantier sur le parvis.*'], [null, '## ⛪ Église de la Sainte Pelle\n*Sur l’autel, le vieux reliquaire de la Sainte Pelle, vide depuis des siècles. Le Père Anselme allume les cierges.*'])),
           text(statusLine),
         ], EGLISE),
         PRELUDE,
