@@ -52,3 +52,35 @@ test('Royaume — exploration : le pont caché ne se découvre qu’avec une cor
   assert.deepEqual(pont.when, { type: 'item', item: 'corde', op: 'gte', value: 1 });
   assert.ok(w.map!.passages!.find((p) => p.id === 'col')!.hidden);
 });
+
+test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () => {
+  const w = load();
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }, { type: 'item.give', item: 'buche', qty: 23 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  // Achat : 4 cordes en stock, la fenêtre refuse au-delà.
+  a.click('🛒 Le colporteur').choose(/Catégorie|article|acheter|Choisir/i, 'corde');
+  a.click(/Acheter/);
+  const ask = engine.interact('a', a.buttonId('Quantité…'), []);
+  assert.ok(ask.modal);
+  assert.match(ask.modal!.fields[0]!.label, /de 1 à 4/);
+  const tooMany = engine.interact('a', ask.modal!.customId, ['7']);
+  assert.match(tooMany.notice ?? '', /4 au maximum/);
+  engine.interact('a', ask.modal!.customId, ['3']);
+  a.refresh();
+  assert.match(a.text, /Quantité :\*\* 3/);
+  a.click(/Confirmer l’achat ×3/);
+  assert.equal(engine.player('a')!.items.corde, 3);
+  assert.equal(engine.player('a')!.stats.ecus, 100 - 3 * 20);
+  // Vente : 17 bûches exactement.
+  a.goto('vendre').choose(/Choisir une ressource/, 'buche');
+  const s = engine.interact('a', a.buttonId(/Quantité…/), []);
+  assert.match(s.modal!.fields[0]!.label, /de 1 à 23/);
+  assert.match(engine.interact('a', s.modal!.customId, ['abc']).notice ?? '', /nombre entier/);
+  engine.interact('a', s.modal!.customId, ['17']);
+  a.refresh();
+  assert.match(a.text, /Quantité :\*\* 17/);
+  a.click('Confirmer la vente');
+  assert.equal(engine.player('a')!.items.buche, 6);
+});

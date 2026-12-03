@@ -289,7 +289,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     }
 
     case 'shop.checkout': {
-      const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '' as '' | 'place' | 'takeaway', back: '' }));
+      const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '' as '' | 'place' | 'takeaway', back: '', qty: 1 }));
       const shop = c.shop ? ctx.building.modules.find((m) => m.id === c.shop && m.type === 'shop') : undefined;
       const offer = shop?.type === 'shop' ? shop.offers.find((o) => o.id === c.offer) : undefined;
       if (!shop || shop.type !== 'shop' || !offer) return [box('⚠️ Commande expirée.')];
@@ -315,13 +315,21 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         if (offer.takeaway) b.push(button(env.id('mode', 'takeaway'), `🎒 À emporter · +${money(ctx, cur, offer.takeaway.surcharge)}`, 'primary'));
         out.push(...rowOf(b));
       } else {
-        const total = offer.price + (c.mode === 'takeaway' ? offer.takeaway?.surcharge ?? 0 : 0);
+        const unit = offer.price + (c.mode === 'takeaway' ? offer.takeaway?.surcharge ?? 0 : 0);
+        const qty = Math.max(1, c.qty ?? 1);
+        const total = unit * qty;
+        const stock = inventoryOf(ctx, shop.inventory)[offer.stockItem] ?? 0;
         const result =
           c.mode === 'place'
             ? '⚡ Effets appliqués immédiatement'
             : `🎒 Objet reçu : **${itemName(ctx.world, offer.takeaway!.item)}**${offer.effects.length ? ' · consommable plus tard' : ''}`;
-        out.push(box(`### ${c.mode === 'place' ? '🍽️ Sur place' : offer.effects.length ? '🎒 À emporter' : '🛒 Achat'}\n${result}\n**Total : ${money(ctx, cur, total)}**`, 0x37774c));
-        out.push(...rowOf([button(env.id('confirm'), 'Confirmer l’achat', 'success', '💰'), button(env.id('mode', ''), 'Changer de service')]));
+        out.push(
+          box(
+            `### ${c.mode === 'place' ? '🍽️ Sur place' : offer.effects.length ? '🎒 À emporter' : '🛒 Achat'}\n${result}\n**Quantité :** ${qty} · en stock : ${stock}\n**Total : ${money(ctx, cur, total)}**${qty > 1 ? ` (${money(ctx, cur, unit)} pièce)` : ''}`,
+            0x37774c,
+          ),
+        );
+        out.push(...rowOf([button(env.id('confirm'), qty > 1 ? `Confirmer l’achat ×${qty}` : 'Confirmer l’achat', 'success', '💰'), button(env.id('qtyask'), 'Quantité…', 'secondary', '✏️'), button(env.id('mode', ''), 'Changer de service')]));
       }
       out.push(...rowOf([button(env.id('cancel'), 'Annuler')]));
       return out;
@@ -513,8 +521,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
             0x36965e,
           ),
         );
-        const qb = buy.quantities.filter((n) => n <= have).map((n) => button(env.id('qty', String(n)), `×${n}`, n === qty ? 'primary' : 'secondary'));
-        if (qb.length) out.push(...rowOf(qb));
+        const qb = buy.quantities.filter((n) => n <= have).slice(0, 4).map((n) => button(env.id('qty', String(n)), `×${n}`, n === qty ? 'primary' : 'secondary'));
+        qb.push(button(env.id('qtyask'), buy.quantities.includes(qty) ? 'Quantité…' : `×${qty} ✏️`, buy.quantities.includes(qty) ? 'secondary' : 'primary', buy.quantities.includes(qty) ? '✏️' : undefined));
+        out.push(...rowOf(qb));
         out.push({ type: 'row', items: [button(env.id('sell'), 'Confirmer la vente', 'success', '💰')] });
       }
       return out;
@@ -1088,6 +1097,25 @@ function feasible(ctx: Ctx, prod: ProductionModule, r: Recipe): boolean {
 // Interactions
 // ---------------------------------------------------------------------------
 
+/** Fenêtre « combien ? » : un nombre entier entre 1 et max. */
+function qtyModal(verb: string, title: string, max: number, current: number): HandleResult {
+  return {
+    modal: {
+      verb,
+      title: title.slice(0, 45),
+      fields: [{ id: 'quantite', label: `Quantité (de 1 à ${max})`.slice(0, 45), style: 'short', min: 1, max: String(max).length, required: true, value: String(Math.min(Math.max(1, current), max)), placeholder: String(Math.min(10, max)) }],
+    },
+  };
+}
+function readQty(raw: string | undefined, max: number): number {
+  const t = (raw ?? '').replace(/\s/g, '');
+  if (!/^\d+$/.test(t)) throw new RuleError('⚠️ Écris un nombre entier (par exemple 12).');
+  const n = Number(t);
+  if (n < 1) throw new RuleError('⚠️ Il faut au moins 1.');
+  if (n > max) throw new RuleError(`⚠️ C’est trop : ${max} au maximum.`);
+  return n;
+}
+
 export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: string, values: string[]): HandleResult {
   const { ctx } = env;
   const p = ctx.player;
@@ -1123,18 +1151,18 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       else if (verb === 'buy') {
         const shop = findModule(ctx.building, w.shop, 'shop');
         if (!shop.offers.some((o) => o.id === value)) throw new RuleError('Article inconnu.');
-        const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '', back: '' }));
-        Object.assign(c, { shop: shop.id, offer: value, mode: '', back: env.screenId });
+        const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '', back: '', qty: 1 }));
+        Object.assign(c, { shop: shop.id, offer: value, mode: '', back: env.screenId, qty: 1 });
         return { goto: w.checkoutScreen };
       }
       return {};
     }
 
     case 'shop.checkout': {
-      const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '' as string, back: '' }));
+      const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '' as string, back: '', qty: 1 }));
       const back = c.back || w.backScreen;
       if (verb === 'cancel') {
-        Object.assign(c, { shop: '', offer: '', mode: '' });
+        Object.assign(c, { shop: '', offer: '', mode: '', qty: 1 });
         return { goto: back };
       }
       const shop = findModule(ctx.building, c.shop, 'shop');
@@ -1144,28 +1172,38 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         c.mode = (arg === 'takeaway' && !offer.takeaway) || (arg === 'place' && !offer.effects.length && offer.takeaway) ? '' : arg;
         return {};
       }
+      const unitPrice = () => offer.price + (c.mode === 'takeaway' ? offer.takeaway?.surcharge ?? 0 : 0);
+      // Quantité exacte : au plus ce que permettent le stock et la bourse.
+      const maxQty = () => Math.max(1, Math.min(inventoryOf(ctx, shop.inventory)[offer.stockItem] ?? 0, unitPrice() > 0 ? Math.floor((p.stats[shop.currency] ?? 0) / unitPrice()) : 999, 999));
+      if (verb === 'qtyask') return qtyModal('qtyset', `Combien de ${offer.name} ?`, maxQty(), c.qty ?? 1);
+      if (verb === 'qtyset') {
+        c.qty = readQty(values[0], maxQty());
+        return {};
+      }
       if (verb === 'confirm') {
         if (c.mode !== 'place' && c.mode !== 'takeaway') throw new RuleError('⚠️ Choisis un service disponible.');
-        const price = offer.price + (c.mode === 'takeaway' ? offer.takeaway!.surcharge : 0);
+        const qty = Math.max(1, c.qty ?? 1);
+        const price = unitPrice() * qty;
         // Ordre : paiement puis stock, le tout atomique.
         applyAction(ctx, { type: 'stat.add', stat: shop.currency, amount: -price });
-        if ((inventoryOf(ctx, shop.inventory)[offer.stockItem] ?? 0) <= 0)
-          throw new RuleError('⚠️ Stock épuisé : commande annulée.', back);
-        applyAction(ctx, { type: 'item.take', item: offer.stockItem, qty: 1, inventory: shop.inventory });
+        if ((inventoryOf(ctx, shop.inventory)[offer.stockItem] ?? 0) < qty)
+          throw new RuleError(qty > 1 ? `⚠️ Stock insuffisant pour ${qty} : commande annulée.` : '⚠️ Stock épuisé : commande annulée.', back);
+        applyAction(ctx, { type: 'item.take', item: offer.stockItem, qty, inventory: shop.inventory });
         let msg: string;
-        if (c.mode === 'takeaway') {
-          applyAction(ctx, { type: 'item.give', item: offer.takeaway!.item, qty: 1 });
-          msg = `🎒 ${itemName(ctx.world, offer.takeaway!.item)} ajouté à ton inventaire.`;
+        const mode = c.mode;
+        if (mode === 'takeaway') {
+          applyAction(ctx, { type: 'item.give', item: offer.takeaway!.item, qty });
+          msg = `🎒 ${itemName(ctx.world, offer.takeaway!.item)}${qty > 1 ? ` ×${qty}` : ''} ajouté à ton inventaire.`;
         } else {
           const before = ctx.changes.length;
-          for (const e of offer.effects) applyAction(ctx, e);
+          for (let i = 0; i < qty; i++) for (const e of offer.effects) applyAction(ctx, e);
           const fx = describeChanges(ctx, ctx.changes.slice(before));
-          msg = `🍽️ ${offer.name} consommé !${fx ? ' ' + fx + '.' : ''}`;
+          msg = `🍽️ ${offer.name}${qty > 1 ? ` ×${qty}` : ''} consommé !${fx ? ' ' + fx + '.' : ''}`;
         }
-        Object.assign(c, { shop: '', offer: '', mode: '' });
-        questTag(ctx, `buy:${ctx.building.id}/${offer.id}`);
-        questTag(ctx, `shop:${ctx.building.id}/${shop.id}`);
-        if (c.mode === 'place') questTag(ctx, `consume:${offer.stockItem}`);
+        Object.assign(c, { shop: '', offer: '', mode: '', qty: 1 });
+        questTag(ctx, `buy:${ctx.building.id}/${offer.id}`, qty);
+        questTag(ctx, `shop:${ctx.building.id}/${shop.id}`, qty);
+        if (mode === 'place') questTag(ctx, `consume:${offer.stockItem}`, qty);
         return {
           goto: back,
           notice: `✅ ${msg} −${money(ctx, shop.currency, price)} · Solde : ${money(ctx, shop.currency, p.stats[shop.currency] ?? 0)}.`,
@@ -1256,6 +1294,15 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       }
       if (verb === 'qty') {
         sell.qty = Math.max(1, Number(arg) || 1);
+        return {};
+      }
+      if (verb === 'qtyask') {
+        const have = sell.item ? p.items[sell.item] ?? 0 : 0;
+        if (!have) throw new RuleError('⚠️ Choisis d’abord une ressource.');
+        return qtyModal('qtyset', `Combien de ${itemName(ctx.world, sell.item).replace(/\*/g, '')} ?`, have, sell.qty);
+      }
+      if (verb === 'qtyset') {
+        sell.qty = readQty(values[0], p.items[sell.item] ?? 0);
         return {};
       }
       if (verb === 'sell') {
