@@ -350,6 +350,8 @@ export class CoreBot implements DiscordBridge {
     for (const b of engine.world.buildings) {
       const textId = channels[b.id]?.text;
       if (!textId) continue;
+      // Bâtiment pas encore construit sur la carte : pas de panneau d'entrée.
+      if (engine.isUnbuilt(b.id)) continue;
       const ch = await g.channels.fetch(textId).catch(() => null);
       if (!ch || ch.type !== ChannelType.GuildText) continue;
       const components = toDiscord(entrancePanel(b));
@@ -591,6 +593,10 @@ export class CoreBot implements DiscordBridge {
     const b = engine.world.buildings.find((x) => x.id === buildingId);
     if (!b) {
       await i.reply({ content: 'Ce bâtiment n’existe plus.', flags: EPHEMERAL });
+      return;
+    }
+    if (engine.isUnbuilt(b.id)) {
+      await i.reply({ content: '🏗️ Ce bâtiment n’est pas encore construit : il faut d’abord le bâtir sur la carte.', flags: EPHEMERAL });
       return;
     }
     const ob = engine.world.onboarding;

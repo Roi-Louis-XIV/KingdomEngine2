@@ -45,6 +45,8 @@ export function desiredPresences(input: {
   for (const b of engine.world.buildings) {
     const voice = input.channels[b.id]?.voice;
     if (!voice) continue;
+    // Bâtiment pas encore construit sur la carte : personne n'y joue.
+    if (engine.isUnbuilt(b.id)) continue;
     // Sans liste de personnages : rien sans configuration audio (comportement d'origine).
     if (!explicit && !b.audio) continue;
     const occupied = (input.occupancy.get(voice) ?? 0) >= 1;
