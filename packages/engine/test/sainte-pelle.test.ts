@@ -675,3 +675,26 @@ test('tous les emojis du monde sont acceptés par Discord (un seul pictogramme)'
   });
   assert.deepEqual(bad, []);
 });
+
+test('Studio : valider, retirer et donner la quête d’un joueur', () => {
+  const world = load();
+  const clock = new Clock();
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.eventControl(world.events![0]!.id, 'start');
+  assert.match(engine.adminQuest('a', 'assign', 'q17'), /Métal utile/);
+  assert.equal(engine.player('a')!.quest!.id, 'q17');
+  assert.match(engine.adminQuest('a', 'complete'), /validée/);
+  assert.equal(engine.player('a')!.quest!.done, true, 'récompense à récupérer au panneau');
+  assert.ok(engine.player('a')!.questsDone.includes('q17'));
+  assert.throws(() => engine.adminQuest('a', 'complete'), /déjà terminée/);
+  engine.adminQuest('a', 'abandon');
+  assert.equal(engine.player('a')!.quest, undefined);
+  assert.throws(() => engine.adminQuest('a', 'abandon'), /pas de quête/);
+});
+
+test('« Métal utile » compte aussi les lingots de bronze, d’argent et d’or', () => {
+  const q = load().quests!.quests.find((x) => x.id === 'q17')!;
+  const tags = (q.steps[0] as { tags: string[] }).tags;
+  for (const a of ['fondre', 'fondre_bronze', 'fondre_argent', 'fondre_or']) assert.ok(tags.includes(`activity:forge/${a}`), a);
+});

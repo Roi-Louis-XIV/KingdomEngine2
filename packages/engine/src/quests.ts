@@ -236,3 +236,31 @@ export function claimQuest(ctx: Ctx): string {
 
 export const compare = (op: CompareOp, a: number, b: number) =>
   op === 'eq' ? a === b : op === 'neq' ? a !== b : op === 'gt' ? a > b : op === 'gte' ? a >= b : op === 'lt' ? a < b : a <= b;
+
+/**
+ * Intervention du Studio sur la quête d'un joueur :
+ * - complete : toutes les étapes remplies (la récompense suit la règle habituelle : panneau ou immédiate) ;
+ * - abandon : la quête est retirée sans pénalité ;
+ * - assign : la quête donnée devient la quête en cours (remplace l'ancienne).
+ */
+export function adminQuest(ctx: Ctx, cmd: 'complete' | 'abandon' | 'assign', id?: Id): string {
+  const p = ctx.player;
+  if (cmd === 'assign') {
+    const q = ctx.world.quests?.quests.find((x) => x.id === id);
+    if (!q) throw new RuleError('Quête inconnue.');
+    p.quest = { id: q.id, since: ctx.now, progress: {} };
+    p.questDraws = (p.questDraws ?? 0) + 1;
+    return `📜 Quête donnée : ${q.name}`;
+  }
+  const q = findQuest(ctx, p.quest?.id);
+  if (!q || !p.quest) throw new RuleError('Ce joueur n’a pas de quête en cours.');
+  if (cmd === 'abandon') {
+    p.quest = undefined;
+    p.questDraws = (p.questDraws ?? 0) + 1;
+    return `📜 Quête retirée : ${q.name}`;
+  }
+  if (p.quest.done) throw new RuleError('Quête déjà terminée : la récompense attend au panneau de la Place.');
+  for (const s of q.steps) p.quest.progress[s.id] = stepTarget(s);
+  completeIfDone(ctx, q);
+  return `🏆 Quête validée : ${q.name}`;
+}

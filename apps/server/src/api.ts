@@ -356,6 +356,14 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { summary, state: runtimes.require(s.id).player(r.params.pid!) };
   });
 
+  router.post('/api/servers/:id/players/:pid/quest', (r) => {
+    const s = server(r, 'manager');
+    const cmd = r.body.cmd as 'complete' | 'abandon' | 'assign';
+    if (!['complete', 'abandon', 'assign'].includes(cmd)) throw new HttpError(400, 'Commande inconnue.');
+    const summary = runtimes.adminQuest(s.id, me(r), r.params.pid!, cmd, typeof r.body.quest === 'string' ? r.body.quest : undefined);
+    return { summary, state: runtimes.require(s.id).player(r.params.pid!) };
+  });
+
   router.post('/api/servers/:id/variables', (r) => {
     const s = server(r, 'manager');
     // La variable de météo passe par le système météo (durée, annonce, cohérence).

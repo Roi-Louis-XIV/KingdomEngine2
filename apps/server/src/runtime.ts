@@ -231,6 +231,21 @@ export class Runtimes {
     return summary;
   }
 
+  adminQuest(serverId: string, account: Account, playerId: string, cmd: 'complete' | 'abandon' | 'assign', questId?: string): string {
+    const engine = this.require(serverId);
+    let summary: string;
+    try {
+      summary = engine.adminQuest(playerId, cmd, questId);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'player.intervention', `${this.playerName(serverId, playerId)} : ${summary}`, { playerId, quest: { cmd, questId } });
+    this.platform.logActivity(serverId, playerId, null, `🛠️ Intervention de ${account.displayName} : ${summary}`);
+    this.emit({ type: 'changed', serverId });
+    return summary;
+  }
+
   setVariable(serverId: string, account: Account, variable: string, value: string | number): void {
     const engine = this.require(serverId);
     try {

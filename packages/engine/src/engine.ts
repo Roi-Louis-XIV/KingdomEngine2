@@ -12,7 +12,7 @@ import { createInitialState, newPlayer, syncStructure, type SessionState, type W
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
 import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
-import { dropExpiredQuest, questVisit } from './quests.ts';
+import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
@@ -196,6 +196,15 @@ export class Engine {
       const ctx = this.ctx(draft, { id: '', player: playerId, building: buildingId ?? this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: 0 });
       for (const a of actions) applyAction(ctx, a);
       return describeChanges(ctx);
+    });
+  }
+
+  /** Studio : valider, retirer ou donner la quête d'un joueur. */
+  adminQuest(playerId: Id, cmd: 'complete' | 'abandon' | 'assign', questId?: Id): string {
+    return this.transact((draft) => {
+      if (!draft.players[playerId]) throw new RuleError('Joueur inconnu.');
+      const ctx = this.ctx(draft, { id: '', player: playerId, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: 0 });
+      return adminQuest(ctx, cmd, questId);
     });
   }
 

@@ -87,9 +87,68 @@ export async function playerPage(main: HTMLElement, params: string[]) {
     );
   };
 
+  const questCmd = async (cmd: 'complete' | 'abandon' | 'assign', quest?: string) => {
+    try {
+      const r = await post(`/api/servers/${s.id}/players/${pid}/quest`, { cmd, quest });
+      toast(stripMd(r.summary));
+      await draw();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  };
+  let st: any = null;
+  /** Quête en cours : avancement, valider, retirer, ou en donner une. */
+  const questBlock = () => {
+    const defs = w.quests?.quests ?? [];
+    if (!defs.length) return null;
+    const cur = st.quest ? defs.find((q) => q.id === st.quest.id) : undefined;
+    const pick = { id: defs[0]!.id };
+    const stepTarget = (x: any) => (x.kind === 'visit' ? (x.building ? 1 : (x.count ?? 1)) : x.kind === 'deliver' ? x.qty : x.target);
+    return [
+      h('h2', null, 'Quête'),
+      cur
+        ? h(
+            'div',
+            null,
+            h('p', null, h('b', null, cur.name), st.quest.done ? h('span', { class: 'tag ok' }, 'terminée · récompense à récupérer') : h('span', { class: 'tag' }, 'en cours')),
+            h(
+              'ul',
+              { class: 'plain' },
+              cur.steps.map((x: any) => {
+                const n = st.quest.progress?.[x.id] ?? 0;
+                const t = stepTarget(x);
+                return h('li', null, `${n >= t ? '✅' : '⬜'} ${x.label} — ${Math.min(n, t)}/${t}`);
+              }),
+            ),
+            manager
+              ? h(
+                  'div',
+                  { class: 'actions' },
+                  st.quest.done ? null : h('button', { class: 'btn small primary', onclick: () => void questCmd('complete') }, '✅ Valider la quête'),
+                  h('button', { class: 'btn small', onclick: () => void questCmd('abandon') }, 'Retirer la quête'),
+                )
+              : null,
+          )
+        : h('p', { class: 'muted' }, 'Aucune quête en cours.'),
+      manager
+        ? h(
+            'div',
+            { class: 'actions' },
+            h(
+              'select',
+              { onchange: (e: Event) => (pick.id = (e.target as HTMLSelectElement).value) },
+              defs.map((q) => h('option', { value: q.id }, `${q.name}${st.questsDone?.includes(q.id) ? ' (déjà faite)' : ''}`)),
+            ),
+            h('button', { class: 'btn small', onclick: () => void questCmd('assign', pick.id) }, cur ? 'Remplacer par celle-ci' : 'Donner cette quête'),
+          )
+        : null,
+      st.questsDone?.length ? h('p', { class: 'muted' }, `Quêtes réussies : ${st.questsDone.map((id: string) => defs.find((q) => q.id === id)?.name ?? id).join(', ')}`) : null,
+    ];
+  };
+
   const draw = async () => {
     const p = await get(`/api/servers/${s.id}/players/${pid}`);
-    const st = p.state;
+    st = p.state;
     const itemName = (id: string) => {
       const i = w.items.find((x) => x.id === id);
       return i ? `${i.emoji ?? ''} ${i.name}` : id;
@@ -166,6 +225,7 @@ export async function playerPage(main: HTMLElement, params: string[]) {
                 ),
               )
             : h('p', { class: 'muted' }, 'Aucun métier dans ce monde.'),
+          questBlock(),
           w.items.some((i) => i.tool && st.items[i.id])
             ? [
                 h('h2', null, 'Outils'),
