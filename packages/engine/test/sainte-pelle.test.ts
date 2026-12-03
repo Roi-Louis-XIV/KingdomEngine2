@@ -662,3 +662,16 @@ test('l’accueil de la Taverne reste sous la limite Discord de 40 composants pe
   }
   assert.ok(max <= 38, `accueil de la Taverne : ${max} composants (40 max, avec la marge d’un message)`);
 });
+
+test('tous les emojis du monde sont acceptés par Discord (un seul pictogramme)', () => {
+  const seg = new Intl.Segmenter();
+  const bad: string[] = [];
+  JSON.stringify(load(), (_k, v) => {
+    if (v && typeof v === 'object' && typeof v.emoji === 'string' && v.emoji) {
+      const ok = [...seg.segment(v.emoji)].length === 1 && /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u.test(v.emoji);
+      if (!ok) bad.push(`${v.id ?? v.label ?? v.name} : ${v.emoji}`);
+    }
+    return v;
+  });
+  assert.deepEqual(bad, []);
+});

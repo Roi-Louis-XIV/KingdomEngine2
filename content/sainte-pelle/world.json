@@ -2522,25 +2522,25 @@
     {
       "id": "fleche",
       "name": "Flèche en fer",
-      "emoji": "➶",
+      "emoji": "🏹",
       "category": "Munitions"
     },
     {
       "id": "fleche_large",
       "name": "Flèche à tête large",
-      "emoji": "➶",
+      "emoji": "🏹",
       "category": "Munitions"
     },
     {
       "id": "carreau",
       "name": "Carreau d’arbalète",
-      "emoji": "➵",
+      "emoji": "🎯",
       "category": "Munitions"
     },
     {
       "id": "carreau_perforant",
       "name": "Carreau perforant",
-      "emoji": "➵",
+      "emoji": "🎯",
       "category": "Munitions"
     },
     {
@@ -14478,7 +14478,7 @@
             {
               "id": "fleches",
               "name": "Flèches en fer (×20)",
-              "emoji": "➶",
+              "emoji": "🏹",
               "description": "2 Lingot de fer",
               "durationSec": 60,
               "cooldownSec": 0,
@@ -14561,7 +14561,7 @@
             {
               "id": "fleches_large",
               "name": "Flèches à tête large (×12)",
-              "emoji": "➶",
+              "emoji": "🏹",
               "description": "3 Lingot de fer",
               "durationSec": 75,
               "cooldownSec": 0,
@@ -14655,7 +14655,7 @@
             {
               "id": "carreaux",
               "name": "Carreaux d’arbalète (×15)",
-              "emoji": "➵",
+              "emoji": "🎯",
               "description": "3 Lingot de fer",
               "durationSec": 75,
               "cooldownSec": 0,
@@ -14942,7 +14942,7 @@
             {
               "id": "carreaux_perforants",
               "name": "Carreaux perforants (×10)",
-              "emoji": "➵",
+              "emoji": "🎯",
               "description": "2 Lingot d’argent",
               "durationSec": 90,
               "cooldownSec": 0,
@@ -16511,7 +16511,7 @@
             {
               "id": "fleche",
               "name": "Flèche en fer",
-              "emoji": "➶",
+              "emoji": "🏹",
               "category": "Munitions",
               "stockItem": "fleche",
               "price": 2,
@@ -16524,7 +16524,7 @@
             {
               "id": "carreau",
               "name": "Carreau d’arbalète",
-              "emoji": "➵",
+              "emoji": "🎯",
               "category": "Munitions",
               "stockItem": "carreau",
               "price": 3,

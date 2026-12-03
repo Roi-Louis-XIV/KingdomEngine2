@@ -2180,6 +2180,12 @@ const pace = (() => {
   }
 }
 
+// Bêta du 3 décembre : Discord refuse les symboles ➶ et ➵ comme emoji (« Invalid emoji » à l'étal de Wagner).
+JSON.stringify(world, (k, v) => {
+  if (v && typeof v === 'object' && typeof v.emoji === 'string') v.emoji = v.emoji.replace('➶', '🏹').replace('➵', '🎯');
+  return v;
+});
+
 // La Taverne V11 parle d'« Énergie » : même statistique, renommée « Endurance » pour la bêta.
 const json = JSON.stringify(world, null, 2).replaceAll('Énergie', 'Endurance');
 mkdirSync(new URL('content/sainte-pelle/', root), { recursive: true });
