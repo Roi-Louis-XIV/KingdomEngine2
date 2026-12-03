@@ -201,6 +201,23 @@ export class Engine {
     });
   }
 
+  /** Studio : ajouter (qty > 0) ou retirer (qty < 0) des objets dans une réserve de bâtiment. */
+  adminStock(buildingId: Id, inventory: Id, item: Id, qty: number): string {
+    return this.transact((draft) => {
+      const b = this.world.buildings.find((x) => x.id === buildingId);
+      if (!b || !b.modules.some((m) => m.type === 'inventory' && m.id === inventory)) throw new RuleError('Réserve inconnue.');
+      if (!Number.isInteger(qty) || qty === 0) throw new RuleError('Quantité invalide.');
+      const ctx = this.ctx(draft, { id: '', player: '__studio__', building: b.id, screen: '', ui: {}, createdAt: 0 });
+      if (qty > 0) applyAction(ctx, { type: 'item.give', item, qty, inventory });
+      else {
+        const have = draft.inventories[`${b.id}/${inventory}`]?.[item] ?? 0;
+        applyAction(ctx, { type: 'item.take', item, qty: Math.min(have, -qty), inventory });
+      }
+      const name = this.world.items.find((i) => i.id === item)?.name ?? item;
+      return `${b.name} : ${qty > 0 ? '+' : ''}${qty} ${name} (réserve : ${draft.inventories[`${b.id}/${inventory}`]?.[item] ?? 0})`;
+    });
+  }
+
   /** Studio : valider, retirer ou donner la quête d'un joueur. */
   adminQuest(playerId: Id, cmd: 'complete' | 'abandon' | 'assign', questId?: Id): string {
     return this.transact((draft) => {

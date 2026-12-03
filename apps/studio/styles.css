@@ -647,3 +647,6 @@ body.mobile { background: var(--ink); }
 .sup-obj.live { border-color: #34c27d; box-shadow: 0 0 0 1px #34c27d inset; }
 .tag.live { color: #34c27d; border-color: #0a6b45; margin-left: 0; }
 .sup-obj .tag { margin-left: 0; }
+.bars.edit { grid-template-columns: minmax(120px, 1fr) 2fr auto auto; }
+.bars.edit .btn.small { padding: 0 8px; }
+.stock > .btn.small { margin-top: 6px; }

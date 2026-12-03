@@ -416,6 +416,13 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { summary, state: runtimes.require(s.id).player(r.params.pid!) };
   });
 
+  router.post('/api/servers/:id/buildings/:bid/stock', (r) => {
+    const s = server(r, 'manager');
+    const { inventory, item, qty } = r.body as { inventory?: string; item?: string; qty?: number };
+    if (!inventory || !item || typeof qty !== 'number') throw new HttpError(400, 'Réserve, objet et quantité requis.');
+    return { summary: runtimes.adminStock(s.id, me(r), r.params.bid!, inventory, item, qty) };
+  });
+
   router.post('/api/servers/:id/variables', (r) => {
     const s = server(r, 'manager');
     // La variable de météo passe par le système météo (durée, annonce, cohérence).

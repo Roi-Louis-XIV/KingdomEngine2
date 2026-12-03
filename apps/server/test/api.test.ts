@@ -158,6 +158,22 @@ test('supervision : tableau de tous les joueurs (lieu, métier, quêtes, objecti
   assert.equal(bad.status, 400);
 });
 
+test('réserves : le gestionnaire remet du stock dans un bâtiment (audité)', async () => {
+  const o = await louis.get(`/api/servers/${serverId}/overview`);
+  const b = o.data.buildings.find((x: any) => x.stocks.length);
+  const inv = b.stocks[0];
+  const it = inv.items[0];
+  const r = await louis.post(`/api/servers/${serverId}/buildings/${b.id}/stock`, { inventory: inv.id, item: it.item, qty: 7 });
+  assert.equal(r.status, 200);
+  const after = (await louis.get(`/api/servers/${serverId}/overview`)).data.buildings.find((x: any) => x.id === b.id).stocks[0].items.find((x: any) => x.item === it.item);
+  assert.equal(after.qty, it.qty + 7);
+  const back = await louis.post(`/api/servers/${serverId}/buildings/${b.id}/stock`, { inventory: inv.id, item: it.item, qty: -7 });
+  assert.equal(back.status, 200);
+  assert.equal((await louis.post(`/api/servers/${serverId}/buildings/${b.id}/stock`, { inventory: 'nope', item: it.item, qty: 1 })).status, 400);
+  const audit = await louis.get(`/api/servers/${serverId}/audit`);
+  assert.ok(audit.data.some((a: any) => a.action === 'stock.intervention' || /réserve/.test(a.summary)));
+});
+
 test('variables : changer la phase du scénario depuis le Studio', async () => {
   assert.equal((await louis.post(`/api/servers/${serverId}/variables`, { variable: 'phase', value: 'tempete' })).status, 200);
   assert.equal(app.runtimes.engine(serverId)!.variables.phase, 'tempete');

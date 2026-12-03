@@ -1,4 +1,4 @@
-import { h, clear, ago, toast, emptyState } from '../ui.ts';
+import { h, clear, ago, toast, emptyState, modal, selectField } from '../ui.ts';
 import { get, post } from '../api.ts';
 import { can, server } from '../store.ts';
 import { go } from '../main.ts';
@@ -9,6 +9,40 @@ export async function overviewPage(main: HTMLElement) {
   const page = h('div', { class: 'page' });
   main.append(page);
   let alive = true;
+
+  /** Remettre du stock (ou en retirer) dans une réserve de bâtiment. */
+  const restock = async (b: any, inv: any, item?: { item: string; name: string; qty: number }) => {
+    let items: { value: string; label: string }[] = [];
+    if (!item) {
+      const w = (await get(`/api/servers/${s.id}/world`)).world;
+      items = (w?.items ?? []).map((i: any) => ({ value: i.id, label: `${i.emoji ?? ''} ${i.name}`.trim() }));
+    }
+    const f = { item: item?.item ?? items[0]?.value ?? '', qty: 10 };
+    modal(
+      item ? `${item.name} · ${b.name}` : `Ajouter un objet · ${inv.name}`,
+      h(
+        'div',
+        { class: 'form' },
+        item ? h('p', { class: 'muted' }, `En réserve : ${item.qty}. Une quantité négative en retire.`) : selectField('Objet', f.item, items, (v) => (f.item = v)),
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Quantité à ajouter (négatif pour retirer)'), h('input', { type: 'number', value: '10', oninput: (e: Event) => (f.qty = Number((e.target as HTMLInputElement).value)) })),
+      ),
+      [
+        {
+          label: 'Appliquer',
+          onclick: async (close) => {
+            close();
+            try {
+              const r = await post(`/api/servers/${s.id}/buildings/${b.id}/stock`, { inventory: inv.id, item: f.item, qty: Math.trunc(f.qty) });
+              toast(r.summary);
+              await draw();
+            } catch (e) {
+              toast((e as Error).message, 'error');
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const draw = async () => {
     let o: any;
@@ -154,7 +188,7 @@ export async function overviewPage(main: HTMLElement) {
                       h('summary', null, inv.name, ' ', h('span', { class: 'muted' }, `${inv.items.filter((x: any) => x.urgency === 0).length} en alerte`)),
                       h(
                         'ul',
-                        { class: 'bars' },
+                        { class: can('manager') ? 'bars edit' : 'bars' },
                         inv.items.map((it: any) =>
                           h(
                             'li',
@@ -162,9 +196,11 @@ export async function overviewPage(main: HTMLElement) {
                             h('span', null, it.name),
                             h('span', { class: 'bar', role: 'meter', 'aria-valuenow': it.qty, 'aria-valuemax': it.target || it.qty, 'aria-label': it.name }, h('i', { style: `width:${Math.min(100, it.target ? (it.qty / it.target) * 100 : 100)}%` })),
                             h('b', null, it.target ? `${it.qty}/${it.target}` : String(it.qty)),
+                            can('manager') ? h('button', { class: 'btn small', title: 'Remettre du stock', onclick: () => void restock(b, inv, it) }, '±') : null,
                           ),
                         ),
                       ),
+                      can('manager') ? h('button', { class: 'btn small', onclick: () => void restock(b, inv) }, '＋ Ajouter un objet') : null,
                     ),
                   ),
                 ),

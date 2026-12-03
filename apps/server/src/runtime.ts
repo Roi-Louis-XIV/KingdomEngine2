@@ -246,6 +246,21 @@ export class Runtimes {
     return summary;
   }
 
+  adminStock(serverId: string, account: Account, building: string, inventory: string, item: string, qty: number): string {
+    const engine = this.require(serverId);
+    let summary: string;
+    try {
+      summary = engine.adminStock(building, inventory, item, qty);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'stock.intervention', summary, { building, inventory, item, qty });
+    this.platform.logActivity(serverId, null, building, `🛠️ Intervention de ${account.displayName} : ${summary}`);
+    this.emit({ type: 'changed', serverId });
+    return summary;
+  }
+
   setVariable(serverId: string, account: Account, variable: string, value: string | number): void {
     const engine = this.require(serverId);
     try {
