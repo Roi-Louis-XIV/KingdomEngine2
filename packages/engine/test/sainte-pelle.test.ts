@@ -725,3 +725,69 @@ test('remarques du 3 décembre : eau à faible ivresse, église sur place, temps
   const txt = p.text;
   assert.match(txt, /Temps restant : \*\*50 min\*\* \(fin à T\+60\)/);
 });
+
+test('échange entre joueurs : proposition, bannière, acceptation tout-ou-rien, cadeau, refus, expiration', () => {
+  const world = load();
+  const clock = new Clock();
+  let n = 0;
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded(), newId: () => `s${++n}` });
+  for (const id of ['a', 'b']) engine.acceptOath(id);
+  engine.eventControl(world.events![0]!.id, 'start');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 6 }, { type: 'item.give', item: 'titre_heros', qty: 1 }]);
+  const ecusB = engine.player('b')!.stats.ecus!;
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  const b = new Player(engine, 'b', 'place', 'Bob');
+  a.click('🎒 Mon inventaire').click('🤝 Échanger');
+  a.choose(/Avec qui/, 'b');
+  assert.ok(!a.options(/Que donnes-tu/).some((o) => o.value === 'titre_heros'), 'les titres ne s’échangent pas');
+  a.choose(/Que donnes-tu/, 'buche').choose(/^Combien \?/, '5');
+  a.choose(/Que demandes-tu/, '$money').choose(/Combien en retour/, '10');
+  a.click(/Proposer à Bob/);
+  assert.match(a.text, /En attente de sa réponse/);
+  assert.equal(engine.player('a')!.items.buche, 6, 'rien n’est prélevé avant l’acceptation');
+  // Bob voit une bannière sur son écran d'accueil, puis accepte.
+  b.refresh();
+  assert.match(b.text, /Alice\*\* te propose un échange : 5 × 🪵 Bûche contre 10/);
+  assert.ok(validateRendered(b.message).length === 0);
+  b.click('Voir l’échange').click('Accepter l’échange');
+  assert.equal(engine.player('a')!.items.buche, 1);
+  assert.equal(engine.player('b')!.items.buche, 5);
+  assert.equal(engine.player('b')!.stats.ecus, ecusB - 10);
+  assert.match(b.text, /Échange conclu/);
+  // Cadeau, puis refus.
+  a.refresh().choose(/Avec qui/, 'b').choose(/Que donnes-tu/, 'buche').choose(/^Combien \?/, '1').click(/Proposer à Bob/);
+  b.refresh().click('Refuser');
+  assert.equal(engine.player('a')!.items.buche, 1, 'refus : rien ne bouge');
+  // Expiration après 60 s.
+  a.refresh().choose(/Avec qui/, 'b').choose(/Que donnes-tu/, 'buche').choose(/^Combien \?/, '1').click(/Proposer à Bob/);
+  clock.advance(61);
+  engine.tick();
+  assert.match(a.refresh().text, /n’a pas répondu à temps/);
+  // Tout-ou-rien : Alice n'a plus sa bûche au moment où Bob accepte.
+  a.choose(/Avec qui/, 'b').choose(/Que donnes-tu/, 'buche').choose(/^Combien \?/, '1').click(/Proposer à Bob/);
+  engine.adminApply('a', undefined, [{ type: 'item.take', item: 'buche', qty: 1 }]);
+  b.refresh().click('Accepter l’échange');
+  assert.match(b.lastPrivate ?? b.text, /n’a plus ce qu’il proposait/);
+  assert.equal(engine.player('b')!.items.buche, 5);
+  for (const p of [a, b]) assert.deepEqual(validateRendered(p.refresh().message), []);
+});
+
+test('bannière d’échange sur l’accueil plein de la Taverne : le message reste sous 40 composants', () => {
+  const world = load();
+  const clock = new Clock();
+  let n = 0;
+  const engine = new Engine(world, undefined, { now: clock.now, random: seeded(), newId: () => `s${++n}` });
+  for (const id of ['a', 'b']) engine.acceptOath(id);
+  engine.eventControl(world.events![0]!.id, 'start');
+  for (let i = 0; i < 12; i++) {
+    clock.advance(60);
+    engine.tick();
+  }
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 2 }]);
+  const a = new Player(engine, 'a', 'taverne', 'Alice');
+  const b = new Player(engine, 'b', 'taverne', 'Bob');
+  a.click('🎒 Mon inventaire').click('🤝 Échanger').choose(/Avec qui/, 'b').choose(/Que donnes-tu/, 'buche').choose(/^Combien \?/, '1').click(/Proposer à Bob/);
+  b.refresh();
+  assert.match(b.text, /Alice\*\* te propose un échange/);
+  assert.deepEqual(validateRendered(b.message), []);
+});

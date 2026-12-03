@@ -8,12 +8,14 @@
  */
 import type { Action, Block, ButtonDef, CharacterDef, Id, Rule, ScreenDef, SoundCase, WorldDef, BuildingDef } from './model.ts';
 import type { RButton, RContainer, RenderedMessage, RTopLevel } from './components.ts';
+import { DISCORD_LIMITS, countComponents } from './components.ts';
 import { createInitialState, newPlayer, syncStructure, type SessionState, type WorldState } from './state.ts';
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
 import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
+import { expireTrades, incomingTrade } from './trade.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -368,6 +370,7 @@ export class Engine {
     // Duels : défis sans réponse et tours non joués.
     if (draft.duels && Object.keys(draft.duels).length) expireDuels(ctx, ctx.now);
     if (draft.diceDuels && Object.keys(draft.diceDuels).length) expireDiceDuels(ctx, ctx.now);
+    if (draft.trades && Object.keys(draft.trades).length) expireTrades(ctx, ctx.now);
     const changed = before !== JSON.stringify(draft);
     if (changed || ctx.events.length) {
       draft.revision += 1;
@@ -732,6 +735,26 @@ export class Engine {
       });
     };
     renderBlocks(screen.blocks, '', components, false);
+    let banners = 0;
+    // Proposition d'échange reçue : bannière en tête des autres écrans du lieu, avec un bouton pour y aller.
+    for (const m of b.modules) {
+      if (m.type !== 'trade' || !m.screen || m.screen === screen.id || !b.screens.some((x) => x.id === m.screen)) continue;
+      const inc = incomingTrade(ctx, b.id, m, session.player);
+      if (!inc) continue;
+      wakeAt = Math.min(wakeAt ?? Infinity, inc.until);
+      banners += 1;
+      components.unshift({
+        type: 'container',
+        accent: 0xc9a227,
+        children: [
+          {
+            type: 'section',
+            texts: [text(`📣 **${inc.from}** te propose un échange : ${inc.give} contre ${inc.ask}`.slice(0, 1500))],
+            accessory: { type: 'button', label: 'Voir l’échange', emoji: m.emoji ?? '🤝', style: 'success', customId: [sessionId, 'g', m.screen, '0'].join(SEP) },
+          },
+        ],
+      });
+    }
     // Défi de duel de dés reçu : bannière en tête des autres écrans du bâtiment, avec un bouton pour y aller.
     for (const m of b.modules) {
       if (m.type !== 'diceDuel' || !m.screen || m.screen === screen.id || !b.screens.some((x) => x.id === m.screen)) continue;
@@ -742,7 +765,8 @@ export class Engine {
       if (roll) {
         wakeAt = Math.min(wakeAt ?? Infinity, roll.until);
         const cur = this.world.stats.find((x) => x.id === m.currency);
-        components.unshift({
+        banners += 1;
+      components.unshift({
           type: 'container',
           accent: 0xc0392b,
           children: [
@@ -757,6 +781,7 @@ export class Engine {
       if (!inc) continue;
       wakeAt = Math.min(wakeAt ?? Infinity, inc.until);
       const cur = this.world.stats.find((x) => x.id === m.currency);
+      banners += 1;
       components.unshift({
         type: 'container',
         accent: 0xc9a227,
@@ -770,6 +795,7 @@ export class Engine {
       });
     }
     if (session.notice && !noticeShown) components.splice(Math.min(1, components.length), 0, text(session.notice));
+    fitDiscord(components, banners);
     return { message: { components }, wakeAt };
   }
 
@@ -900,4 +926,26 @@ export function locate(blocks: Block[], path: string): Block | undefined {
 /** Identité interne du moteur (« __ambience__ », « __pnj__ »…), jamais un joueur. */
 function isInternal(id: Id): boolean {
   return id.startsWith('__') && id.endsWith('__');
+}
+
+/**
+ * Filet de sécurité : Discord refuse un message de plus de 40 composants (« Invalid Form Body »).
+ * D'abord, les bannières en tête (défi, échange) deviennent une simple ligne de texte ;
+ * ensuite, les séparateurs disparaissent. Le contenu lui-même n'est jamais coupé.
+ */
+function fitDiscord(components: RTopLevel[], banners: number) {
+  const max = DISCORD_LIMITS.totalComponents;
+  const count = () => countComponents({ components });
+  for (let i = 0; i < banners && count() > max; i++) {
+    const c = components[i];
+    if (c?.type !== 'container') continue;
+    const lines = c.children.flatMap((x) => (x.type === 'section' ? x.texts.map((t) => t.content) : x.type === 'text' ? [x.content] : []));
+    components[i] = text(`${lines.join('\n')}\n-# Pour répondre : l’écran du jeu, ou 🎒 Mon inventaire → 🤝 Échanger.`);
+  }
+  if (count() <= max) return;
+  for (let i = components.length - 1; i >= 0 && count() > max; i--) {
+    const c = components[i]!;
+    if (c.type === 'separator') components.splice(i, 1);
+    else if (c.type === 'container') c.children = c.children.filter((x) => x.type !== 'separator');
+  }
 }

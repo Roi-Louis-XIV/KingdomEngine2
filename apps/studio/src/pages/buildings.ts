@@ -14,6 +14,7 @@ const MODULE_TYPES: { type: ModuleDef['type']; label: string; text: string }[] =
   { type: 'production', label: 'Atelier de production', text: 'Postes partagés, recettes par niveau, durée et expérience.' },
   { type: 'dialogue', label: 'Dialogue', text: 'Un personnage avec des sujets de conversation.' },
   { type: 'dice', label: 'Jeu de dés', text: 'Un duel de dés contre un personnage.' },
+  { type: 'trade', label: 'Échange entre joueurs', text: 'Deux joueurs présents échangent des objets ou de la monnaie (ou font un cadeau) : tout passe d’un coup à l’acceptation.' },
   { type: 'diceDuel', label: 'Duel de dés entre joueurs', text: 'Deux joueurs présents misent la même somme et lancent leurs dés : le plus gros total gagne tout.' },
   { type: 'activity', label: 'Activités', text: 'Récoltes et travaux temporisés, avec résultats aléatoires et outils.' },
   { type: 'objective', label: 'Objectif collectif', text: 'Tous les joueurs apportent des ressources vers un but commun.' },
@@ -114,6 +115,8 @@ function defaultModule(type: ModuleDef['type'], b: BuildingDef, w: WorldDef): Mo
       return { type, id, name: 'Dés', dice: 2, faces: 6, opponent: b.npc?.name ?? 'Le tavernier', texts: { win: '🏆 **Tu as gagné !**', lose: '😤 **Perdu !**', draw: '🤝 **Égalité !**' } };
     case 'diceDuel':
       return { type, id, name: 'Duel', emoji: '⚔️', dice: 2, faces: 6, currency: cur, stakes: [5, 10, 20, 50], expireSec: 30 };
+    case 'trade':
+      return { type, id, name: 'Échange', emoji: '🤝', currency: cur, expireSec: 60 };
     case 'activity':
       return { type, id, name: 'Activités', activities: [newActivity(w, [])] };
     case 'combat': {
@@ -666,6 +669,23 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
         h('div', { class: 'row-fields' }, selectField('Écran du jeu (un défi reçu s’affiche en bannière sur les autres écrans)', m.screen ?? '', b.screens.map((x) => ({ value: x.id, label: x.name })), (v) => (v ? (m.screen = v) : delete m.screen, changed()), { allowEmpty: 'Aucun' }), soundField(m, 'sound', 'Son du lancer des dés (salon vocal)', sounds, changed)),
       );
     }
+    case 'trade':
+      return h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, 'Un joueur choisit un autre joueur présent dans le salon vocal du lieu, ce qu’il donne (un objet de son sac ou de la monnaie) et ce qu’il demande en retour (ou rien : un cadeau). L’autre accepte ou refuse ; à l’acceptation, tout passe d’un coup. Repère de quête : « trade ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), selectField('Monnaie échangeable', m.currency, opts.stats(w), (v) => ((m.currency = v), changed())), field(m, 'expireSec', { label: 'Délai pour répondre (secondes)', type: 'number', min: 10, max: 600 }, changed)),
+        h(
+          'div',
+          { class: 'row-fields' },
+          selectField('Écran de l’échange (une proposition reçue s’affiche en bannière sur les autres écrans)', m.screen ?? '', b.screens.map((x) => ({ value: x.id, label: x.name })), (v) => (v ? (m.screen = v) : delete m.screen, changed()), { allowEmpty: 'Aucun' }),
+          h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Catégories qui ne s’échangent pas (séparées par des virgules)'), h('input', { class: 'input', value: (m.excludeCategories ?? []).join(', '), onchange: (e: Event) => {
+            const list = (e.target as HTMLInputElement).value.split(',').map((x) => x.trim()).filter(Boolean);
+            list.length ? (m.excludeCategories = list) : delete m.excludeCategories;
+            changed();
+          } })),
+        ),
+      );
     case 'combat':
       return combatEditor(w, b, m, changed, name, sounds);
   }
@@ -889,6 +909,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'dialogue', label: 'Dialogue', needs: 'dialogue' },
   { kind: 'dice', label: 'Jeu de dés', needs: 'dice' },
   { kind: 'diceDuel', label: 'Duel de dés entre joueurs', needs: 'diceDuel' },
+  { kind: 'trade', label: 'Échange entre joueurs', needs: 'trade' },
   { kind: 'combat.arena', label: 'Arène de combat', needs: 'combat' },
   { kind: 'activity.board', label: 'Tableau des activités', needs: 'activity' },
   { kind: 'objective.board', label: 'Objectif collectif', needs: 'objective' },
@@ -926,6 +947,8 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, dice: mod('dice') };
     case 'diceDuel':
       return { kind, diceDuel: mod('diceDuel') };
+    case 'trade':
+      return { kind, trade: mod('trade') };
     case 'combat.arena':
       return { kind, combat: mod('combat') };
     case 'activity.board':

@@ -1583,7 +1583,8 @@ const CHATTER = {
     [VEILLE, 'Des lampions sur la fontaine, des guirlandes au balcon… cette année, la fête sera la plus belle de la vallée !'],
     [VEILLE, 'N’oubliez pas d’apporter vos dons pour le banquet. Le village compte sur vous.'],
     [SIGNES, 'Ce ciel ne me dit rien qui vaille. Pressons-nous, il reste tant à préparer.'],
-    [SIGNES, 'Mine ou forge… J’espère que le conseil choisira sagement pour cette maudite pierre.'],
+    // Bêta du 3 décembre : Maëlis en parlait encore après le verdict (T+65).
+    [between(35, 65), 'Mine ou forge… J’espère que le conseil choisira sagement pour cette maudite pierre.'],
     [STORM, 'Restez à l’abri ! Personne ne sort sans raison tant que le vent souffle comme ça !'],
     [RELEVE, 'Courage, tout le monde ! Une pierre après l’autre, et Valbrume sera debout avant la messe.'],
     [RELEVE, 'Six éclats… Il faut les retrouver tous. Fouillez partout, même sous les feuilles.'],
@@ -2210,6 +2211,21 @@ JSON.stringify(world, (k, v) => {
 {
   const alcool = world.stats.find((x) => x.id === 'alcool');
   if (alcool) alcool.floorAtMin = true;
+}
+
+// Bêta du 3 décembre : échange entre joueurs (« très demandé »). Dans chaque lieu, depuis « Mon inventaire » :
+// proposer à un joueur présent un objet ou des écus, contre autre chose ou rien (cadeau). Les titres ne s'échangent pas.
+for (const b of world.buildings) {
+  if (b.modules.some((m) => m.type === 'trade')) continue;
+  b.modules.push({ type: 'trade', id: 'echange', name: 'Échange', emoji: '🤝', currency: 'ecus', expireSec: 60, screen: 'echange', excludeCategories: ['Titres'] });
+  b.screens.push({
+    id: 'echange',
+    name: 'Échange',
+    blocks: [notice(), widget({ kind: 'trade', trade: 'echange' }), buttons([go('↩️ Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echange')])],
+  });
+  const inv = b.screens.find((x) => x.id === 'inventaire');
+  const row = inv?.blocks.findLast((x) => x.type === 'buttons');
+  if (row && row.buttons.length < 5) row.buttons.splice(1, 0, go('🤝 Échanger', 'echange', { style: 'success' }));
 }
 
 // La Taverne V11 parle d'« Énergie » : même statistique, renommée « Endurance » pour la bêta.

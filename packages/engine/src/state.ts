@@ -35,6 +35,8 @@ export interface PlayerState {
   lastDuel?: string;
   /** Dernier résultat de duel de dés (affiché un moment aux deux joueurs). */
   lastDiceDuel?: { text: string; at: number };
+  /** Dernier échange (conclu, refusé, expiré), affiché sur l'écran de l'échange. */
+  lastTrade?: { text: string; at: number };
   /** Instant où le joueur a prêté serment (dotation versée une seule fois). */
   oathAt?: number;
 }
@@ -118,6 +120,20 @@ export interface WorldState {
   duels?: Record<Id, DuelState>;
   /** Défis de duel de dés en attente de réponse (rien n'est prélevé avant l'acceptation). */
   diceDuels?: Record<Id, DiceDuelState>;
+  /** Propositions d'échange en attente de réponse (rien n'est transféré avant l'acceptation). */
+  trades?: Record<Id, TradeState>;
+}
+
+export interface TradeState {
+  id: Id;
+  /** Clé `${bâtiment}/${module}`. */
+  key: string;
+  from: Id;
+  to: Id;
+  give: { item?: Id; money?: boolean; qty: number };
+  /** null : cadeau. */
+  ask: { item?: Id; money?: boolean; qty: number } | null;
+  createdAt: number;
 }
 
 export interface DiceDuelState {

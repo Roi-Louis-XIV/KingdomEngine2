@@ -540,6 +540,7 @@ export type ModuleDef =
   | DialogueModule
   | DiceModule
   | DiceDuelModule
+  | TradeModule
   | ActivityModule
   | ObjectiveModule
   | CombatModule;
@@ -689,6 +690,25 @@ export interface DiceDuelModule {
   screen?: Id;
   /** Son joué au lancer des dés. */
   sound?: Id;
+}
+
+/**
+ * Échange entre joueurs présents dans le même lieu : l'un propose (un objet ou de la monnaie, contre autre chose
+ * ou rien), l'autre accepte ou refuse ; tout est transféré d'un coup à l'acceptation. Voir trade.ts.
+ */
+export interface TradeModule {
+  type: 'trade';
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Monnaie échangeable. */
+  currency: Id;
+  /** Délai pour répondre, en secondes (défaut 60). */
+  expireSec?: number;
+  /** Écran de l'échange : une proposition reçue s'affiche en bannière sur les autres écrans du lieu. */
+  screen?: Id;
+  /** Catégories d'objets qui ne s'échangent pas (ex. « Titres »). */
+  excludeCategories?: string[];
 }
 
 /**
@@ -848,6 +868,8 @@ export type WidgetDef =
   | { kind: 'dice'; dice: Id; accent?: number }
   /** live : seulement les duels en direct (pour les spectateurs, ex. écran des jeux). */
   | { kind: 'diceDuel'; diceDuel: Id; accent?: number; live?: boolean }
+  /** Échange entre joueurs présents (module trade). */
+  | { kind: 'trade'; trade: Id; accent?: number }
   /** Arène : chasse aux créatures et duels entre joueurs (module de combat). */
   | {
       kind: 'combat.arena';

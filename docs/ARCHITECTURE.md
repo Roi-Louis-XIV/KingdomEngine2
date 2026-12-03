@@ -230,3 +230,10 @@ Voir `packages/engine/src/model.ts`.
 - Ambiances et musiques : une clé en plusieurs fichiers numérotés (ex. `taverne-soiree-1` à `-4`, quatre musiques) devient une liste de lecture aléatoire (`Mixer.setAmbience` avec plusieurs chemins) : un morceau au hasard, puis un autre à la fin, jamais le même deux fois de suite. Même liste et même volume : le morceau en cours continue. Un seul fichier : joué en boucle.
 - Les bruitages (sons joués sans personnage) se superposent dans le mixeur (`Mixer.effect`, 6 au plus par salon) : ils n'attendent pas la réplique en cours et ne la bloquent pas. Les répliques des personnages restent en file, l'une après l'autre.
 - Bêta : bruitages de travail `foret-hache`, `mine-pioche`, `ferme-faux`, `pont-ligne`, `forge-fonte`, `forge-marteau` (coûts `audio.play` des activités) et `taverne-marmite`, `taverne-brassin` (`ProductionModule.startSound`).
+
+## Échange entre joueurs (module `trade`, 3 décembre)
+- `packages/engine/src/trade.ts`, widget `trade`, état `WorldState.trades`, `PlayerState.lastTrade`.
+- Un joueur choisit un partenaire présent dans le lieu (session ouverte), ce qu'il donne (objet de son sac ou monnaie `currency`) et ce qu'il demande (objet, monnaie, ou rien : cadeau). Rien n'est prélevé avant l'acceptation ; à l'acceptation, les deux côtés passent dans la même transaction (tout ou rien). Expiration `expireSec` (60 s), ou si l'un quitte le lieu. Catégories exclues : `excludeCategories` (ex. Titres). Repère de quête : `trade`.
+- Proposition reçue : bannière en tête des autres écrans du lieu (bouton vers `screen`).
+- Filet de sécurité (`fitDiscord` dans engine.ts) : au-delà de 40 composants, les bannières deviennent une ligne de texte, puis les séparateurs disparaissent.
+- Voix des PNJ : `settings.voiceVolume` (multiplié au volume du lieu), appliqué par le mixeur du serveur, donc identique quel que soit le bot vocal.

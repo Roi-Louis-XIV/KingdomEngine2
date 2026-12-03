@@ -5122,6 +5122,18 @@
               }
             }
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -5832,6 +5844,15 @@
                   }
                 },
                 {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -5916,6 +5937,43 @@
             },
             {
               "type": "notice"
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
             }
           ]
         }
@@ -8217,6 +8275,18 @@
               }
             }
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -9059,6 +9129,15 @@
                   }
                 },
                 {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -9687,6 +9766,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -11209,6 +11325,18 @@
             5,
             10
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -11697,6 +11825,15 @@
                       "goto": "accueil"
                     }
                   }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -12432,6 +12569,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -16581,6 +16755,18 @@
             5,
             10
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -17074,6 +17260,15 @@
                       "goto": "accueil"
                     }
                   }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -17928,6 +18123,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -19250,6 +19482,18 @@
             5,
             10
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -19687,6 +19931,15 @@
                       "goto": "accueil"
                     }
                   }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -20172,6 +20425,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -21326,6 +21616,18 @@
             5,
             10
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -21742,6 +22044,15 @@
                   }
                 },
                 {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -22144,6 +22455,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -22777,6 +23125,18 @@
             5,
             10
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -23181,6 +23541,15 @@
                       "goto": "accueil"
                     }
                   }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -23666,6 +24035,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
                     }
                   }
                 }
@@ -24218,6 +24624,18 @@
               ]
             }
           ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange",
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -24600,6 +25018,15 @@
                   }
                 },
                 {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -24683,6 +25110,43 @@
             },
             {
               "type": "notice"
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
             }
           ]
         }
@@ -25015,7 +25479,7 @@
                       "type": "variable",
                       "variable": "t",
                       "op": "lt",
-                      "value": 85
+                      "value": 65
                     }
                   ]
                 },

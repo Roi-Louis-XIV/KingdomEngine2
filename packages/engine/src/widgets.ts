@@ -30,6 +30,7 @@ import {
   levelTooLow,
 } from './rules.ts';
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
+import { renderTrade, handleTrade } from './trade.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -808,6 +809,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'diceDuel':
       return (w.live ? renderDiceDuelLive : renderDiceDuel)(env, findModule(ctx.building, w.diceDuel, 'diceDuel'), w.accent);
 
+    case 'trade':
+      return renderTrade(env, findModule(ctx.building, w.trade, 'trade'), w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -1384,6 +1388,9 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'diceDuel':
       return handleDiceDuel(env, findModule(ctx.building, w.diceDuel, 'diceDuel'), verb, arg, values);
+
+    case 'trade':
+      return handleTrade(env, findModule(ctx.building, w.trade, 'trade'), verb, arg, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

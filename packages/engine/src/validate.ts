@@ -378,6 +378,11 @@ export function validateWorld(w: WorldDef): Issue[] {
         case 'dice':
           if (m.dice < 1 || m.faces < 2) err(where, 'dés invalides');
           break;
+        case 'trade':
+          if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
+          if (m.expireSec !== undefined && m.expireSec < 10) err(where, 'délai de réponse trop court (10 s minimum)');
+          if (m.screen) screen(m.screen, where);
+          break;
         case 'diceDuel':
           if (m.dice < 1 || m.faces < 2) err(where, 'dés invalides');
           if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
@@ -483,6 +488,9 @@ export function validateWorld(w: WorldDef): Issue[] {
           break;
         case 'diceDuel':
           modOf(wd.diceDuel, 'diceDuel', where);
+          break;
+        case 'trade':
+          modOf(wd.trade, 'trade', where);
           break;
         case 'combat.arena':
           modOf(wd.combat, 'combat', where);
