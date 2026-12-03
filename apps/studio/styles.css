@@ -682,3 +682,10 @@ body.mobile { background: var(--ink); }
 .map-tile .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .map-tile .actions select { flex: 1 1 100%; }
 .map-legend select { width: auto; max-width: 280px; }
+
+.map-cell { position: relative; }
+.map-pin { position: absolute; right: -4px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #34c27d; color: #000; font: 700 10px/15px system-ui, sans-serif; text-align: center; pointer-events: none; }
+.map-pin.going { right: auto; left: -5px; background: #e0b04f; font-size: 9px; }
+.map-people { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid #0a6b45; border-radius: 6px; }
+button.link { background: none; border: 0; padding: 0; color: #34c27d; cursor: pointer; font: inherit; }
+button.link:hover { text-decoration: underline; }

@@ -54,7 +54,11 @@ function defaultMap(w: WorldDef): MapDef {
   };
 }
 
+/** Rafraîchissement en direct de la page (un seul à la fois, même quand la page se redessine). */
+let activePoll: ReturnType<typeof setInterval> | undefined;
+
 export async function mapPage(main: HTMLElement) {
+  clearInterval(activePoll);
   const d = await draft();
   const w = d.world;
   const s = server()!;
@@ -96,8 +100,25 @@ export async function mapPage(main: HTMLElement) {
   const tileBox = h('div', { class: 'map-tile' });
 
   const builtAt = (x: number, y: number) => Object.entries(live.built ?? {}).find(([, b]) => b.x === x && b.y === y)?.[0];
+  /** Joueurs présents sur chaque case (position, case de départ par défaut) et joueurs en route vers elle. */
+  const whereabouts = () => {
+    const here = new Map<string, string[]>();
+    const going = new Map<string, string[]>();
+    for (const p of live.players ?? []) {
+      const k = p.pos ?? `${m.origin.x},${m.origin.y}`;
+      here.set(k, [...(here.get(k) ?? []), p.name]);
+      if (p.trip && p.trip.kind !== 'investigate') going.set(p.trip.tile, [...(going.get(p.trip.tile) ?? []), p.name]);
+    }
+    return { here, going };
+  };
+  const tripLabel = (t: { kind: string; tile: string; endsAt: number }) => {
+    const [x, y] = t.tile.split(',').map(Number);
+    const left = Math.max(0, Math.round((t.endsAt - Date.now()) / 60000));
+    return `${t.kind === 'explore' ? 'explore' : t.kind === 'travel' ? 'en route vers' : 'fouille'} ${t.kind === 'investigate' ? '' : coord(x!, y!)} · ${left ? `encore ${left} min` : 'arrivé·e, doit cliquer « Rentrer »'}`;
+  };
   const drawGrid = () => {
     const seen = new Set(live.players?.find((p) => p.id === viewer)?.seen ?? []);
+    const { here, going } = whereabouts();
     const cells: HTMLElement[] = [];
     cells.push(h('div', { class: 'map-head' }));
     for (let x = 0; x < m.width; x++) cells.push(h('div', { class: 'map-head' }, coord(x, 0).replace(/\d+$/, '')));
@@ -112,12 +133,15 @@ export async function mapPage(main: HTMLElement) {
         const isOrigin = m.origin.x === x && m.origin.y === y;
         const fog = viewer && !seen.has(`${x},${y}`);
         const passage = m.passages?.some((p) => (p.from.x === x && p.from.y === y) || (p.to.x === x && p.to.y === y));
+        const k = `${x},${y}`;
+        const people = here.get(k) ?? [];
+        const coming = going.get(k) ?? [];
         cells.push(
           h(
             'button',
             {
               class: `map-cell${fixed ? ' fixed' : ''}${isOrigin ? ' origin' : ''}${t.blocked ? ' blocked' : ''}${fog ? ' fog' : ''}${selected?.x === x && selected?.y === y ? ' sel' : ''}${passage ? ' passage' : ''}`,
-              title: `${coord(x, y)} · ${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}`,
+              title: `${coord(x, y)} · ${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}${people.length ? `\n🧍 ${people.join(', ')}` : ''}${coming.length ? `\n🧭 en route : ${coming.join(', ')}` : ''}`,
               onclick: () => {
                 selected = { x, y };
                 drawGrid();
@@ -125,6 +149,8 @@ export async function mapPage(main: HTMLElement) {
               },
             },
             b?.emoji ?? (site ? '🏗️' : t.emoji),
+            people.length ? h('span', { class: 'map-pin' }, String(people.length)) : null,
+            coming.length ? h('span', { class: 'map-pin going' }, '🧭') : null,
           ),
         );
       }
@@ -145,9 +171,20 @@ export async function mapPage(main: HTMLElement) {
       if (!f) m.tiles.push((f = { x, y, terrain: t.id }));
       return f;
     };
+    const k = `${x},${y}`;
+    const present = (live.players ?? []).filter((p) => (p.pos ?? `${m.origin.x},${m.origin.y}`) === k);
+    const coming = (live.players ?? []).filter((p) => p.trip && p.trip.kind !== 'investigate' && p.trip.tile === k);
     clear(
       tileBox,
       h('h3', null, `${coord(x, y)} · ${t.emoji} ${fixed?.name ?? t.name}`),
+      present.length || coming.length
+        ? h(
+            'div',
+            { class: 'map-people' },
+            present.map((p) => h('div', null, `🧍 ${p.name}`, p.trip ? h('span', { class: 'muted small' }, ` · ${tripLabel(p.trip)}`) : null)),
+            coming.map((p) => h('div', { class: 'muted' }, `🧭 ${p.name} arrive · ${tripLabel(p.trip!)}`)),
+          )
+        : null,
       h('p', { class: 'muted small' }, fixed ? 'Case placée à la main.' : 'Case tirée au hasard (selon le poids des terrains et la graine).', m.origin.x === x && m.origin.y === y ? ' ⭐ Case de départ.' : ''),
       editable
         ? h(
@@ -321,7 +358,13 @@ export async function mapPage(main: HTMLElement) {
             { class: 'plain' },
             (live.players ?? []).map((p) => {
               const pos = p.pos ? p.pos.split(',').map(Number) : [m.origin.x, m.origin.y];
-              return h('li', null, h('b', null, p.name), ` · ${p.seen.length} case(s) connue(s) · à ${coord(pos[0]!, pos[1]!)}`, p.trip ? h('span', { class: 'muted small' }, ` · ${p.trip.kind === 'explore' ? 'explore' : p.trip.kind === 'travel' ? 'en route' : 'fouille'}`) : null);
+              return h(
+                'li',
+                null,
+                h('button', { class: 'link', title: 'Voir sa case sur la carte', onclick: () => ((selected = { x: pos[0]!, y: pos[1]! }), drawGrid(), drawTile(), gridBox.scrollIntoView({ behavior: 'smooth', block: 'center' })) }, `🧍 ${p.name}`),
+                ` · à ${coord(pos[0]!, pos[1]!)} · ${p.seen.length} case(s) connue(s)`,
+                p.trip ? h('span', { class: 'muted small' }, ` · ${tripLabel(p.trip)}`) : null,
+              );
             }),
           ),
           h('h3', null, '🏗️ Chantiers'),
@@ -349,6 +392,19 @@ export async function mapPage(main: HTMLElement) {
   drawPassages();
   drawPlans();
   drawLive();
+  // Positions des joueurs en direct : rafraîchies toutes les 10 secondes (sans toucher à ce que l'on est en train de saisir).
+  const poll = (activePoll = setInterval(() => {
+    if (!live.map || !main.querySelector('.map-page')) return clearInterval(poll);
+    void get<Live>(`/api/servers/${s.id}/map`)
+      .then((d) => {
+        live = d;
+        drawGrid();
+        drawLive();
+        const editing = document.activeElement && tileBox.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        if (!editing) drawTile();
+      })
+      .catch(() => {});
+  }, 10_000));
   clear(
     main,
     h(
@@ -363,7 +419,7 @@ export async function mapPage(main: HTMLElement) {
         h(
           'div',
           { class: 'map-legend muted small' },
-          '⭐ bordure verte : départ · bordure claire : case fixée à la main · pointillés : passage · 🏗️ chantier. ',
+          '⭐ bordure verte : départ · bordure claire : case fixée à la main · pointillés : passage · 🏗️ chantier · pastille : joueurs présents · 🧭 joueurs en route. ',
           live.players?.length
             ? selectField(null, viewer, live.players.map((p) => ({ value: p.id, label: `Brouillard de ${p.name}` })), (v) => ((viewer = v), drawGrid()), { allowEmpty: 'Tout voir' })
             : null,
@@ -376,6 +432,7 @@ export async function mapPage(main: HTMLElement) {
       h('section', { class: 'block' }, h('h2', null, 'En direct'), liveBox),
     ),
   );
+  return () => clearInterval(poll);
 }
 
 function terrainEditor(w: WorldDef, m: MapDef, t: TerrainDef, changed: () => void, remove: () => void) {
