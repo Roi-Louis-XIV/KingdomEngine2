@@ -612,6 +612,16 @@ export class Engine {
     return { sound: l.sound, every: l.every, until: l.until, since: l.since };
   }
 
+  /** Un objectif collectif accepte-t-il des contributions maintenant (sa fenêtre « when ») ? */
+  objectiveOpen(buildingId: Id, objectiveId: Id): boolean {
+    const b = this.world.buildings.find((x) => x.id === buildingId);
+    const m = b?.modules.find((x) => x.type === 'objective' && x.id === objectiveId);
+    if (!b || !m || m.type !== 'objective') return false;
+    if (!m.when) return true;
+    const ctx = this.ctx(structuredClone(this.state), { id: '', player: '__supervision__', building: b.id, screen: '', ui: {}, createdAt: 0 });
+    return evaluate(ctx, m.when).ok;
+  }
+
   /** Le monde est-il fermé (world.closure) ? */
   isClosed(): boolean {
     const c = this.world.closure;

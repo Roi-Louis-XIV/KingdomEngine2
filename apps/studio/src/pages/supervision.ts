@@ -20,7 +20,7 @@ type Sup = {
     questsDone: string[];
     contributions: Record<string, number>;
   }[];
-  objectives: { key: string; building: string; name: string; emoji: string; percent: number; completed: boolean; total: number; count: number }[];
+  objectives: { key: string; building: string; name: string; emoji: string; open: boolean; percent: number; completed: boolean; total: number; count: number }[];
   quests: { id: string; name: string; difficulty: number }[];
 };
 
@@ -40,7 +40,7 @@ export async function supervisionPage(main: HTMLElement) {
   const totalContrib = (p: Sup['players'][number]) => Object.values(p.contributions).reduce((a, b) => a + b, 0);
 
   const draw = () => {
-    const objs = data.objectives.filter((o) => o.total > 0 || o.percent > 0);
+    const objs = data.objectives.filter((o) => o.open || o.total > 0 || o.percent > 0);
     const players = data.players
       .filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
       .sort((a, b) => {
@@ -85,14 +85,18 @@ export async function supervisionPage(main: HTMLElement) {
             'section',
             { class: 'block' },
             h('h2', null, 'Objectifs collectifs'),
+            h('p', { class: 'muted' }, 'Les tâches communes du village (fête, récolte, urgences, chantier). Ce ne sont pas des quêtes : tout le monde y dépose.'),
             h(
               'div',
               { class: 'sup-objs' },
-              data.objectives.map((o) =>
+              [...data.objectives]
+                .sort((a, b) => Number(b.open && !b.completed) - Number(a.open && !a.completed))
+                .map((o) =>
                 h(
                   'div',
-                  { class: `sup-obj${o.completed ? ' ok' : ''}${!o.total && !o.percent ? ' idle' : ''}` },
+                  { class: `sup-obj${o.completed ? ' ok' : ''}${o.open && !o.completed ? ' live' : ''}${!o.open && !o.total && !o.percent ? ' idle' : ''}` },
                   h('div', { class: 'sup-obj-head' }, h('b', null, `${o.emoji} ${o.name}`), h('span', { class: 'muted' }, o.building)),
+                  h('div', null, o.completed ? h('span', { class: 'tag ok' }, 'réussi') : o.open ? h('span', { class: 'tag live' }, '● ouvert maintenant') : h('span', { class: 'tag' }, o.total || o.percent ? 'fermé' : 'pas encore ouvert')),
                   h('div', { class: 'bar' }, h('i', { style: `width:${o.percent}%` })),
                   h('div', { class: 'sup-obj-foot' }, h('b', null, o.completed ? '✅ Réussi' : `${o.percent} %`), h('span', { class: 'muted' }, `${o.total} dépôt(s) · ${o.count} joueur(s)`)),
                 ),

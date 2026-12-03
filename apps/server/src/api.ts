@@ -343,7 +343,7 @@ export function registerApi(router: Router, deps: ApiDeps) {
         const st = snap.objectives?.[`${b.id}/${m.id}`];
         const total = Object.values(m.goals).reduce((x, y) => x + y, 0);
         const done = Object.entries(m.goals).reduce((x, [it, g]) => x + Math.min(g, st?.progress[it] ?? 0), 0);
-        return [{ key: `${b.id}/${m.id}`, building: b.name, name: m.name, emoji: m.emoji ?? b.emoji ?? '', percent: Math.floor((done / Math.max(1, total)) * 100), completed: !!st?.completedAt, contributors: st?.contributors ?? {} }];
+        return [{ key: `${b.id}/${m.id}`, building: b.name, name: m.name, emoji: m.emoji ?? b.emoji ?? '', open: engine.objectiveOpen(b.id, m.id), percent: Math.floor((done / Math.max(1, total)) * 100), completed: !!st?.completedAt, contributors: st?.contributors ?? {} }];
       }),
     );
     // Dernier lieu ouvert par chaque joueur (sa session la plus récente).

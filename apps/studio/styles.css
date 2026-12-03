@@ -644,3 +644,6 @@ body.mobile { background: var(--ink); }
 .sup-detail td { background: var(--ink-2); }
 .sup-detail .tag { margin: 2px 4px 2px 0; }
 .tag.warn { color: #e0b04f; border-color: #8a6a22; }
+.sup-obj.live { border-color: #34c27d; box-shadow: 0 0 0 1px #34c27d inset; }
+.tag.live { color: #34c27d; border-color: #0a6b45; margin-left: 0; }
+.sup-obj .tag { margin-left: 0; }

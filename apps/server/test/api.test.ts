@@ -151,6 +151,7 @@ test('supervision : tableau de tous les joueurs (lieu, métier, quêtes, objecti
   assert.equal(p.jobs[0].name.length > 0, true);
   assert.ok(Array.isArray(p.questsDone));
   assert.ok(Array.isArray(r.data.objectives));
+  assert.ok(r.data.objectives.every((o: any) => typeof o.open === 'boolean'));
   const q = await louis.post(`/api/servers/${serverId}/players/42/quest`, { cmd: 'complete' });
   assert.equal(q.status, 400, 'pas de quête en cours');
   const bad = await louis.post(`/api/servers/${serverId}/players/42/quest`, { cmd: 'supprimer' });
