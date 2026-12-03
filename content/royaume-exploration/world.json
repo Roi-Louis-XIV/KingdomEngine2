@@ -4,7 +4,7 @@
   "name": "Le Royaume — exploration",
   "description": "Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble. (Mode test rapide : environ 20 secondes pour chaque action.)",
   "settings": {
-    "maxActiveJobs": 3,
+    "maxActiveJobs": 1,
     "maxActivities": 1,
     "hideAboveLevel": true,
     "voiceVolume": 0.6,
@@ -11704,7 +11704,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "⛏️ *Pour travailler ici, prends le métier de mineur.* Jusqu’à 3 métiers à la fois.",
+                  "text": "⛏️ *Pour travailler ici, prends le métier de mineur.* Un seul métier à la fois.",
                   "visibleIf": {
                     "type": "not",
                     "condition": {
@@ -17435,7 +17435,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🔨 *Pour travailler ici, prends le métier de forgeron.* Jusqu’à 3 métiers à la fois.",
+                  "text": "🔨 *Pour travailler ici, prends le métier de forgeron.* Un seul métier à la fois.",
                   "visibleIf": {
                     "type": "not",
                     "condition": {
@@ -20157,7 +20157,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🪓 *Pour travailler ici, prends le métier de bûcheron.* Jusqu’à 3 métiers à la fois.",
+                  "text": "🪓 *Pour travailler ici, prends le métier de bûcheron.* Un seul métier à la fois.",
                   "visibleIf": {
                     "type": "not",
                     "condition": {
@@ -22292,7 +22292,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🌾 *Pour travailler ici, prends le métier de fermier.* Jusqu’à 3 métiers à la fois.",
+                  "text": "🌾 *Pour travailler ici, prends le métier de fermier.* Un seul métier à la fois.",
                   "visibleIf": {
                     "type": "not",
                     "condition": {
@@ -23802,7 +23802,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🎣 *Pour travailler ici, prends le métier de pêcheur.* Jusqu’à 3 métiers à la fois.",
+                  "text": "🎣 *Pour travailler ici, prends le métier de pêcheur.* Un seul métier à la fois.",
                   "visibleIf": {
                     "type": "not",
                     "condition": {

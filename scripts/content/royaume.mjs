@@ -375,8 +375,8 @@ const beta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)
 const CALME = { t: 5, acte: 'veille', phase: 'calme', meteo: 'soleil', monde: 'ouvert', apocalypse: 'non' };
 const betaVariables = beta.variables.map((v) => (v.id in CALME ? { ...v, initial: CALME[v.id] } : v));
 const BETA_LIEUX = ['taverne', 'mine', 'forge', 'foret', 'ferme', 'pont', 'eglise'];
-// Ici on peut exercer jusqu'à 3 métiers (un seul pendant la bêta).
-const betaBuildings = JSON.parse(JSON.stringify(beta.buildings.filter((b) => BETA_LIEUX.includes(b.id))).replaceAll('Un seul métier à la fois.', 'Jusqu’à 3 métiers à la fois.'));
+// Les lieux de la bêta n'acceptent qu'un métier à la fois (« Devenir forgeron »… seulement sans métier) : le monde fait de même.
+const betaBuildings = beta.buildings.filter((b) => BETA_LIEUX.includes(b.id));
 // Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
 const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
 
@@ -437,7 +437,7 @@ const world = {
   id: 'royaume-exploration',
   name: 'Le Royaume — exploration',
   description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
-  settings: { maxActiveJobs: 3, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
+  settings: { maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
   // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
   stats: [...beta.stats, ...stats.filter((x) => !beta.stats.some((y) => y.id === x.id))],
   items: [...beta.items, ...items.filter((x) => !beta.items.some((y) => y.id === x.id))],
