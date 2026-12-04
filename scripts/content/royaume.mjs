@@ -467,8 +467,8 @@ const place = {
   entrance: { text: 'Le cœur du Royaume : d’ici partent toutes les expéditions.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
   modules: [
     // La Monnaie royale : le métal à frapper (world.economy.mint).
-    { type: 'inventory', id: 'coffre', name: 'Coffre de la Monnaie', emoji: '⚒️', max: 400, initial: { lingot: 20, minerai: 30 }, targets: { minerai: 90, lingot: 30 } },
-    { type: 'contracts', id: 'commandes-monnaie', name: 'Commandes de la Monnaie', emoji: '⚒️', inventory: 'coffre', currency: 'ecus', batch: 20, maxOpen: 2, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
+    { type: 'inventory', id: 'coffre', name: 'Coffre de la Monnaie', emoji: '⚒️', max: 400, initial: { lingot: 20, minerai: 30 }, targets: { minerai_cuivre: 60, minerai_etain: 60, minerai: 90, lingot: 30, minerai_argent: 30, minerai_or: 15 } },
+    { type: 'contracts', id: 'commandes-monnaie', name: 'Commandes de la Monnaie', emoji: '⚒️', inventory: 'coffre', currency: 'ecus', batch: 20, maxOpen: 4, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
     { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, blason: 10, banniere: 5, statue: 2 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
@@ -760,7 +760,19 @@ const world = {
     mint: {
       building: 'place',
       inventory: 'coffre',
-      recipes: [{ inputs: { lingot: 1 }, coins: 60 }, { inputs: { minerai: 3 }, coins: 25 }],
+      // Chaque métal vaut plus ou moins à la frappe (Louis, 4 décembre) ; le métal courant part en premier,
+      // l'or et l'argent restent en réserve tant qu'il en reste.
+      recipes: [
+        { inputs: { minerai_cuivre: 1 }, coins: 6 },
+        { inputs: { minerai_etain: 1 }, coins: 6 },
+        { inputs: { minerai: 1 }, coins: 8 },
+        { inputs: { lingot_bronze: 1 }, coins: 50 },
+        { inputs: { lingot: 1 }, coins: 60 },
+        { inputs: { minerai_argent: 1 }, coins: 20 },
+        { inputs: { lingot_argent: 1 }, coins: 140 },
+        { inputs: { minerai_or: 1 }, coins: 40 },
+        { inputs: { lingot_or: 1 }, coins: 300 },
+      ],
       breakChance: 0.08,
       repair: { planche: 20, buche: 30, lingot: 5 },
       repairRewards: [stat('ecus', 3), xp(2)],

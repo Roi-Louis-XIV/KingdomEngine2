@@ -4638,15 +4638,57 @@
       "recipes": [
         {
           "inputs": {
+            "minerai_cuivre": 1
+          },
+          "coins": 6
+        },
+        {
+          "inputs": {
+            "minerai_etain": 1
+          },
+          "coins": 6
+        },
+        {
+          "inputs": {
+            "minerai": 1
+          },
+          "coins": 8
+        },
+        {
+          "inputs": {
+            "lingot_bronze": 1
+          },
+          "coins": 50
+        },
+        {
+          "inputs": {
             "lingot": 1
           },
           "coins": 60
         },
         {
           "inputs": {
-            "minerai": 3
+            "minerai_argent": 1
           },
-          "coins": 25
+          "coins": 20
+        },
+        {
+          "inputs": {
+            "lingot_argent": 1
+          },
+          "coins": 140
+        },
+        {
+          "inputs": {
+            "minerai_or": 1
+          },
+          "coins": 40
+        },
+        {
+          "inputs": {
+            "lingot_or": 1
+          },
+          "coins": 300
         }
       ],
       "breakChance": 0.08,
@@ -5974,8 +6016,12 @@
             "minerai": 30
           },
           "targets": {
+            "minerai_cuivre": 60,
+            "minerai_etain": 60,
             "minerai": 90,
-            "lingot": 30
+            "lingot": 30,
+            "minerai_argent": 30,
+            "minerai_or": 15
           }
         },
         {
@@ -5986,7 +6032,7 @@
           "inventory": "coffre",
           "currency": "ecus",
           "batch": 20,
-          "maxOpen": 2,
+          "maxOpen": 4,
           "bonusPercent": 25,
           "holdMinutes": 120,
           "expireHours": 48

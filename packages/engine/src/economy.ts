@@ -153,8 +153,13 @@ export function renderMint(env: KitEnv, accent?: number): RTopLevel[] {
   const out: RTopLevel[] = [];
   if (m) {
     const stock = coffer(ctx.state, m);
-    const metals = [...new Set(m.recipes.flatMap((r) => Object.keys(r.inputs)))];
-    lines.push('', `**⚒️ Coffre de la Monnaie** : ${metals.map((i) => `${itemName(ctx.world, i)} ×${stock[i] ?? 0}`).join(' · ')}`, `-# ${m.recipes.map((r) => `${Object.entries(r.inputs).map(([i, q]) => `${q} ${itemName(ctx.world, i)}`).join(' + ')} → ${c(r.coins)}`).join(' · ')} · de quoi frapper **${c(mintCapacity(ctx.world, ctx.state))}**`);
+    lines.push('', `**⚒️ Coffre de la Monnaie** — de quoi frapper **${c(mintCapacity(ctx.world, ctx.state))}**`);
+    // Ce que vaut chaque métal à la frappe, et combien il y en a dans le coffre.
+    for (const r of m.recipes.slice(0, 15)) {
+      const parts = Object.entries(r.inputs);
+      const have = parts.map(([i]) => stock[i] ?? 0);
+      lines.push(`${parts.map(([i, q]) => `${q > 1 ? `${q} ` : ''}${itemName(ctx.world, i)}`).join(' + ')} → **${c(r.coins)}**${parts.length === 1 ? ` · dans le coffre : ${have[0]}` : ''}`);
+    }
     const press = ctx.state.economy?.press;
     if (press) {
       lines.push('', '### ⚠️ La presse est cassée !', 'Plus une pièce ne sort de la Monnaie. Apportez de quoi la réparer :');
