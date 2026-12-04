@@ -8,7 +8,8 @@ import { h, clear, toast, ago, initials, confirmDialog } from './ui.ts';
 import { get, post, del } from './api.ts';
 import { state, server, can, selectServer } from './store.ts';
 import { stripMd } from './pages/overview.ts';
-import { isNew, grantAccess, acceptRequest } from './pages/admin.ts';
+import { isNew, grantAccess, acceptRequest, serverBox } from './pages/admin.ts';
+import { draft, publish } from './store.ts';
 
 const VIEW_KEY = 'ke-vue';
 const narrow = matchMedia('(max-width: 760px)');
@@ -44,6 +45,7 @@ const TABS: { route: string; label: string; icon: string; page: MPage }[] = [
   { route: 'apercu', label: 'Accueil', icon: '◈', page: homePage },
   { route: 'direct', label: 'En direct', icon: '◉', page: livePage },
   { route: 'joueurs', label: 'Joueurs', icon: '☺', page: playersPage },
+  { route: 'serveur', label: 'Serveur', icon: '⚙', page: serverPage },
 ];
 
 /** Construit l'écran mobile pour la route demandée et renvoie de quoi le nettoyer. */
@@ -130,6 +132,95 @@ function desktopOnly(main: HTMLElement, rerender: () => void) {
       h('button', { class: 'btn ghost block', onclick: () => (setView('complete'), rerender()) }, 'Afficher quand même la version complète'),
     ),
   );
+}
+
+/**
+ * Onglet Serveur : ce qu'il faut pouvoir faire depuis un téléphone après une nouveauté.
+ * 1. Mettre le programme à jour (administration de la plateforme).
+ * 2. Reprendre le modèle du monde et publier, en un geste.
+ * 3. Discord : créer les salons, bilan.
+ */
+async function serverPage(main: HTMLElement): Promise<Cleanup> {
+  const s = server()!;
+  const cards: HTMLElement[] = [];
+  if (state.account!.platformRole === 'platform_admin') cards.push(serverBox());
+  if (can('editor')) {
+    const templates = await get<{ id: string; name: string; buildings: number }[]>('/api/templates').catch(() => []);
+    const mine = templates.find((t) => t.id === s.template);
+    const info = await get<{ published?: { version: number; publishedAt: number } }>(`/api/servers/${s.id}/content`).catch(() => ({}) as { published?: { version: number; publishedAt: number } });
+    cards.push(
+      h(
+        'section',
+        { class: 'block' },
+        h('h2', null, '🌍 Le monde'),
+        h('p', { class: 'small' }, info.published ? `Version ${info.published.version} en ligne, publiée ${ago(info.published.publishedAt)}.` : 'Rien n’est encore publié.'),
+        mine
+          ? [
+              h('p', { class: 'muted small' }, `Créé depuis le modèle « ${mine.name} ». Quand le modèle a changé (nouveautés), ce bouton reprend sa dernière version et la publie tout de suite. Les joueurs gardent leur progression ; ta version actuelle reste dans l’historique.`),
+              h(
+                'button',
+                {
+                  class: 'btn primary block',
+                  onclick: async () => {
+                    if (!(await confirmDialog('Reprendre le modèle et publier ?', `Le monde prend la dernière version du modèle « ${mine.name} » et la met en ligne. Tes modifications du contenu faites dans le Studio sont remplacées (elles restent dans l’historique).`, 'Reprendre et publier'))) return;
+                    try {
+                      await post(`/api/servers/${s.id}/content/from-template`, { template: mine.id });
+                      state.draft = null;
+                      const d = await draft(true);
+                      const errors = d.issues.filter((i) => i.level === 'error');
+                      if (errors.length) return toast(`Le modèle a ${errors.length} erreur(s) : à corriger sur ordinateur (Publier › Diagnostic).`, 'error');
+                      if (await publish('Modèle repris depuis le téléphone')) void serverPage(main);
+                    } catch (e) {
+                      toast((e as Error).message, 'error');
+                    }
+                  },
+                },
+                '🔄 Reprendre le modèle et publier',
+              ),
+            ]
+          : h('p', { class: 'muted small' }, 'Ce monde n’a pas été créé depuis un modèle.'),
+      ),
+    );
+  }
+  if (can('manager') && s.guildId) {
+    const checks = h('div', null, h('p', { class: 'muted small' }, 'Vérification…'));
+    const drawChecks = async () => {
+      try {
+        const r = await get<{ checks: { level: 'ok' | 'warning' | 'error'; label: string; detail?: string }[] }>(`/api/servers/${s.id}/discord/diagnose`);
+        clear(checks, h('ul', { class: 'plain diag-list' }, r.checks.map((c) => h('li', { class: `check-${c.level}` }, `${c.level === 'ok' ? '✅' : c.level === 'warning' ? '⚠️' : '❌'} ${c.label}`, c.detail ? h('div', { class: 'muted small' }, c.detail) : null))));
+      } catch (e) {
+        clear(checks, h('p', { class: 'small' }, (e as Error).message));
+      }
+    };
+    void drawChecks();
+    cards.push(
+      h(
+        'section',
+        { class: 'block' },
+        h('h2', null, '💬 Discord'),
+        h('p', { class: 'muted small' }, 'Après une nouveauté (nouveaux lieux, régions) : crée les salons qui manquent et règle qui voit quoi.'),
+        h(
+          'button',
+          {
+            class: 'btn block',
+            onclick: async () => {
+              try {
+                await post(`/api/servers/${s.id}/discord/provision`, {});
+                toast('Salons créés et réglés.');
+                void drawChecks();
+              } catch (e) {
+                toast((e as Error).message, 'error');
+              }
+            },
+          },
+          '🏗️ Créer les salons',
+        ),
+        h('h3', null, '🩺 Bilan'),
+        checks,
+      ),
+    );
+  }
+  clear(main, h('h1', { class: 'm-h1' }, 'Serveur'), cards.length ? cards : h('p', { class: 'm-muted' }, 'Rien à régler ici avec ton rôle.'));
 }
 
 /** Rafraîchit une page toutes les `every` ms tant qu'elle est affichée. */

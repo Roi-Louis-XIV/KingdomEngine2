@@ -50,6 +50,7 @@ export async function adminPage(main: HTMLElement) {
       'div',
       { class: 'page' },
       h('header', { class: 'page-head' }, h('div', null, h('h1', null, 'Administration'), h('p', { class: 'muted' }, `KingdomEngine ${o.version} · inscriptions ${o.registration ? 'ouvertes' : 'fermées'}`)), h('button', { class: 'btn primary', onclick: newAccount }, 'Nouveau compte')),
+      serverBox(),
       h(
         'div',
         { class: 'columns' },
@@ -207,4 +208,112 @@ export function acceptRequest(q: { discordId: string; displayName: string }, ser
       }
     } }],
   );
+}
+
+interface SystemStatus {
+  version: string;
+  startedAt: number;
+  git: boolean;
+  branch?: string;
+  commit?: string;
+  subject?: string;
+  date?: string;
+  upstream?: string;
+  remoteCommit?: string;
+  remoteSubject?: string;
+  behind?: number;
+  fetched: boolean;
+  fetchError?: string;
+  auto?: { at: number; message: string };
+  failed?: string;
+  requested?: { at: number; by: string };
+}
+
+/**
+ * Serveur : version installée, version disponible sur GitHub, mise à jour en un bouton (pratique depuis un
+ * téléphone). Le bouton dépose une demande : le minuteur du serveur la fait dans les 5 minutes.
+ */
+export function serverBox(): HTMLElement {
+  const box = h('section', { class: 'block server-box' });
+  let poll: number | undefined;
+  const draw = async (fetch: boolean) => {
+    let st: SystemStatus;
+    try {
+      st = await get<SystemStatus>(`/api/system${fetch ? '?fetch=1' : ''}`);
+    } catch (e) {
+      clear(box, h('h2', null, '🖥️ Serveur'), h('p', { class: 'muted' }, (e as Error).message));
+      return;
+    }
+    const upToDate = st.upstream && st.behind === 0;
+    const waiting = !!st.requested;
+    clear(
+      box,
+      h('h2', null, '🖥️ Serveur'),
+      !st.git
+        ? h('p', { class: 'muted' }, 'Pas d’installation à mettre à jour ici.')
+        : h(
+            'div',
+            { class: 'server-grid' },
+            h('div', null, h('div', { class: 'muted small' }, 'Version en ligne'), h('div', { class: 'big' }, st.commit ?? '?'), h('div', { class: 'small' }, st.subject ?? ''), h('div', { class: 'muted small' }, `branche ${st.branch ?? '?'} · démarré ${ago(st.startedAt)}`)),
+            h(
+              'div',
+              null,
+              h('div', { class: 'muted small' }, 'Sur GitHub'),
+              st.upstream
+                ? [h('div', { class: 'big' }, st.remoteCommit ?? '?'), h('div', { class: 'small' }, upToDate ? '✅ Le serveur est à jour.' : `⬆️ ${st.behind} nouveauté${(st.behind ?? 0) > 1 ? 's' : ''} à installer`), st.remoteSubject && !upToDate ? h('div', { class: 'muted small' }, st.remoteSubject) : null]
+                : h('div', { class: 'small warn-text' }, '⚠️ Cette branche ne suit aucune branche de GitHub : la mise à jour automatique ne peut rien faire.'),
+              st.fetchError ? h('div', { class: 'small warn-text' }, st.fetchError) : null,
+            ),
+          ),
+      st.auto ? h('p', { class: 'small' }, h('b', null, 'Dernier passage de la mise à jour automatique '), h('span', { class: 'muted' }, `(${ago(st.auto.at)}) : `), st.auto.message) : st.git ? h('p', { class: 'muted small' }, 'Pas encore de passage de la mise à jour automatique enregistré (il apparaîtra après la prochaine mise à jour du serveur).') : null,
+      st.failed ? h('p', { class: 'small warn-text' }, `⚠️ La version ${st.failed} a échoué aux tests : elle n’est pas installée, l’ancienne reste en ligne.`) : null,
+      waiting ? h('p', { class: 'small' }, `⏳ Mise à jour demandée ${ago(st.requested!.at)} par ${st.requested!.by} : le serveur s’en occupe dans les 5 minutes, puis redémarre (une minute environ). Ensuite, pense à republier le monde si son modèle a changé.`) : null,
+      st.git
+        ? h(
+            'div',
+            { class: 'actions' },
+            h('button', { class: 'btn ghost', onclick: () => void draw(true) }, '🔄 Vérifier sur GitHub'),
+            st.upstream
+              ? h(
+                  'button',
+                  {
+                    class: 'btn primary',
+                    disabled: waiting || upToDate,
+                    onclick: async () => {
+                      try {
+                        await post('/api/system/update', {});
+                        toast('Mise à jour demandée : le serveur s’en occupe dans les 5 minutes.');
+                        await draw(false);
+                      } catch (e) {
+                        toast((e as Error).message, 'error');
+                      }
+                    },
+                  },
+                  upToDate ? 'À jour' : '⬆️ Mettre à jour maintenant',
+                )
+              : h(
+                  'button',
+                  {
+                    class: 'btn primary',
+                    onclick: async () => {
+                      try {
+                        toast((await post<{ summary: string }>('/api/system/upstream', {})).summary);
+                        await draw(true);
+                      } catch (e) {
+                        toast((e as Error).message, 'error');
+                      }
+                    },
+                  },
+                  '🔗 Relier la branche à GitHub',
+                ),
+          )
+        : null,
+      h('p', { class: 'muted small' }, 'La mise à jour installe le programme (moteur, bot, Studio). Les modèles de mondes, eux, ne changent en jeu qu’une fois republiés : Publier › choisir le modèle › Reprendre › Publier.'),
+    );
+    // Une demande en cours : on regarde toutes les 20 secondes (le serveur redémarre, puis la version change).
+    window.clearTimeout(poll);
+    if (waiting) poll = window.setTimeout(() => (box.isConnected ? void draw(false).catch(() => {}) : undefined), 20_000);
+  };
+  void draw(true);
+  return box;
 }

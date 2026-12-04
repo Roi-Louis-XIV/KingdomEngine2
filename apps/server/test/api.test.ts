@@ -38,7 +38,7 @@ class Client {
 
 before(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'kingdom-'));
-  app = createApp({ dbPath: join(tmp, 'k.db'), contentDir: join(root, 'content'), audioDir: join(tmp, 'audio'), allowRegistration: false });
+  app = createApp({ dbPath: join(tmp, 'k.db'), contentDir: join(root, 'content'), audioDir: join(tmp, 'audio'), allowRegistration: false, appDir: root, dataDir: tmp });
   const srv = await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
 });
@@ -409,4 +409,22 @@ test('serveur Discord déjà relié : on peut le reprendre, et supprimer un mond
   const other = await voisin.post('/api/servers', { name: 'Intrus', guildId: guild, template: 'vierge', takeOver: true });
   assert.equal(other.status, 409);
   assert.equal(other.data.canTakeOver, undefined);
+});
+
+test('serveur : version et mise à jour demandée depuis le Studio (administration seulement)', async () => {
+  assert.notEqual((await louis.get('/api/system')).status, 200);
+  const st = await admin.get('/api/system');
+  assert.equal(st.status, 200);
+  assert.equal(typeof st.data.version, 'string');
+  if (st.data.git) assert.match(st.data.commit ?? '', /^[0-9a-f]{7,}$/);
+  assert.equal(st.data.requested, undefined);
+  assert.notEqual((await louis.post('/api/system/update', {})).status, 200);
+  const r = await admin.post('/api/system/update', {});
+  assert.equal(r.status, 200);
+  assert.equal(r.data.requested.by.length > 0, true);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(join(tmp, '.maj-demandee'), 'utf8'), /"at":\d+/);
+  // L'état écrit par le minuteur du serveur est relu tel quel.
+  writeFileSync(join(tmp, '.maj-auto-etat'), 'À jour (abc1234).\n');
+  assert.equal((await admin.get('/api/system')).data.auto.message, 'À jour (abc1234).');
 });

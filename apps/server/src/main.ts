@@ -33,6 +33,8 @@ const app = createApp({
       ? { clientId: env.KINGDOM_DISCORD_CLIENT_ID.trim(), clientSecret: env.KINGDOM_DISCORD_CLIENT_SECRET.trim() }
       : undefined,
   statsToken: statsToken(env.KINGDOM_STATS_TOKEN),
+  appDir: root,
+  dataDir,
 });
 
 function statsToken(raw: string | undefined): string | undefined {

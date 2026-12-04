@@ -5,6 +5,7 @@ import { Platform } from './platform.ts';
 import { Runtimes } from './runtime.ts';
 import { Router } from './http.ts';
 import { registerApi } from './api.ts';
+import { System } from './system.ts';
 import { offlineDiscord, offlineVoice, type DiscordBridge, type VoiceBridge } from './bridges.ts';
 import { statsOnlyRouter } from './stats.ts';
 import type { OAuthConfig } from './discord/oauth.ts';
@@ -26,6 +27,9 @@ export interface AppConfig {
   discordOAuth?: OAuthConfig;
   /** Jeton du suivi externe (RoyaumeOS). */
   statsToken?: string;
+  /** Code (dépôt git) et données : version et mise à jour du serveur depuis le Studio. */
+  appDir?: string;
+  dataDir?: string;
 }
 
 export function createApp(config: AppConfig) {
@@ -60,6 +64,7 @@ export function createApp(config: AppConfig) {
     discordOAuth: config.discordOAuth,
     statsToken: config.statsToken,
     startedAt: Date.now(),
+    system: config.appDir && config.dataDir ? new System({ appDir: config.appDir, dataDir: config.dataDir, version: config.version ?? 'dev', startedAt: Date.now() }) : undefined,
   });
 
   let http: Server | undefined;

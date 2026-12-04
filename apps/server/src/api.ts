@@ -12,6 +12,7 @@ import { voiceNeed, type BuildingChannels } from './voice/planner.ts';
 import { registerAccountApi } from './account-api.ts';
 import { registerMcp } from './mcp.ts';
 import { registerStats } from './stats.ts';
+import type { System } from './system.ts';
 import type { OAuthConfig } from './discord/oauth.ts';
 
 export interface ApiDeps {
@@ -26,6 +27,8 @@ export interface ApiDeps {
   /** Jeton du suivi externe (RoyaumeOS). Sans jeton, /api/stats est désactivé. */
   statsToken?: string;
   startedAt: number;
+  /** Version et mise à jour du serveur (absent dans les tests sans dépôt). */
+  system?: System;
 }
 
 const AUDIO_TYPES: Record<string, string> = {
@@ -88,6 +91,30 @@ export function registerApi(router: Router, deps: ApiDeps) {
   // ---------------------------------------------------------------------------
 
   router.get('/api/health', () => ({ ok: true, version: deps.version }));
+
+  // Serveur (administration de la plateforme) : version, mise à jour demandée depuis le Studio (téléphone).
+  const system = () => {
+    if (!deps.system) throw new HttpError(404, 'Ce serveur n’a pas d’installation à mettre à jour.');
+    return deps.system;
+  };
+  router.get('/api/system', async (r) => {
+    admin(r);
+    return system().status(r.query.get('fetch') === '1');
+  });
+  router.post('/api/system/update', async (r) => {
+    const a = admin(r);
+    system().requestUpdate(a.displayName);
+    platform.audit(null, a.id, 'system.update', 'Mise à jour du serveur demandée depuis le Studio', {});
+    return system().status(false);
+  });
+  router.post('/api/system/upstream', async (r) => {
+    admin(r);
+    try {
+      return { summary: await system().fixUpstream() };
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+  });
 
   router.get('/api/session', (r) => ({
     account: r.account ?? null,
