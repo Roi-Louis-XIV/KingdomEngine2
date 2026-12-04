@@ -6025,7 +6025,11 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## ⛲ Place du village\n*Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## ⛲ PLACE DU VILLAGE\n*Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 🌦️ **Météo :** {var.meteo.label}"
                 }
               ],
               "accent": 682821
@@ -6034,33 +6038,106 @@
               "type": "notice"
             },
             {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "### 📋 Sur la Place"
+                },
+                {
+                  "type": "section",
+                  "text": "**🧭 Explorer le Royaume**\nSortir du village pas à pas, fouiller, trouver des lieux, des plans et des passages",
+                  "button": {
+                    "label": "Explorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "explorer"
+                      }
+                    },
+                    "style": "success"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Quêtes**\nLes quêtes du Royaume, communes à tous, et ta quête personnelle",
+                  "button": {
+                    "label": "Mes quêtes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "quetes"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**🛒 Le colporteur**\nPain, cordes, matériaux, sac de cuir… pris dans la réserve du village",
+                  "button": {
+                    "label": "Acheter",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "colporteur"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**💰 Le comptoir**\nVends tes ressources au village : il paie mieux ce qui manque",
+                  "button": {
+                    "label": "Vendre",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "vendre"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**🏪 Les échoppes**\nLes étals des habitants : ranger ses affaires, vendre, acheter aux autres",
+                  "button": {
+                    "label": "Échoppes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "echoppes"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**🔨 Améliorer la Place**\nUne réserve plus grande, des charrettes chez le colporteur",
+                  "button": {
+                    "label": "Améliorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "ameliorer"
+                      }
+                    }
+                  }
+                }
+              ],
+              "accent": 682821
+            },
+            {
               "type": "buttons",
               "buttons": [
-                {
-                  "label": "🧭 Explorer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "explorer"
-                    }
-                  },
-                  "style": "success"
-                },
-                {
-                  "label": "📜 Mes quêtes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "quetes"
-                    }
-                  }
-                },
-                {
-                  "label": "📦 Stock",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "stock"
-                    }
-                  }
-                },
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -6076,41 +6153,20 @@
                       "goto": "livre"
                     }
                   }
-                }
-              ]
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+                },
                 {
-                  "label": "🛒 Le colporteur",
+                  "label": "📦 Réserve du village",
                   "rule": {
                     "onSuccess": {
-                      "goto": "colporteur"
+                      "goto": "stock"
                     }
                   }
                 },
                 {
-                  "label": "💰 Vendre au comptoir",
+                  "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
-                      "goto": "vendre"
-                    }
-                  }
-                },
-                {
-                  "label": "🏪 Les échoppes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "echoppes"
-                    }
-                  }
-                },
-                {
-                  "label": "🔨 Améliorer la Place",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "ameliorer"
+                      "goto": "accueil"
                     }
                   }
                 }
@@ -6213,6 +6269,10 @@
           "id": "explorer",
           "name": "Explorer",
           "blocks": [
+            {
+              "type": "text",
+              "text": "-# ⛲ Place du village · ⚡ **Endurance :** {player.stat.energie}/100 · 🎒 **Sac :** {player.bag}"
+            },
             {
               "type": "notice"
             },
@@ -6652,7 +6712,7 @@
       "id": "camp-oree",
       "name": "Camp de l’orée",
       "emoji": "⛺",
-      "accentColor": 682821,
+      "accentColor": 3111482,
       "entrance": {
         "text": "Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.",
         "button": "Entrer : Camp de l’orée",
@@ -6679,34 +6739,74 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## ⛺ Camp de l’orée\n*Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## ⛺ CAMP DE L’ORÉE\n*Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🗺️ **Région :** {player.zone}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag}"
                 }
               ],
-              "accent": 682821
+              "accent": 3111482
             },
             {
               "type": "notice"
             },
             {
-              "type": "buttons",
-              "buttons": [
+              "type": "container",
+              "children": [
                 {
-                  "label": "🧭 Explorer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "explorer"
-                    }
-                  },
-                  "style": "success"
+                  "type": "text",
+                  "text": "### 📋 Camp de l’orée"
                 },
                 {
-                  "label": "📜 Mes quêtes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "quetes"
+                  "type": "section",
+                  "text": "**🧭 Explorer**\nMarcher dans la région, fouiller, découvrir des lieux et des passages",
+                  "button": {
+                    "label": "Explorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "explorer"
+                      }
+                    },
+                    "style": "success"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Quêtes**\nLes quêtes du Royaume, communes à tous, et la tienne",
+                  "button": {
+                    "label": "Mes quêtes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "quetes"
+                      }
                     }
                   }
                 },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📖 Livre du village**\nLes lieux décrits par les habitants, et comment y aller",
+                  "button": {
+                    "label": "Lire",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "livre"
+                      }
+                    }
+                  }
+                }
+              ],
+              "accent": 3111482
+            },
+            {
+              "type": "buttons",
+              "buttons": [
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -6716,10 +6816,18 @@
                   }
                 },
                 {
-                  "label": "📖 Livre du village",
+                  "label": "📚 Carnet de recettes",
                   "rule": {
                     "onSuccess": {
-                      "goto": "livre"
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
                     }
                   }
                 }
@@ -6732,20 +6840,24 @@
           "name": "Explorer",
           "blocks": [
             {
+              "type": "text",
+              "text": "-# ⛺ Camp de l’orée · ⚡ **Endurance :** {player.stat.energie}/100 · 🎒 **Sac :** {player.bag}"
+            },
+            {
               "type": "notice"
             },
             {
               "type": "widget",
               "widget": {
                 "kind": "map",
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "↩️ Retour",
+                  "label": "⛺ Camp de l’orée",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
@@ -6792,7 +6904,7 @@
               "widget": {
                 "kind": "quest.board",
                 "title": "📜 Mes quêtes",
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
@@ -6829,7 +6941,7 @@
               "type": "widget",
               "widget": {
                 "kind": "map.book",
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
@@ -6869,7 +6981,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
@@ -6881,7 +6993,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
@@ -6935,7 +7047,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 3111482
               }
             },
             {
@@ -7005,7 +7117,7 @@
       "id": "refuge",
       "name": "Refuge du col",
       "emoji": "🛖",
-      "accentColor": 682821,
+      "accentColor": 7039866,
       "entrance": {
         "text": "Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.",
         "button": "Entrer : Refuge du col",
@@ -7032,34 +7144,74 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## 🛖 Refuge du col\n*Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## 🛖 REFUGE DU COL\n*Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🗺️ **Région :** {player.zone}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag}"
                 }
               ],
-              "accent": 682821
+              "accent": 7039866
             },
             {
               "type": "notice"
             },
             {
-              "type": "buttons",
-              "buttons": [
+              "type": "container",
+              "children": [
                 {
-                  "label": "🧭 Explorer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "explorer"
-                    }
-                  },
-                  "style": "success"
+                  "type": "text",
+                  "text": "### 📋 Refuge du col"
                 },
                 {
-                  "label": "📜 Mes quêtes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "quetes"
+                  "type": "section",
+                  "text": "**🧭 Explorer**\nMarcher dans la région, fouiller, découvrir des lieux et des passages",
+                  "button": {
+                    "label": "Explorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "explorer"
+                      }
+                    },
+                    "style": "success"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Quêtes**\nLes quêtes du Royaume, communes à tous, et la tienne",
+                  "button": {
+                    "label": "Mes quêtes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "quetes"
+                      }
                     }
                   }
                 },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📖 Livre du village**\nLes lieux décrits par les habitants, et comment y aller",
+                  "button": {
+                    "label": "Lire",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "livre"
+                      }
+                    }
+                  }
+                }
+              ],
+              "accent": 7039866
+            },
+            {
+              "type": "buttons",
+              "buttons": [
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -7069,10 +7221,18 @@
                   }
                 },
                 {
-                  "label": "📖 Livre du village",
+                  "label": "📚 Carnet de recettes",
                   "rule": {
                     "onSuccess": {
-                      "goto": "livre"
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
                     }
                   }
                 }
@@ -7085,20 +7245,24 @@
           "name": "Explorer",
           "blocks": [
             {
+              "type": "text",
+              "text": "-# 🛖 Refuge du col · ⚡ **Endurance :** {player.stat.energie}/100 · 🎒 **Sac :** {player.bag}"
+            },
+            {
               "type": "notice"
             },
             {
               "type": "widget",
               "widget": {
                 "kind": "map",
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "↩️ Retour",
+                  "label": "🛖 Refuge du col",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
@@ -7145,7 +7309,7 @@
               "widget": {
                 "kind": "quest.board",
                 "title": "📜 Mes quêtes",
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
@@ -7182,7 +7346,7 @@
               "type": "widget",
               "widget": {
                 "kind": "map.book",
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
@@ -7222,7 +7386,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
@@ -7234,7 +7398,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
@@ -7288,7 +7452,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 7039866
               }
             },
             {
@@ -7358,7 +7522,7 @@
       "id": "cabane",
       "name": "Cabane du passeur",
       "emoji": "🏚️",
-      "accentColor": 682821,
+      "accentColor": 4877114,
       "entrance": {
         "text": "Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.",
         "button": "Entrer : Cabane du passeur",
@@ -7385,34 +7549,74 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## 🏚️ Cabane du passeur\n*Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## 🏚️ CABANE DU PASSEUR\n*Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🗺️ **Région :** {player.zone}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag}"
                 }
               ],
-              "accent": 682821
+              "accent": 4877114
             },
             {
               "type": "notice"
             },
             {
-              "type": "buttons",
-              "buttons": [
+              "type": "container",
+              "children": [
                 {
-                  "label": "🧭 Explorer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "explorer"
-                    }
-                  },
-                  "style": "success"
+                  "type": "text",
+                  "text": "### 📋 Cabane du passeur"
                 },
                 {
-                  "label": "📜 Mes quêtes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "quetes"
+                  "type": "section",
+                  "text": "**🧭 Explorer**\nMarcher dans la région, fouiller, découvrir des lieux et des passages",
+                  "button": {
+                    "label": "Explorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "explorer"
+                      }
+                    },
+                    "style": "success"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Quêtes**\nLes quêtes du Royaume, communes à tous, et la tienne",
+                  "button": {
+                    "label": "Mes quêtes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "quetes"
+                      }
                     }
                   }
                 },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📖 Livre du village**\nLes lieux décrits par les habitants, et comment y aller",
+                  "button": {
+                    "label": "Lire",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "livre"
+                      }
+                    }
+                  }
+                }
+              ],
+              "accent": 4877114
+            },
+            {
+              "type": "buttons",
+              "buttons": [
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -7422,10 +7626,18 @@
                   }
                 },
                 {
-                  "label": "📖 Livre du village",
+                  "label": "📚 Carnet de recettes",
                   "rule": {
                     "onSuccess": {
-                      "goto": "livre"
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
                     }
                   }
                 }
@@ -7438,20 +7650,24 @@
           "name": "Explorer",
           "blocks": [
             {
+              "type": "text",
+              "text": "-# 🏚️ Cabane du passeur · ⚡ **Endurance :** {player.stat.energie}/100 · 🎒 **Sac :** {player.bag}"
+            },
+            {
               "type": "notice"
             },
             {
               "type": "widget",
               "widget": {
                 "kind": "map",
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "↩️ Retour",
+                  "label": "🏚️ Cabane du passeur",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
@@ -7498,7 +7714,7 @@
               "widget": {
                 "kind": "quest.board",
                 "title": "📜 Mes quêtes",
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
@@ -7535,7 +7751,7 @@
               "type": "widget",
               "widget": {
                 "kind": "map.book",
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
@@ -7575,7 +7791,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
@@ -7587,7 +7803,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
@@ -7641,7 +7857,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 4877114
               }
             },
             {
@@ -7711,7 +7927,7 @@
       "id": "ponton",
       "name": "Le Ponton",
       "emoji": "⛵",
-      "accentColor": 682821,
+      "accentColor": 3104680,
       "entrance": {
         "text": "Un ponton de bois où accostent les barques de la côte.",
         "button": "Entrer : Le Ponton",
@@ -7738,34 +7954,74 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## ⛵ Le Ponton\n*Un ponton de bois où accostent les barques de la côte.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## ⛵ LE PONTON\n*Un ponton de bois où accostent les barques de la côte.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🗺️ **Région :** {player.zone}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag}"
                 }
               ],
-              "accent": 682821
+              "accent": 3104680
             },
             {
               "type": "notice"
             },
             {
-              "type": "buttons",
-              "buttons": [
+              "type": "container",
+              "children": [
                 {
-                  "label": "🧭 Explorer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "explorer"
-                    }
-                  },
-                  "style": "success"
+                  "type": "text",
+                  "text": "### 📋 Le Ponton"
                 },
                 {
-                  "label": "📜 Mes quêtes",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "quetes"
+                  "type": "section",
+                  "text": "**🧭 Explorer**\nMarcher dans la région, fouiller, découvrir des lieux et des passages",
+                  "button": {
+                    "label": "Explorer",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "explorer"
+                      }
+                    },
+                    "style": "success"
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Quêtes**\nLes quêtes du Royaume, communes à tous, et la tienne",
+                  "button": {
+                    "label": "Mes quêtes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "quetes"
+                      }
                     }
                   }
                 },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📖 Livre du village**\nLes lieux décrits par les habitants, et comment y aller",
+                  "button": {
+                    "label": "Lire",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "livre"
+                      }
+                    }
+                  }
+                }
+              ],
+              "accent": 3104680
+            },
+            {
+              "type": "buttons",
+              "buttons": [
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -7775,10 +8031,18 @@
                   }
                 },
                 {
-                  "label": "📖 Livre du village",
+                  "label": "📚 Carnet de recettes",
                   "rule": {
                     "onSuccess": {
-                      "goto": "livre"
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
                     }
                   }
                 }
@@ -7791,20 +8055,24 @@
           "name": "Explorer",
           "blocks": [
             {
+              "type": "text",
+              "text": "-# ⛵ Le Ponton · ⚡ **Endurance :** {player.stat.energie}/100 · 🎒 **Sac :** {player.bag}"
+            },
+            {
               "type": "notice"
             },
             {
               "type": "widget",
               "widget": {
                 "kind": "map",
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "↩️ Retour",
+                  "label": "⛵ Le Ponton",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
@@ -7851,7 +8119,7 @@
               "widget": {
                 "kind": "quest.board",
                 "title": "📜 Mes quêtes",
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
@@ -7888,7 +8156,7 @@
               "type": "widget",
               "widget": {
                 "kind": "map.book",
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
@@ -7928,7 +8196,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
@@ -7940,7 +8208,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
@@ -7994,7 +8262,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 3104680
               }
             },
             {
@@ -8064,7 +8332,7 @@
       "id": "camp",
       "name": "Camp de bûcherons",
       "emoji": "🪓",
-      "accentColor": 682821,
+      "accentColor": 8016432,
       "entrance": {
         "text": "Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.",
         "button": "Entrer : Camp de bûcherons",
@@ -8195,10 +8463,14 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## 🪓 Camp de bûcherons\n*Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## 🪓 CAMP DE BÛCHERONS\n*Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
-              "accent": 682821
+              "accent": 8016432
             },
             {
               "type": "notice"
@@ -8208,7 +8480,7 @@
               "widget": {
                 "kind": "activity.board",
                 "activity": "travaux",
-                "accent": 682821
+                "accent": 8016432
               }
             },
             {
@@ -8219,6 +8491,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 },
@@ -8253,7 +8533,7 @@
               "type": "widget",
               "widget": {
                 "kind": "building.upgrade",
-                "accent": 682821
+                "accent": 8016432
               }
             },
             {
@@ -8301,7 +8581,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 8016432
               }
             },
             {
@@ -8313,7 +8593,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 8016432
               }
             },
             {
@@ -8367,7 +8647,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 8016432
               }
             },
             {
@@ -8459,7 +8739,7 @@
       "id": "scierie",
       "name": "Scierie",
       "emoji": "🪚",
-      "accentColor": 682821,
+      "accentColor": 10119727,
       "entrance": {
         "text": "Le ronflement de la scie : ici, les bûches deviennent des planches.",
         "button": "Entrer : Scierie",
@@ -8575,10 +8855,14 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## 🪚 Scierie\n*Le ronflement de la scie : ici, les bûches deviennent des planches.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## 🪚 SCIERIE\n*Le ronflement de la scie : ici, les bûches deviennent des planches.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
-              "accent": 682821
+              "accent": 10119727
             },
             {
               "type": "notice"
@@ -8588,7 +8872,7 @@
               "widget": {
                 "kind": "activity.board",
                 "activity": "travaux",
-                "accent": 682821
+                "accent": 10119727
               }
             },
             {
@@ -8599,6 +8883,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 },
@@ -8633,7 +8925,7 @@
               "type": "widget",
               "widget": {
                 "kind": "building.upgrade",
-                "accent": 682821
+                "accent": 10119727
               }
             },
             {
@@ -8681,7 +8973,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 10119727
               }
             },
             {
@@ -8693,7 +8985,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 10119727
               }
             },
             {
@@ -8747,7 +9039,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 10119727
               }
             },
             {
@@ -8840,7 +9132,7 @@
       "id": "moulin",
       "name": "Moulin",
       "emoji": "🌀",
-      "accentColor": 682821,
+      "accentColor": 13214247,
       "entrance": {
         "text": "Les ailes tournent au vent : farine et pain chaud.",
         "button": "Entrer : Moulin",
@@ -9056,10 +9348,14 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## 🌀 Moulin\n*Les ailes tournent au vent : farine et pain chaud.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## 🌀 MOULIN\n*Les ailes tournent au vent : farine et pain chaud.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
-              "accent": 682821
+              "accent": 13214247
             },
             {
               "type": "notice"
@@ -9069,7 +9365,7 @@
               "widget": {
                 "kind": "activity.board",
                 "activity": "travaux",
-                "accent": 682821
+                "accent": 13214247
               }
             },
             {
@@ -9080,6 +9376,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 },
@@ -9114,7 +9418,7 @@
               "type": "widget",
               "widget": {
                 "kind": "building.upgrade",
-                "accent": 682821
+                "accent": 13214247
               }
             },
             {
@@ -9162,7 +9466,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 13214247
               }
             },
             {
@@ -9174,7 +9478,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 13214247
               }
             },
             {
@@ -9228,7 +9532,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 13214247
               }
             },
             {
@@ -9321,7 +9625,7 @@
       "id": "port",
       "name": "Port de pêche",
       "emoji": "⚓",
-      "accentColor": 682821,
+      "accentColor": 3108776,
       "entrance": {
         "text": "Un ponton de planches et des filets qui sèchent au soleil.",
         "button": "Entrer : Port de pêche",
@@ -9526,10 +9830,14 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "## ⚓ Port de pêche\n*Un ponton de planches et des filets qui sèchent au soleil.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}"
+                  "text": "## ⚓ PORT DE PÊCHE\n*Un ponton de planches et des filets qui sèchent au soleil.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
-              "accent": 682821
+              "accent": 3108776
             },
             {
               "type": "notice"
@@ -9539,7 +9847,7 @@
               "widget": {
                 "kind": "activity.board",
                 "activity": "travaux",
-                "accent": 682821
+                "accent": 3108776
               }
             },
             {
@@ -9550,6 +9858,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 },
@@ -9584,7 +9900,7 @@
               "type": "widget",
               "widget": {
                 "kind": "building.upgrade",
-                "accent": 682821
+                "accent": 3108776
               }
             },
             {
@@ -9632,7 +9948,7 @@
                   "xp"
                 ],
                 "jobs": true,
-                "accent": 682821
+                "accent": 3108776
               }
             },
             {
@@ -9644,7 +9960,7 @@
                 "kind": "player.consumables",
                 "title": "🎒 Mon inventaire",
                 "all": true,
-                "accent": 682821
+                "accent": 3108776
               }
             },
             {
@@ -9698,7 +10014,7 @@
               "type": "widget",
               "widget": {
                 "kind": "recipes.book",
-                "accent": 682821
+                "accent": 3108776
               }
             },
             {

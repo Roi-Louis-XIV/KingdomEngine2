@@ -865,7 +865,7 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     else if (!sameZone(m, here, { x: nx, y: ny })) lines.push(`${l.emoji} ${l.label} : ${z?.emoji ?? '🗺️'} la lisière de **${z?.name ?? 'une autre région'}**`);
     else {
       can[l.s] = true;
-      lines.push(`${l.emoji} ${l.label} : ${pm.seen.includes(t.key) ? `${t.terrain.emoji} ${placeName(ctx, t)}` : `❔ ${t.terrain.emoji} ${t.terrain.name} inconnu`}`);
+      lines.push(`${l.emoji} ${l.label} : ${pm.seen.includes(t.key) ? `${t.terrain.emoji} ${placeName(ctx, t)}` : `${t.terrain.emoji} ${t.terrain.name} · ❔ à découvrir`}`);
     }
   }
   const plan = info.site ? m.plans?.find((p) => p.building === info.site!.plan) : undefined;

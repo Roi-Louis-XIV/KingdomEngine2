@@ -35,7 +35,10 @@ function tier(m: StallsModule, s: StallState | undefined) {
 /** Quantité en vente d'un objet : la part mise en vente, dans la limite de ce qui est rangé. */
 const onSale = (s: StallState, item: Id) => (s.prices[item] === undefined ? 0 : Math.min(s.storage[item] ?? 0, s.forSale?.[item] ?? s.storage[item] ?? 0));
 const load = (s: StallState) => Object.values(s.storage).reduce((a, b) => a + b, 0);
-const curName = (ctx: Ctx, m: StallsModule) => ctx.world.stats.find((s) => s.id === m.currency)?.name.toLowerCase() ?? m.currency;
+const curName = (ctx: Ctx, m: StallsModule) => {
+  const st = ctx.world.stats.find((s) => s.id === m.currency);
+  return st?.unit ?? st?.name.toLowerCase() ?? m.currency;
+};
 const money = (ctx: Ctx, m: StallsModule, n: number) => `${n} ${curName(ctx, m)}`;
 
 /** Ce qui ne va pas en échoppe : outils (leur usure est personnelle), catégories exclues. */

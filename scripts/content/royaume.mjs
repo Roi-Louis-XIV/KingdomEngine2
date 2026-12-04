@@ -27,6 +27,22 @@ const text = (t) => ({ type: 'text', text: t });
 const box = (children, accent) => ({ type: 'container', children, ...(accent ? { accent } : {}) });
 const widget = (w) => ({ type: 'widget', widget: w });
 const notice = () => ({ type: 'notice' });
+// Interfaces comme celles des lieux de la bêta (Louis, 4 décembre) : un en-tête (titre, ambiance, informations
+// utiles), puis un menu en sections (titre, description, bouton), puis une rangée de boutons.
+const header = (title, intro, info, accent) => box([text(`## ${title}\n*${intro}*`), text(info.join('\n'))], accent);
+const section = (label, desc, button, screen, o = {}) => ({ type: 'section', text: `**${label}**\n${desc}`, button: { label: button, rule: { onSuccess: { goto: screen } }, ...o } });
+const menu = (title, items, accent) => box([text(`### ${title}`), ...items.flatMap((x, i) => (i ? [{ type: 'separator' }, x] : [x]))], accent);
+const INFO = {
+  niveau: '🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}',
+  bourse: '💰 **Votre bourse :** {player.stat.ecus} écus',
+  endurance: '⚡ **Endurance :** {player.stat.energie}/100',
+  sac: '🎒 **Sac :** {player.bag}',
+  metier: '👷 **Métier :** {player.job}',
+  region: '🗺️ **Région :** {player.zone}',
+  meteo: '🌦️ **Météo :** {var.meteo.label}',
+};
+/** Couleur de chaque lieu (comme dans la bêta, chacun la sienne). */
+const COLORS = { camp: 0x7a5230, scierie: 0x9a6a2f, moulin: 0xc9a227, port: 0x2f6fa8, place: 0x0a6b45, 'camp-oree': 0x2f7a3a, refuge: 0x6b6b7a, cabane: 0x4a6b3a, ponton: 0x2f5fa8 };
 const loot = (item, chance, min, max = min) => ({ item, chance, min, max });
 
 /** Activité temporisée simple. */
@@ -280,6 +296,7 @@ const tradeModule = () => ({ type: 'trade', id: 'echange', name: 'Échange', emo
 
 /** Bâtiment à construire : un accueil, ses travaux, l'inventaire. */
 function workshop(id, name, emoji, intro, acts, extra = {}) {
+  const ACCENT = COLORS[id] ?? 0x0a6b45;
   return {
     id,
     name,
@@ -292,11 +309,11 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
         id: 'accueil',
         name: 'Accueil',
         blocks: [
-          box([text(`## ${emoji} ${name}\n*${intro}*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}`)], ACCENT),
+          header(`${emoji} ${name.toUpperCase()}`, intro, [INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, `${INFO.sac} · ${INFO.metier}`], ACCENT),
           notice(),
           widget({ kind: 'activity.board', activity: 'travaux', accent: ACCENT }),
           ...(extra.blocks ?? []),
-          buttons([go('🎒 Mon inventaire', 'inventaire'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
+          buttons([go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
         ],
       },
       upgradeScreen(ACCENT),
@@ -373,6 +390,7 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
 ], { levels: workshopLevels({ planche: 150, buche: 100 }, { planche: 400, pierre: 250, corde: 10 }) });
 /** Point d'arrivée d'une zone : explorer, inventaire, Livre, quêtes, échange (pas de commerce). */
 function hub(id, name, emoji, intro) {
+  const ACCENT = COLORS[id] ?? 0x0a6b45;
   return {
     id,
     name,
@@ -385,12 +403,21 @@ function hub(id, name, emoji, intro) {
         id: 'accueil',
         name: 'Accueil',
         blocks: [
-          box([text(`## ${emoji} ${name}\n*${intro}*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}`)], ACCENT),
+          header(`${emoji} ${name.toUpperCase()}`, intro, [INFO.region, `${INFO.bourse} · ${INFO.endurance}`, INFO.sac], ACCENT),
           notice(),
-          buttons([go('🧭 Explorer', 'explorer', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre')]),
+          menu(
+            `📋 ${name}`,
+            [
+              section('🧭 Explorer', 'Marcher dans la région, fouiller, découvrir des lieux et des passages', 'Explorer', 'explorer', { style: 'success' }),
+              section('📜 Quêtes', 'Les quêtes du Royaume, communes à tous, et la tienne', 'Mes quêtes', 'quetes'),
+              section('📖 Livre du village', 'Les lieux décrits par les habitants, et comment y aller', 'Lire', 'livre'),
+            ],
+            ACCENT,
+          ),
+          buttons([go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔄 Actualiser', 'accueil')]),
         ],
       },
-      { id: 'explorer', name: 'Explorer', blocks: [notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
+      { id: 'explorer', name: 'Explorer', blocks: [text(`-# ${emoji} ${name} · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go(`${emoji} ${name}`, 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
       { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
       { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Explorer', 'explorer')])] },
       ...commonScreens(ACCENT),
@@ -458,23 +485,32 @@ const place = {
       id: 'accueil',
       name: 'Accueil',
       blocks: [
-        box(
-          [
-            text(
-              '## ⛲ Place du village\n*Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.*\n💰 **Bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}',
-            ),
-          ],
-          ACCENT,
+        header(
+          '⛲ PLACE DU VILLAGE',
+          'Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.',
+          [INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, `${INFO.sac} · ${INFO.meteo}`],
+          COLORS.place,
         ),
         notice(),
-        buttons([go('🧭 Explorer', 'explorer', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('📦 Stock', 'stock'), go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre')]),
-        buttons([go('🛒 Le colporteur', 'colporteur'), go('💰 Vendre au comptoir', 'vendre'), go('🏪 Les échoppes', 'echoppes'), go('🔨 Améliorer la Place', 'ameliorer')]),
+        menu(
+          '📋 Sur la Place',
+          [
+            section('🧭 Explorer le Royaume', 'Sortir du village pas à pas, fouiller, trouver des lieux, des plans et des passages', 'Explorer', 'explorer', { style: 'success' }),
+            section('📜 Quêtes', 'Les quêtes du Royaume, communes à tous, et ta quête personnelle', 'Mes quêtes', 'quetes'),
+            section('🛒 Le colporteur', 'Pain, cordes, matériaux, sac de cuir… pris dans la réserve du village', 'Acheter', 'colporteur'),
+            section('💰 Le comptoir', 'Vends tes ressources au village : il paie mieux ce qui manque', 'Vendre', 'vendre'),
+            section('🏪 Les échoppes', 'Les étals des habitants : ranger ses affaires, vendre, acheter aux autres', 'Échoppes', 'echoppes'),
+            section('🔨 Améliorer la Place', 'Une réserve plus grande, des charrettes chez le colporteur', 'Améliorer', 'ameliorer'),
+          ],
+          COLORS.place,
+        ),
+        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('🔄 Actualiser', 'accueil')]),
       ],
     },
     upgradeScreen(ACCENT),
     // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
-    { id: 'explorer', name: 'Explorer', blocks: [notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
+    { id: 'explorer', name: 'Explorer', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
     { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
     { id: 'stock', name: 'Stock', blocks: [notice(), widget({ kind: 'inventory.stock', views: [{ label: 'Réserve du village', emoji: '📦', inventory: 'reserve', buyback: 'comptoir' }] }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'stock')])] },
     { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🧭 Explorer', 'explorer')])] },

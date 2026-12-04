@@ -107,7 +107,7 @@ test('améliorer : chantier collectif, niveau 2 (stock plus grand, travaux plus 
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pierre', qty: 1 }]);
   engine.adminApply('b', undefined, [{ type: 'item.give', item: 'pierre', qty: 3 }]);
   const a = new Player(engine, 'a', 'atelier', 'Alice');
-  assert.match(a.text, /Atelier est au niveau 1/, 'réservé au niveau 2');
+  assert.match(a.text, /il faut Atelier au niveau 2 \(aujourd’hui 1\) : 🔨 Améliorer/i, 'réservé au niveau 2');
   assert.match(a.text, /⏱️ 1 min/);
   a.goto('ameliorer');
   assert.match(a.text, /Niveau \*\*1\*\*/);
@@ -126,7 +126,7 @@ test('améliorer : chantier collectif, niveau 2 (stock plus grand, travaux plus 
   assert.match(b.text, /Niveau 3 · Grand atelier/);
   // Niveau 2 : nouveaux travaux, plus rapides, plus rentables ; l'article réservé apparaît ; le stock monte à 20.
   b.goto('accueil');
-  assert.doesNotMatch(b.text, /Atelier est au niveau 1/);
+  assert.doesNotMatch(b.text, /il faut Atelier au niveau/i);
   assert.match(b.text, /⏱️ 30 s/);
   b.click('Lancer');
   clock.advance(30);

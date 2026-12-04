@@ -283,7 +283,8 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
     case 'buildingLevel': {
       const lvl = buildingLevel(ctx.state, c.building);
       const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
-      return { ok: compare(c.op, lvl, c.value), reason: `${name} est au niveau ${lvl} (attendu ${OP_LABEL[c.op]} ${c.value})` };
+      const ok = compare(c.op, lvl, c.value);
+      return { ok, reason: (c.op === 'gte' || c.op === 'gt') && !ok ? `il faut ${name} au niveau ${c.op === 'gt' ? c.value + 1 : c.value} (aujourd’hui ${lvl}) : 🔨 Améliorer` : `${name} est au niveau ${lvl} (attendu ${OP_LABEL[c.op]} ${c.value})` };
     }
     case 'built': {
       const planned = !!w.map?.plans?.some((x) => x.building === c.building);
@@ -334,6 +335,17 @@ function resolvePath(ctx: Ctx, parts: string[]): string | number | undefined {
       if (a === 'job')
         return p.activeJobs.length ? p.activeJobs.map((j) => findJob(ctx.world, j)?.name ?? j).join(', ') : 'aucun';
       if (a === 'level' && b) return jobProgress(p, b).level;
+      // Sac : « 34/60 » (ou le nombre d'objets si le sac est illimité).
+      if (a === 'bag') {
+        const cap = bagCapacity(ctx.world, p);
+        return cap === Infinity ? bagLoad(ctx.world, p) : `${bagLoad(ctx.world, p)}/${cap}`;
+      }
+      // Région où se trouve le joueur (carte avec régions).
+      if (a === 'zone') {
+        const m = ctx.world.map;
+        const pos = p.map?.pos?.split(',').map(Number) ?? (m ? [m.origin.x, m.origin.y] : undefined);
+        return m && pos ? m.zones?.find((z) => z.areas.some((r) => pos[0]! >= r.x && pos[1]! >= r.y && pos[0]! < r.x + r.w && pos[1]! < r.y + r.h))?.name : undefined;
+      }
       if (a === 'xp' && b) return jobProgress(p, b).xp;
       return undefined;
     case 'var': {
@@ -353,8 +365,15 @@ function resolvePath(ctx: Ctx, parts: string[]): string | number | undefined {
       const left = Math.ceil((minute * 60_000 - el) / 60_000);
       return left <= 0 ? 'terminé' : left === 1 ? 'moins d’une minute' : left >= 60 ? `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}` : `${left} min`;
     }
-    case 'building':
-      return a === 'name' ? ctx.building.name : undefined;
+    case 'building': {
+      if (a === 'name') return ctx.building.name;
+      // Niveau d'amélioration : {building.level}, {building.levels} (niveau maximal), {building.levelName}.
+      const lvl = buildingLevel(ctx.state, ctx.building.id);
+      if (a === 'level') return lvl;
+      if (a === 'levels') return (ctx.building.levels?.length ?? 0) + 1;
+      if (a === 'levelName') return (lvl > 1 ? ctx.building.levels?.[lvl - 2]?.name : undefined) ?? (lvl > 1 ? `niveau ${lvl}` : 'de base');
+      return undefined;
+    }
     case 'npc':
       return a === 'name' ? ctx.building.npc?.name : a === 'title' ? ctx.building.npc?.title : undefined;
     case 'stock':

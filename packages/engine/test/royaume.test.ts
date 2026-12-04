@@ -34,8 +34,8 @@ test('Royaume — exploration : la Place a ses cinq entrées, on marche et on d�
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
   const a = new Player(engine, 'a', 'place', 'Alice');
-  for (const b of ['🧭 Explorer', '📜 Mes quêtes', '📦 Stock', '🎒 Mon inventaire', '📖 Livre du village']) assert.ok(a.buttons.includes(b), b);
-  a.click('🧭 Explorer');
+  for (const b of ['Explorer', 'Mes quêtes', 'Acheter', 'Vendre', 'Échoppes', 'Améliorer', '📦 Réserve du village', '🎒 Mon inventaire', '📖 Livre du village']) assert.ok(a.buttons.includes(b), b);
+  a.click('Explorer');
   assert.match(a.text, /Place du village/);
   assert.match(a.text, /🌾 La Vallée/);
   a.click('Avancer');
@@ -47,7 +47,7 @@ test('Royaume — exploration : la Place a ses cinq entrées, on marche et on d�
   // Les quêtes du Royaume : le parcours commence par le camp de bûcherons.
   assert.equal(w.quests!.royal!.length, 11);
   const q = new Player(engine, 'a', 'place', 'Alice');
-  q.click('📜 Mes quêtes');
+  q.click('Mes quêtes');
   assert.match(q.text, /🏰 Quêtes du Royaume/);
   assert.match(q.text, /🪓 Le camp de bûcherons/);
   assert.match(q.text, /Il faudra : 6 🪵 Bûche, 2 🪨 Pierre/);
@@ -70,7 +70,7 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.equal(engine.zoneOfPlayer('a'), 'vallee');
   assert.equal(engine.zoneOfBuilding('camp-oree'), 'foret');
   const a = new Player(engine, 'a', 'place', 'Alice');
-  a.click('🧭 Explorer');
+  a.click('Explorer');
   a.click('Gauche');
   a.click('Avancer');
   assert.match(a.text, /Devant : 🌲 la lisière de \*\*La Forêt profonde\*\*/);
@@ -102,7 +102,7 @@ test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () 
   engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }, { type: 'item.give', item: 'buche', qty: 23 }]);
   const a = new Player(engine, 'a', 'place', 'Alice');
   // Achat : 4 cordes en stock, la fenêtre refuse au-delà.
-  a.click('🛒 Le colporteur').choose(/Catégorie|article|acheter|Choisir/i, 'corde');
+  a.click('Acheter').choose(/Catégorie|article|acheter|Choisir/i, 'corde');
   a.click(/Acheter/);
   const ask = engine.interact('a', a.buttonId('Quantité…'), []);
   assert.ok(ask.modal);
@@ -137,7 +137,7 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   a.click('🎒 Mon inventaire');
   assert.match(a.text, /Sac : \d+\/60\*\* — plein/);
   a.click('↩️ Retour');
-  a.click('🛒 Le colporteur');
+  a.click('Acheter');
   assert.doesNotMatch(a.text, /Charrette/, 'pas avant la Place pavée');
   a.choose(/Choisir un article/, 'corde');
   a.click(/Acheter/);
@@ -146,7 +146,7 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   assert.equal(engine.player('a')!.items.corde ?? 0, 0);
   // Améliorer la Place : la pierre livrée sort du sac.
   const p = new Player(engine, 'a', 'place', 'Alice');
-  p.click('🔨 Améliorer la Place');
+  p.click('Améliorer');
   assert.match(p.text, /Place pavée/);
   p.choose(/Livrer pour l’amélioration/, 'pierre');
   assert.match(p.text, /Pierre de taille : 60\/150/);
@@ -156,7 +156,7 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   const r = engine.interact('a', p.refresh().selectId(/Livrer pour l’amélioration/), ['planche']);
   assert.ok(r.events?.some((e) => e.type === 'announce' && /Place du village\*\* passe au niveau 2/.test(e.text)));
   const c = new Player(engine, 'a', 'place', 'Alice');
-  c.click('🛒 Le colporteur');
+  c.click('Acheter');
   assert.match(c.text, /Charrette/);
   assert.equal(engine.adminStock('place', 'reserve', 'buche', 500).match(/réserve : (\d+)/)?.[1], '150');
 });
@@ -196,7 +196,7 @@ test('Royaume : les échoppes de la Place', () => {
   engine.acceptOath('a');
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 10 }, { type: 'item.give', item: 'pierre', qty: 5 }]);
   const a = new Player(engine, 'a', 'place', 'Alice');
-  a.click('🏪 Les échoppes').click('Bâtir mon échoppe').click('Construire maintenant');
+  a.click('Échoppes').click('Bâtir mon échoppe').click('Construire maintenant');
   assert.match(a.text, /L’échoppe d’Alice/);
   assert.deepEqual(validateRendered(a.message), []);
 });
