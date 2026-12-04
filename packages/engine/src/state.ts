@@ -154,8 +154,10 @@ export interface WorldState {
   lords?: Record<Id, LordState>;
   /** Bâtiments sous la tutelle du Roi (propriétaire déchu), à vendre. */
   crown?: Record<Id, { since: number; from: string }>;
-  /** Trésor du Roi : titres vendus et impôts perçus. */
+  /** Trésor de la Couronne : titres vendus, impôts, frappe ; paie les dépenses publiques (world.economy). */
   treasury?: number;
+  /** Registre de l'économie : un relevé par jour (30 derniers jours). */
+  economy?: { days: EconomyDay[]; press?: PressState; /** Économie lancée (Trésor de départ versé). */ started?: number };
   /** Gazette : ce qui s'est passé depuis la dernière édition. */
   gazette?: GazetteState;
 }
@@ -231,6 +233,26 @@ export interface LordBook {
   contracts: number;
   buyback: number;
   supply: number;
+}
+
+/** Presse de la Monnaie cassée : réparation en cours (matériaux livrés). */
+export interface PressState {
+  brokenAt: number;
+  progress: Record<Id, number>;
+  contributors: Record<Id, number>;
+}
+
+/** Un jour de l'économie : masse monétaire en fin de journée et flux du Trésor. */
+export interface EconomyDay {
+  day: string;
+  /** Argent dans les bourses des joueurs, et dans le Trésor (relevé en fin de journée). */
+  money?: number;
+  treasury?: number;
+  /** Habitants actifs ce jour-là. */
+  actives?: number;
+  /** Entrées du Trésor (frappe, ventes publiques, impôts, titres, fortune) et sorties (commandes, rachats, paie, versements). */
+  crownIn: Record<string, number>;
+  crownOut: Record<string, number>;
 }
 
 export interface GazetteState {

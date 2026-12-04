@@ -42,6 +42,7 @@ import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } fr
 import { renderStalls, handleStalls } from './stalls.ts';
 import { renderContracts, handleContracts } from './contracts.ts';
 import { renderAds, handleAds } from './ads.ts';
+import { renderMint, handleMint } from './economy.ts';
 import { renderLordship, handleLordship, lordIncome, ownerPay, ownedLine, ownedSummary } from './lords.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
@@ -907,6 +908,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'lordship.manor':
       return renderLordship(env, findModule(ctx.building, w.lordship, 'lordship'), w.accent);
 
+    case 'economy.mint':
+      return renderMint(env, w.accent);
+
     case 'player.properties':
       return [box(ownedSummary(ctx)?.slice(0, 3500) ?? '### 🏠 Mes bâtiments\n*Tu ne possèdes aucun bâtiment. Les lieux qui vendent ont un titre de propriété (👑 Propriété) à acheter à la Couronne.*', w.accent)];
 
@@ -1346,7 +1350,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
           const byOwner = ownerPay(ctx, ctx.building, recipe.pay.stat, recipe.pay.amount, 'wages', false);
           wage = byOwner ?? recipe.pay.amount;
           if (wage) applyAction(ctx, { type: 'stat.add', stat: recipe.pay.stat, amount: wage });
-          if (byOwner !== null && byOwner < recipe.pay.amount) unpaid = ` ⚠️ Le propriétaire n’a pu te payer que ${money(ctx, recipe.pay.stat, byOwner)} sur ${money(ctx, recipe.pay.stat, recipe.pay.amount)}.`;
+          if (byOwner !== null && byOwner < recipe.pay.amount) unpaid = ` ⚠️ ${ctx.state.lords?.[ctx.building.id] ? 'Le propriétaire' : 'La Couronne'} n’a pu te payer que ${money(ctx, recipe.pay.stat, byOwner)} sur ${money(ctx, recipe.pay.stat, recipe.pay.amount)}.`;
         }
         questTag(ctx, `production:${ctx.building.id}/${recipe.id}`);
       }
@@ -1582,6 +1586,8 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       return handleAds(env, findModule(ctx.building, w.ads, 'ads'), verb, arg, values);
     case 'lordship.manor':
       return handleLordship(env, findModule(ctx.building, w.lordship, 'lordship'), verb, values);
+    case 'economy.mint':
+      return handleMint(env, verb, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

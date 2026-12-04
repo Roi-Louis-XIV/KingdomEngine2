@@ -22,6 +22,7 @@ import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
 import { tickLords } from './lords.ts';
 import { composeGazette, gazetteNews, tickGazette } from './gazette.ts';
+import { breakPress, crownIn, crownOut, mintCapacity, mintCoins, moneySupply, pressBroken, tickEconomy } from './economy.ts';
 import type { ContractState } from './state.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -390,7 +391,8 @@ export class Engine {
       const have = draft.treasury ?? 0;
       if (amount > have) throw new RuleError(`Le Trésor n’a que ${have} ${def.unit ?? def.name}.`);
       if (amount < 0 && (p.stats[stat] ?? 0) < -amount) throw new RuleError('Ce joueur n’a pas autant.');
-      draft.treasury = have - amount;
+      if (amount > 0) crownOut(this.world, draft, this.now(), 'versements', amount);
+      else crownIn(this.world, draft, this.now(), 'reprises', -amount);
       p.stats[stat] = (p.stats[stat] ?? 0) + amount;
       const unit = def.unit ?? def.name.toLowerCase();
       const why = reason?.trim() ? ` : ${reason.trim().slice(0, 200)}` : '';
@@ -398,6 +400,52 @@ export class Engine {
         { type: 'player.dm', player: playerId, text: amount > 0 ? `👑 Le Roi te verse **${amount} ${unit}** du Trésor de la Couronne${why}.` : `👑 Le Roi reprend **${-amount} ${unit}** pour le Trésor de la Couronne${why}.` },
       ];
       return { summary: `${amount > 0 ? 'Versement' : 'Reprise'} de ${Math.abs(amount)} ${unit} (Trésor : ${draft.treasury})${why}`, events };
+    });
+  }
+
+  /** Économie : Trésor, masse monétaire, registre des jours, Monnaie (pour le tableau de bord du Studio). */
+  economy() {
+    const s = this.state;
+    const now = this.now();
+    const active = Object.values(s.players).filter((p) => (p.lastActiveAt ?? 0) > now - 86_400_000).length;
+    const cur = this.world.economy?.currency ?? this.world.stats.find((x) => x.kind === 'currency')?.id;
+    // Prix moyen des objets en échoppe (repère d'inflation).
+    const prices: Record<Id, number[]> = {};
+    for (const mod of Object.values(s.stalls ?? {})) for (const st of Object.values(mod)) for (const [i, pr] of Object.entries(st.prices)) (prices[i] ??= []).push(pr);
+    return {
+      enabled: !!this.world.economy,
+      currency: cur ?? null,
+      treasury: s.treasury ?? 0,
+      money: this.world.economy ? moneySupply(this.world, s) : Object.values(s.players).reduce((a, p) => a + Math.max(0, cur ? (p.stats[cur] ?? 0) : 0), 0),
+      players: Object.keys(s.players).length,
+      active,
+      days: structuredClone(s.economy?.days ?? []),
+      press: s.economy?.press ? structuredClone(s.economy.press) : null,
+      mintCapacity: this.world.economy?.mint ? mintCapacity(this.world, s) : null,
+      stallPrices: Object.entries(prices).map(([item, list]) => ({ item, name: this.world.items.find((i) => i.id === item)?.name ?? item, avg: Math.round(list.reduce((a, b) => a + b, 0) / list.length), offers: list.length })).sort((a, b) => b.offers - a.offers).slice(0, 20),
+    };
+  }
+
+  /** Studio (le Roi) : frapper de la monnaie (avec le métal du coffre de la Monnaie, s'il y en a une). */
+  adminMint(amount: number): { summary: string; events: EngineEvent[] } {
+    if (!this.world.economy) throw new RuleError('Ce monde n’a pas d’économie de la Couronne (Objets & règles › Règles).');
+    if (!Number.isInteger(amount) || amount < 1) throw new RuleError('Montant invalide.');
+    return this.transact((draft) => {
+      if (pressBroken(draft)) throw new RuleError('La presse de la Couronne est cassée : faites-la réparer par les habitants d’abord.');
+      const done = mintCoins(this.world, draft, this.now(), amount, 'frappe royale');
+      if (!done) throw new RuleError('Le coffre de la Monnaie n’a pas assez de métal pour frapper.');
+      return { summary: `Frappe de ${done} pièces${done < amount ? ` (le métal du coffre ne permettait pas plus que ${done})` : ''}. Trésor : ${draft.treasury}`, events: [] };
+    });
+  }
+
+  /** Studio : casser la presse (événement) — les habitants doivent la réparer. */
+  adminBreakPress(): { summary: string; events: EngineEvent[] } {
+    if (!this.world.economy?.mint) throw new RuleError('Ce monde n’a pas de Monnaie (Objets & règles › Règles).');
+    return this.transact((draft) => {
+      const events: EngineEvent[] = [];
+      if (!breakPress(this.world, draft, this.now(), events)) throw new RuleError('La presse est déjà cassée.');
+      gazetteNews(this.world, draft, events, this.now());
+      return { summary: 'La presse de la Couronne est cassée', events };
     });
   }
 
@@ -599,7 +647,8 @@ export class Engine {
     if (draft.trades && Object.keys(draft.trades).length) expireTrades(ctx, ctx.now);
     // Quêtes du Royaume dont le but vient d'être atteint (bâtiment construit, variable…).
     if (this.world.quests?.royal?.length) checkRoyal(ctx);
-    // Commandes des bâtiments, petites annonces échues, impôt du Roi.
+    // Économie de la Couronne (frappe du jour, impôt sur la fortune), commandes, annonces échues, impôt du Roi.
+    tickEconomy(this.world, draft, ctx.now, ctx.events, this.random);
     tickContracts(ctx);
     tickAds(ctx);
     if (draft.lords && Object.keys(draft.lords).length) tickLords(ctx);
@@ -1116,6 +1165,9 @@ export class Engine {
         const s = draft.sessions[sessionId!]!;
         if (e.goto) this.enter(s, e.goto);
         s.notice = e.message;
+        // Un clic refusé reste une preuve de présence (inactivité des propriétaires, habitants actifs).
+        const pl = draft.players[playerId];
+        if (pl) pl.lastActiveAt = this.now();
       });
     }
     const notice = this.state.sessions[sessionId!]?.notice;

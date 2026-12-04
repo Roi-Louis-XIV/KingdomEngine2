@@ -1,7 +1,7 @@
 import type { StatDef, WorldDef } from '../../../../packages/engine/src/index.ts';
 import { h, clear, field, selectField, toast, uniqueId } from '../ui.ts';
 import { can, draft, touch } from '../store.ts';
-import { conditionEditor, effectsEditor, soundField, textEditor, variableCondition } from '../editors.ts';
+import { conditionEditor, effectsEditor, soundField, textEditor, variableCondition, qtyMapEditor } from '../editors.ts';
 
 const TABS = [
   ['objets', 'Objets'],
@@ -278,6 +278,7 @@ export async function catalogPage(main: HTMLElement, params: string[]) {
             });
           })(),
           gazetteSettings(w, changed),
+          economySettings(w, changed),
           field(w.settings, 'voiceVolume', { label: 'Volume des voix des personnages (1 = normal, 0,5 = moitié moins fort ; vaut pour tous les bots vocaux)', type: 'number', min: 0.05, max: 2, step: 0.05 }, changed),
           field(w.settings, 'maxActivities', { label: 'Travaux menés de front par joueur (1 = un seul endroit à la fois ; vide = illimité ; les productions ne comptent pas)', type: 'number', min: 1, max: 20 }, changed),
           h(
@@ -530,6 +531,107 @@ function gazetteSettings(w: WorldDef, changed: () => void): HTMLElement {
               'Pas d’édition les jours où il ne s’est rien passé',
             ),
             h('p', { class: 'muted small' }, 'Aperçu et publication immédiate : Discord & voix › Gazette.'),
+          ]
+        : null,
+    );
+  };
+  draw();
+  return box;
+}
+
+/** Économie de la Couronne : frappe, Trésor public, impôt sur la fortune, Monnaie (métal, presse). */
+function economySettings(w: WorldDef, changed: () => void): HTMLElement {
+  const box = h('fieldset', { class: 'sub-form' });
+  const cur = w.stats.find((s) => s.kind === 'currency')?.id ?? w.stats[0]?.id ?? '';
+  const draw = () => {
+    const e = w.economy;
+    const mintBuildings = w.buildings.filter((b) => b.modules.some((m) => m.type === 'inventory'));
+    clear(
+      box,
+      h('legend', null, '👑 Économie de la Couronne'),
+      h(
+        'label',
+        { class: 'check' },
+        h('input', { type: 'checkbox', checked: !!e, onchange: (ev: Event) => {
+          if ((ev.target as HTMLInputElement).checked) w.economy = { currency: cur, startTreasury: 5000, mintPerActive: 100, crownPays: true };
+          else delete w.economy;
+          changed();
+          draw();
+        } }),
+        'La Couronne est la banque du Royaume : elle frappe la monnaie et tient le Trésor public',
+      ),
+      e
+        ? [
+            h(
+              'div',
+              { class: 'row-fields' },
+              selectField('Monnaie', e.currency, w.stats.map((s) => ({ value: s.id, label: s.name })), (v) => ((e.currency = v), changed())),
+              field(e as unknown as Record<string, unknown>, 'startTreasury', { label: 'Trésor au lancement', type: 'number', min: 0 }, changed),
+              field(e as unknown as Record<string, unknown>, 'mintPerActive', { label: 'Frappe par habitant actif et par jour', type: 'number', min: 0 }, changed),
+              field(e as unknown as Record<string, unknown>, 'upkeepPercentPerLevel', { label: 'Entretien : impôt des propriétaires +% par niveau (défaut 50)', type: 'number', min: 0 }, changed),
+            ),
+            h(
+              'label',
+              { class: 'check' },
+              h('input', { type: 'checkbox', checked: !!e.crownPays, onchange: (ev: Event) => ((e.crownPays = (ev.target as HTMLInputElement).checked || undefined), changed()) }),
+              'Le Trésor paie les commandes, rachats et paies des lieux sans propriétaire, et encaisse leurs ventes (sinon, l’argent est créé)',
+            ),
+            (() => {
+              const t = { above: e.wealthTax?.above, percent: e.wealthTax?.percent };
+              const set = () => {
+                if (t.percent) e.wealthTax = { above: Number(t.above ?? 0), percent: Number(t.percent) };
+                else delete e.wealthTax;
+                changed();
+              };
+              return h('div', { class: 'row-fields' }, field(t as Record<string, unknown>, 'above', { label: 'Impôt sur la fortune : au-delà de…', type: 'number', min: 0 }, set), field(t as Record<string, unknown>, 'percent', { label: '… prélever chaque jour (%) — vide : aucun', type: 'number', min: 0, max: 100 }, set));
+            })(),
+            h(
+              'label',
+              { class: 'check' },
+              h('input', { type: 'checkbox', checked: !!e.mint, onchange: (ev: Event) => {
+                const b = mintBuildings[0];
+                const inv = b?.modules.find((m) => m.type === 'inventory')?.id;
+                if ((ev.target as HTMLInputElement).checked && b && inv) e.mint = { building: b.id, inventory: inv, recipes: [], repair: {}, breakChance: 0.1 };
+                else delete e.mint;
+                changed();
+                draw();
+              } }),
+              'Frapper demande du métal (la Monnaie) : pris dans un coffre, et sa presse peut casser',
+            ),
+            e.mint
+              ? (() => {
+                  const m = e.mint!;
+                  const b = w.buildings.find((x) => x.id === m.building);
+                  return [
+                    h(
+                      'div',
+                      { class: 'row-fields' },
+                      selectField('Lieu de la Monnaie', m.building, mintBuildings.map((x) => ({ value: x.id, label: x.name })), (v) => {
+                        m.building = v;
+                        m.inventory = w.buildings.find((x) => x.id === v)?.modules.find((x) => x.type === 'inventory')?.id ?? '';
+                        changed();
+                        draw();
+                      }),
+                      selectField('Coffre (réserve du lieu)', m.inventory, (b?.modules ?? []).filter((x) => x.type === 'inventory').map((x) => ({ value: x.id, label: x.name })), (v) => ((m.inventory = v), changed())),
+                      field(m as unknown as Record<string, unknown>, 'breakChance', { label: 'Chance que la presse casse chaque jour (0 à 1)', type: 'number', min: 0, max: 1, step: 0.05 }, changed),
+                    ),
+                    h('h4', null, 'Recettes de frappe (dans l’ordre)'),
+                    ...m.recipes.map((r, i) =>
+                      h(
+                        'div',
+                        { class: 'sub-form' },
+                        qtyMapEditor(w, r.inputs, changed, { qty: 'Quantité', add: '+ Métal…' }),
+                        h('div', { class: 'row-fields' }, field(r as unknown as Record<string, unknown>, 'coins', { label: '→ pièces frappées', type: 'number', min: 1 }, changed), h('button', { class: 'btn small ghost', onclick: () => (m.recipes.splice(i, 1), changed(), draw()) }, 'Retirer')),
+                      ),
+                    ),
+                    h('button', { class: 'btn small', onclick: () => (m.recipes.push({ inputs: {}, coins: 10 }), changed(), draw()) }, '+ Recette de frappe'),
+                    h('h4', null, 'Pour réparer la presse'),
+                    qtyMapEditor(w, m.repair, changed, { qty: 'Quantité', add: '+ Matériau…' }),
+                    h('p', { class: 'muted small' }, 'Widget « Monnaie royale » : Trésor, métal du coffre, presse à réparer. Repères de quête : « mint:repair » (objets livrés), « mint:repaired ».'),
+                  ];
+                })()
+              : null,
+            h('p', { class: 'muted small' }, 'Tableau de bord : Superviser › Économie (frapper, verser, casser la presse).'),
           ]
         : null,
     );

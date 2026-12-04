@@ -192,6 +192,23 @@ export class Runtimes {
     return r.summary;
   }
 
+  /** Studio (le Roi) : frappe, presse cassée… (intervention qui émet des événements). */
+  adminEconomy(serverId: string, account: Account, action: string, fn: (e: Engine) => { summary: string; events: EngineEvent[] }): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = fn(engine);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, action, r.summary);
+    this.platform.logActivity(serverId, null, null, `👑 ${account.displayName} : ${r.summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return r.summary;
+  }
+
   /** Studio (le Roi) : versement du Trésor de la Couronne à un habitant. */
   adminTreasury(serverId: string, account: Account, playerId: string, stat: string, amount: number, reason?: string): string {
     const engine = this.require(serverId);

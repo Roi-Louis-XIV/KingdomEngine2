@@ -219,7 +219,7 @@ export async function overviewPage(main: HTMLElement) {
                 'div',
                 { class: 'treasury' },
                 h('div', null, h('span', { class: 'muted small' }, '👑 Trésor de la Couronne'), h('b', null, `${o.treasury.amount} ${o.treasury.unit ?? ''}`), h('small', { class: 'muted' }, 'Prix des titres de propriété et impôts. Distinct de ta bourse de joueur.')),
-                can('manager') && o.treasury.currency ? h('button', { class: 'btn small', onclick: () => void treasuryGive(o.treasury) }, '👑 Verser à un habitant') : null,
+                h('div', { class: 'inline-form' }, can('manager') && o.treasury.currency ? h('button', { class: 'btn small', onclick: () => void treasuryGive(o.treasury) }, '👑 Verser à un habitant') : null, h('a', { class: 'btn small ghost', href: '#/economie' }, '♛ Économie')),
               )
             : null,
           h('h2', null, 'Bâtiments en direct'),

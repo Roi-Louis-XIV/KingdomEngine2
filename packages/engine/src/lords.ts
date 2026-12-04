@@ -10,7 +10,8 @@
 import type { BuildingDef, Id, InventoryModule, LordshipModule } from './model.ts';
 import type { LordBook, LordState } from './state.ts';
 import type { RTopLevel } from './components.ts';
-import { type Ctx, RuleError, applyAction, evaluate, findItem, itemName } from './rules.ts';
+import { type Ctx, RuleError, applyAction, buildingLevel, evaluate, findItem, itemName } from './rules.ts';
+import { crownIn, crownPay, crownPays, crownPurse } from './economy.ts';
 import { describeCondition } from './codex.ts';
 import { questTag } from './quests.ts';
 import { type KitEnv, box, button, duration, itemOption, money, nameOf, readNumber, select } from './kit.ts';
@@ -23,9 +24,15 @@ export const titleOf = (b: BuildingDef, m: LordshipModule) => m.title ?? `Propri
 const period = (m: LordshipModule) => (m.periodHours ?? 24) * 3_600_000;
 const emptyBook = (): LordBook => ({ sales: 0, wages: 0, contracts: 0, buyback: 0, supply: 0 });
 const book = (l: LordState) => (l.day ??= emptyBook());
-const treasury = (ctx: Ctx, n: number) => {
-  ctx.state.treasury = (ctx.state.treasury ?? 0) + n;
-};
+const treasury = (ctx: Ctx, n: number, kind = 'impôts') => crownIn(ctx.world, ctx.state, ctx.now, kind, n);
+const CROWN_KIND: Record<Exclude<keyof LordBook, 'sales'>, string> = { wages: 'paie', contracts: 'commandes', buyback: 'rachats', supply: 'fournisseur' };
+
+/** Impôt du Roi pour ce bâtiment : majoré par niveau d'amélioration (entretien, world.economy). */
+export function taxOf(ctx: Ctx, b: BuildingDef, m: LordshipModule): number {
+  const lvl = buildingLevel(ctx.state, b.id);
+  const pct = ctx.world.economy?.upkeepPercentPerLevel ?? 50;
+  return Math.round(m.tax * (1 + (Math.max(1, lvl) - 1) * (ctx.world.economy ? pct : 0) / 100));
+}
 
 /** Propriétaire actuel d'un bâtiment (joueur existant). */
 export function ownerOf(ctx: Ctx, building: Id): LordState | undefined {
@@ -37,6 +44,8 @@ export function ownerOf(ctx: Ctx, building: Id): LordState | undefined {
 export function lordIncome(ctx: Ctx, building: BuildingDef, amount: number, kind: 'share' | 'tax') {
   const m = lordshipOf(building);
   const lord = ownerOf(ctx, building.id);
+  // Bâtiment public (sans propriétaire) : ses ventes remplissent le Trésor de la Couronne.
+  if (!lord && crownPays(ctx.world)) return void crownIn(ctx.world, ctx.state, ctx.now, kind === 'share' ? 'ventes' : 'taxe du marché', Math.floor(amount));
   if (!m || !lord || lord.player === ctx.playerId) return;
   const gain = kind === 'share' ? Math.floor((amount * (m.sharePercent ?? 100)) / 100) : Math.floor(amount);
   if (gain <= 0) return;
@@ -52,7 +61,8 @@ export function lordIncome(ctx: Ctx, building: BuildingDef, amount: number, kind
  */
 export function ownerPay(ctx: Ctx, building: BuildingDef, currency: Id, amount: number, kind: Exclude<keyof LordBook, 'sales'>, strict: boolean): number | null {
   const lord = ownerOf(ctx, building.id);
-  if (!lord) return null;
+  // Sans propriétaire : le Trésor paie (si la Couronne paie dans ce monde), sinon l'argent est créé (null).
+  if (!lord) return crownPay(ctx, amount, CROWN_KIND[kind], strict);
   if (amount <= 0) return 0;
   const p = ctx.state.players[lord.player]!;
   const have = p.stats[currency] ?? 0;
@@ -67,7 +77,7 @@ export function ownerPay(ctx: Ctx, building: BuildingDef, currency: Id, amount: 
 /** Ce que le propriétaire peut encore payer (null : pas de propriétaire). */
 export function ownerPurse(ctx: Ctx, building: Id, currency: Id): number | null {
   const lord = ownerOf(ctx, building);
-  return lord ? (ctx.state.players[lord.player]!.stats[currency] ?? 0) : null;
+  return lord ? (ctx.state.players[lord.player]!.stats[currency] ?? 0) : crownPurse(ctx);
 }
 
 const lastActive = (ctx: Ctx, l: LordState) => Math.max(ctx.state.players[l.player]?.lastActiveAt ?? 0, l.since);
@@ -135,18 +145,19 @@ export function tickLords(ctx: Ctx) {
       lord.nextTaxAt += period(m);
       lord.lastDay = lord.day ?? emptyBook();
       lord.day = emptyBook();
-      if ((p.stats[m.currency] ?? 0) >= m.tax) {
-        p.stats[m.currency] = (p.stats[m.currency] ?? 0) - m.tax;
-        lord.paid += m.tax;
+      const tax = taxOf(ctx, b, m);
+      if ((p.stats[m.currency] ?? 0) >= tax) {
+        p.stats[m.currency] = (p.stats[m.currency] ?? 0) - tax;
+        lord.paid += tax;
         lord.missed = 0;
-        treasury(ctx, m.tax);
+        treasury(ctx, tax);
         const g = (ctx.state.gazette ??= { since: ctx.now, news: [], acts: {}, names: {} });
-        g.taxes = (g.taxes ?? 0) + m.tax;
+        g.taxes = (g.taxes ?? 0) + tax;
         continue;
       }
       lord.missed += 1;
       if (lord.missed > (m.graceMissed ?? 1)) break;
-      ctx.events.push({ type: 'player.dm', player: lord.player, text: `⚠️ Impôt du Roi impayé pour **${b.name}** (${money(ctx, m.currency, m.tax)}) : ta bourse est trop légère. Ton bâtiment est **à vendre** tant que tu ne l’as pas payé (👑 Propriété › Payer l’impôt). Au prochain impayé, tu perds ton titre.` });
+      ctx.events.push({ type: 'player.dm', player: lord.player, text: `⚠️ Impôt du Roi impayé pour **${b.name}** (${money(ctx, m.currency, taxOf(ctx, b, m))}) : ta bourse est trop légère. Ton bâtiment est **à vendre** tant que tu ne l’as pas payé (👑 Propriété › Payer l’impôt). Au prochain impayé, tu perds ton titre.` });
     }
     if (lord.missed > (m.graceMissed ?? 1)) {
       toCrown(ctx, b, m, lord, 'impôts impayés');
@@ -200,7 +211,7 @@ export function ownedSummary(ctx: Ctx): string | undefined {
     const state = l.forSale ? `🏷️ **à vendre** (${l.missed ? 'impôt impayé' : 'tu ne venais plus'})` : '✅ en ordre';
     lines.push(
       `${b.emoji ?? '🏠'} **${b.name}** — ${state}`,
-      `-# Aujourd’hui : +${money(ctx, m.currency, d.sales)} de ventes · −${money(ctx, m.currency, spent)} de dépenses${spent ? ` (paie ${d.wages}, commandes ${d.contracts}, rachats ${d.buyback}, fournisseur ${d.supply})` : ''} · impôt de ${money(ctx, m.currency, m.tax)} dans ${duration(l.nextTaxAt - ctx.now)}`,
+      `-# Aujourd’hui : +${money(ctx, m.currency, d.sales)} de ventes · −${money(ctx, m.currency, spent)} de dépenses${spent ? ` (paie ${d.wages}, commandes ${d.contracts}, rachats ${d.buyback}, fournisseur ${d.supply})` : ''} · impôt de ${money(ctx, m.currency, taxOf(ctx, b, m))} dans ${duration(l.nextTaxAt - ctx.now)}`,
       `-# ${low.length ? `📦 Presque épuisé : ${low.slice(0, 6).map((i) => itemName(ctx.world, i)).join(', ')}${low.length > 6 ? '…' : ''}` : '📦 Réserve correcte'}${l.supplies && Object.keys(l.supplies).length ? ` · ${m.supplier?.emoji ?? '🐴'} fournisseur engagé` : ''}`,
     );
   }
@@ -214,7 +225,7 @@ export function renderLordship(env: KitEnv, m: LordshipModule, accent?: number):
   const title = titleOf(b, m);
   const rules = [
     `💰 Le propriétaire touche **${(m.sharePercent ?? 100) === 100 ? 'toutes les ventes' : `${m.sharePercent} % des ventes`}** du lieu${b.modules.some((x) => x.type === 'stalls' && x.taxPercent) ? ' et la taxe du marché des échoppes' : ''}. Il paie ce que le lieu dépense : la paie des employés, les commandes, les rachats${m.supplier ? ', son fournisseur' : ''}.`,
-    `👑 Impôt du Roi : **${money(ctx, m.currency, m.tax)}** toutes les ${m.periodHours ?? 24} h. Personne ne peut racheter le bâtiment tant que son propriétaire joue et paie ; ${m.forSaleDays ?? 7} jours d’absence ou un impôt impayé, il est à vendre ; ${m.crownDays ?? 14} jours, il passe sous la tutelle du Roi.`,
+    `👑 Impôt du Roi : **${money(ctx, m.currency, taxOf(ctx, b, m))}**${buildingLevel(ctx.state, b.id) > 1 && ctx.world.economy ? ` (entretien du niveau ${buildingLevel(ctx.state, b.id)} compris)` : ''} toutes les ${m.periodHours ?? 24} h. Personne ne peut racheter le bâtiment tant que son propriétaire joue et paie ; ${m.forSaleDays ?? 7} jours d’absence ou un impôt impayé, il est à vendre ; ${m.crownDays ?? 14} jours, il passe sous la tutelle du Roi.`,
   ];
   if (lord && lord.player === ctx.playerId) return renderOwner(env, m, lord, accent);
   if (lord && !lord.forSale) return [box([`### ${m.emoji ?? '👑'} ${title}`, `Ce bâtiment appartient à **${lord.name}** depuis ${duration(ctx.now - lord.since)}. Il n’est pas à vendre.`, '', ...rules].join('\n'), accent)];
@@ -248,7 +259,7 @@ function renderOwner(env: KitEnv, m: LordshipModule, l: LordState, accent?: numb
     '',
     `**Aujourd’hui** : ventes +${c(d.sales)} · paie −${c(d.wages)} · commandes −${c(d.contracts)} · rachats −${c(d.buyback)} · fournisseur −${c(d.supply)}`,
     ...(y ? [`-# Hier : +${c(y.sales)} / −${c(y.wages + y.contracts + y.buyback + y.supply)}`] : []),
-    `-# Depuis l’achat : gagné ${c(l.earned)} · dépensé ${c(l.spent ?? 0)} · impôts ${c(l.paid)} · prochain impôt (${c(m.tax)}) dans ${duration(l.nextTaxAt - ctx.now)}${l.missed ? ` · ⚠️ ${l.missed} impayé(s)` : ''}`,
+    `-# Depuis l’achat : gagné ${c(l.earned)} · dépensé ${c(l.spent ?? 0)} · impôts ${c(l.paid)} · prochain impôt (${c(taxOf(ctx, b, m))}) dans ${duration(l.nextTaxAt - ctx.now)}${l.missed ? ` · ⚠️ ${l.missed} impayé(s)` : ''}`,
   ];
   // État des réserves : ce qui manque.
   for (const inv of b.modules.filter((x): x is InventoryModule => x.type === 'inventory' && Object.keys(x.targets).length > 0)) {
@@ -271,7 +282,7 @@ function renderOwner(env: KitEnv, m: LordshipModule, l: LordState, accent?: numb
   out.push({
     type: 'row',
     items: [
-      ...(l.missed ? [button(env.id('paytax'), `Payer l’impôt en retard (${c(m.tax)})`, 'success', '👑')] : []),
+      ...(l.missed ? [button(env.id('paytax'), `Payer l’impôt en retard (${c(taxOf(ctx, b, m))})`, 'success', '👑')] : []),
       button(env.id('contracts'), l.noContracts ? 'Reprendre les commandes' : 'Arrêter les commandes', 'secondary', '📜'),
       button(env.id('resign'), 'Rendre le titre au Roi', 'danger', '🏳️'),
     ],
@@ -304,7 +315,7 @@ export function handleLordship(env: KitEnv, m: LordshipModule, verb: string, val
       if ((ctx.player.stats[m.currency] ?? 0) < m.price) throw new RuleError(`Il te faut ${money(ctx, m.currency, m.price)} (tu as ${money(ctx, m.currency, ctx.player.stats[m.currency] ?? 0)}).`);
       for (const [i, q] of Object.entries(m.costs ?? {})) applyAction(ctx, { type: 'item.take', item: i, qty: q });
       applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -m.price });
-      treasury(ctx, m.price);
+      treasury(ctx, m.price, 'titres');
       const name = nameOf(ctx);
       lords[b.id] = { player: ctx.playerId, name, since: ctx.now, nextTaxAt: ctx.now + period(m), earned: 0, paid: 0, missed: 0, spent: 0, day: emptyBook() };
       delete ctx.state.crown?.[b.id];
@@ -312,16 +323,17 @@ export function handleLordship(env: KitEnv, m: LordshipModule, verb: string, val
       questTag(ctx, 'lord:claim');
       if (old) ctx.events.push({ type: 'player.dm', player: old.player, text: `🏷️ **${name}** a acheté **${b.name}**, que tu laissais à l’abandon : tu n’en es plus propriétaire.` });
       ctx.events.push({ type: 'announce', text: `👑 ${name} achète **${b.name}**${old ? ` (laissé à l’abandon par ${old.name})` : ''} et en devient propriétaire !`, source: m.name });
-      return { notice: `👑 ${b.name} est à toi ! Toutes ses ventes te reviennent. Premier impôt du Roi (${money(ctx, m.currency, m.tax)}) dans ${duration(period(m))}.` };
+      return { notice: `👑 ${b.name} est à toi ! Toutes ses ventes te reviennent. Premier impôt du Roi (${money(ctx, m.currency, taxOf(ctx, b, m))}) dans ${duration(period(m))}.` };
     }
     case 'paytax': {
       const l = mine();
       if (!l.missed) throw new RuleError('Tu es à jour de tes impôts.');
-      if ((ctx.player.stats[m.currency] ?? 0) < m.tax) throw new RuleError(`Il te faut ${money(ctx, m.currency, m.tax)}.`);
-      applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -m.tax });
-      l.paid += m.tax;
+      const tax = taxOf(ctx, b, m);
+      if ((ctx.player.stats[m.currency] ?? 0) < tax) throw new RuleError(`Il te faut ${money(ctx, m.currency, tax)}.`);
+      applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -tax });
+      l.paid += tax;
       l.missed = 0;
-      treasury(ctx, m.tax);
+      treasury(ctx, tax);
       delete l.forSale;
       return { notice: `👑 Impôt payé : ${b.name} n’est plus à vendre.` };
     }

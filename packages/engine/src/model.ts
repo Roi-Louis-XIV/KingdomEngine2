@@ -297,6 +297,8 @@ export interface WorldDef {
   knowledge?: KnowledgeDef[];
   /** Gazette du Royaume publiée chaque jour sur Discord. */
   gazette?: GazetteDef;
+  /** Économie de la Couronne : frappe de la monnaie, Trésor public, impôt sur la fortune. */
+  economy?: EconomyDef;
   buildings: BuildingDef[];
 }
 
@@ -907,6 +909,45 @@ export interface SupplierDef {
 }
 
 /**
+ * Économie de la Couronne. Le Trésor (WorldState.treasury) est la caisse publique, distincte de toute bourse :
+ * - la Couronne frappe la monnaie : chaque jour, `mintPerActive` par habitant actif (joué dans les dernières 24 h),
+ *   plus les frappes décidées à la main dans le Studio ;
+ * - `crownPays` : les bâtiments sans propriétaire encaissent leurs ventes dans le Trésor et paient leurs dépenses
+ *   avec (commandes, rachats, paie) ; Trésor vide = dépense refusée (la paie : ce qu'il peut) ;
+ * - siphons : impôt des propriétaires, impôt sur la fortune (`wealthTax`), entretien des bâtiments améliorés.
+ */
+export interface EconomyDef {
+  /** Monnaie du Royaume. */
+  currency: Id;
+  /** Trésor au lancement (défaut 0). */
+  startTreasury?: number;
+  /** Frappe quotidienne par habitant actif (défaut 0 : pas de frappe automatique). */
+  mintPerActive?: number;
+  /** Le Trésor paie et encaisse pour les bâtiments sans propriétaire (défaut : non, l'argent est créé). */
+  crownPays?: boolean;
+  /** Impôt sur la fortune, chaque jour : `percent` % de ce qui dépasse `above` dans la bourse. */
+  wealthTax?: { above: number; percent: number };
+  /** Impôt des propriétaires majoré de ce % par niveau d'amélioration au-delà du premier (défaut 50). */
+  upkeepPercentPerLevel?: number;
+  /** La Monnaie : la frappe consomme du métal pris dans un coffre ; sa presse peut casser. Sans elle, frappe libre. */
+  mint?: MintDef;
+}
+
+export interface MintDef {
+  /** Bâtiment et réserve (coffre) où le métal est déposé. */
+  building: Id;
+  inventory: Id;
+  /** Recettes de frappe, essayées dans l'ordre : ce qu'il faut de métal pour combien d'écus. */
+  recipes: { inputs: Record<Id, number>; coins: number }[];
+  /** Chance que la presse casse, chaque jour (0 à 1 ; défaut 0). */
+  breakChance?: number;
+  /** Matériaux pour la réparer (livrés par les habitants). */
+  repair: Record<Id, number>;
+  /** Récompense de chaque objet livré pour la réparation. */
+  repairRewards?: Action[];
+}
+
+/**
  * Gazette du Royaume : chaque jour à l'heure dite, un récit de la journée (nouvelles, habitants à l'honneur,
  * chiffres) est publié dans le salon de la gazette (créé automatiquement sur Discord).
  */
@@ -1304,6 +1345,8 @@ export type WidgetDef =
   | { kind: 'lordship.manor'; lordship: Id; accent?: number }
   /** Mes bâtiments : l'état de ceux que possède le joueur (ventes, dépenses, réserve, impôt). */
   | { kind: 'player.properties'; accent?: number }
+  /** La Monnaie de la Couronne : Trésor, métal du coffre, frappe du jour, presse (réparer en livrant). */
+  | { kind: 'economy.mint'; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */

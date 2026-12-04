@@ -75,6 +75,10 @@ const stats = [
 
 const food = (amount) => ({ effects: [stat('energie', amount)] });
 const items = [
+  // Objets de prestige (Louis, 4 décembre) : très chers, ils retirent de l'argent quand les bourses débordent.
+  { id: 'blason', name: 'Blason familial', emoji: '🛡️', category: 'Prestige', description: 'Tes armoiries, peintes par l’héraldiste du Roi.', baseValue: 2000 },
+  { id: 'banniere', name: 'Bannière brodée', emoji: '🚩', category: 'Prestige', description: 'Une bannière à tes couleurs, brodée de fil d’or.', baseValue: 5000 },
+  { id: 'statue', name: 'Statue à ton effigie', emoji: '🗿', category: 'Prestige', description: 'Pour que le Royaume se souvienne de toi.', baseValue: 20000 },
   { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Ressources' },
   { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux' },
   { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Ressources' },
@@ -462,7 +466,10 @@ const place = {
   accentColor: ACCENT,
   entrance: { text: 'Le cœur du Royaume : d’ici partent toutes les expéditions.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
   modules: [
-    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
+    // La Monnaie royale : le métal à frapper (world.economy.mint).
+    { type: 'inventory', id: 'coffre', name: 'Coffre de la Monnaie', emoji: '⚒️', max: 400, initial: { lingot: 20, minerai: 30 }, targets: { minerai: 90, lingot: 30 } },
+    { type: 'contracts', id: 'commandes-monnaie', name: 'Commandes de la Monnaie', emoji: '⚒️', inventory: 'coffre', currency: 'ecus', batch: 20, maxOpen: 2, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
+    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, blason: 10, banniere: 5, statue: 2 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
       id: 'colporteur',
@@ -478,6 +485,9 @@ const place = {
         { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Matériaux', stockItem: 'buche', price: 4, effects: [], takeaway: { item: 'buche', surcharge: 0 } },
         { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Matériaux', stockItem: 'pierre', price: 4, effects: [], takeaway: { item: 'pierre', surcharge: 0 } },
         { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux', stockItem: 'planche', price: 8, effects: [], takeaway: { item: 'planche', surcharge: 0 } },
+        { id: 'blason', name: 'Blason familial', emoji: '🛡️', category: 'Prestige', stockItem: 'blason', price: 2000, effects: [], takeaway: { item: 'blason', surcharge: 0 } },
+        { id: 'banniere', name: 'Bannière brodée', emoji: '🚩', category: 'Prestige', stockItem: 'banniere', price: 5000, effects: [], takeaway: { item: 'banniere', surcharge: 0 } },
+        { id: 'statue', name: 'Statue à ton effigie', emoji: '🗿', category: 'Prestige', stockItem: 'statue', price: 20000, effects: [], takeaway: { item: 'statue', surcharge: 0 } },
       ],
     },
     {
@@ -526,6 +536,7 @@ const place = {
             section('🏪 Les échoppes', 'Les étals des habitants : ranger ses affaires, vendre, acheter aux autres', 'Échoppes', 'echoppes'),
             section('📌 Petites annonces', 'Je cherche, je vends : on te répond même quand tu n’es pas là', 'Annonces', 'annonces'),
             section('📜 Commandes du village', 'La réserve manque de quelque chose ? Livre-le et sois payé', 'Commandes', 'commandes'),
+            section('🏛️ La Monnaie royale', 'Le Trésor de la Couronne, le métal à frapper, la presse', 'Monnaie', 'monnaie'),
             section('🔨 Améliorer la Place', 'Une réserve plus grande, des charrettes chez le colporteur', 'Améliorer', 'ameliorer'),
           ],
           COLORS.place,
@@ -535,6 +546,8 @@ const place = {
     },
     upgradeScreen(ACCENT),
     ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true, lord: false }),
+    { id: 'monnaie', name: 'La Monnaie royale', blocks: [notice(), widget({ kind: 'economy.mint', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('⚒️ Apporter du métal', 'monnaie-commandes', { style: 'success' }), go('🔄 Actualiser', 'monnaie')])] },
+    { id: 'monnaie-commandes', name: 'Commandes de la Monnaie', blocks: [notice(), widget({ kind: 'contracts.board', contracts: 'commandes-monnaie', accent: ACCENT }), buttons([go('↩️ La Monnaie', 'monnaie'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'monnaie-commandes')])] },
     // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
     { id: 'explorer', name: 'Explorer', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
@@ -683,6 +696,7 @@ const quests = {
     q('q25', 'Au service du village', 'Le Roi', 2, [count('livrer', 'Livrer 40 objets aux commandes', 'contract:deliver', 40)], { description: 'Les commandes des lieux paient chaque livraison, et une prime à qui les termine.' }),
     q('q26', 'Répondre à l’appel', 'Le Roi', 2, [count('repondre', 'Répondre à 5 objets de petites annonces', 'ad:fill', 5)], { description: 'Fournis ce que les autres cherchent, ou achète ce qu’ils vendent.' }),
     q('q27', 'Propriétaire terrien', 'Le Roi', 3, [count('titre', 'Acheter un bâtiment', 'lord:claim', 1)], { description: 'Chaque lieu qui vend a son titre de propriété (👑 Propriété) : toutes les ventes pour toi, la paie et l’impôt du Roi à ta charge.' }),
+    q('q28', 'La presse de la Couronne', 'Le Roi', 2, [count('presse', 'Livrer 10 matériaux pour réparer la presse', 'mint:repair', 10)], { description: 'Quand la presse de la Monnaie casse, plus une pièce n’est frappée : Place du village → 🏛️ La Monnaie royale.' }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le
@@ -733,6 +747,25 @@ const world = {
     actions: [stat('ecus', 50), give('pain', 3)],
   },
   knowledge,
+  // Économie de la Couronne (Louis, 4 décembre) : la Couronne est la banque. Elle frappe chaque jour selon les
+  // habitants actifs, avec le métal du coffre de la Monnaie ; sa presse casse parfois (les habitants la réparent).
+  // Elle paie les dépenses des lieux sans propriétaire et encaisse leurs ventes, les impôts et les titres.
+  economy: {
+    currency: 'ecus',
+    startTreasury: 5000,
+    mintPerActive: 100,
+    crownPays: true,
+    wealthTax: { above: 5000, percent: 2 },
+    upkeepPercentPerLevel: 50,
+    mint: {
+      building: 'place',
+      inventory: 'coffre',
+      recipes: [{ inputs: { lingot: 1 }, coins: 60 }, { inputs: { minerai: 3 }, coins: 25 }],
+      breakChance: 0.08,
+      repair: { planche: 20, buche: 30, lingot: 5 },
+      repairRewards: [stat('ecus', 3), xp(2)],
+    },
+  },
   // Gazette du Royaume (Louis, 4 décembre) : chaque soir dans le salon « la-gazette-du-royaume », créé automatiquement.
   gazette: {
     hour: 20,

@@ -361,6 +361,23 @@ export function validateWorld(w: WorldDef): Issue[] {
     for (const k of w.knowledge) if (!taught.has(k.id)) warn(`Recette ${k.name}`, 'aucun objet ni aucune récompense ne l’apprend : personne ne pourra la connaître');
   }
   if (w.settings.bag && !(w.settings.bag.capacity >= 1)) err('Réglages', 'la contenance du sac doit être d’au moins 1 objet');
+  if (w.economy) {
+    const e = w.economy;
+    if (!stats.has(e.currency)) err('Économie', `monnaie inconnue : ${e.currency}`);
+    if (e.wealthTax && !(e.wealthTax.percent > 0 && e.wealthTax.percent <= 100 && e.wealthTax.above >= 0)) err('Économie', 'impôt sur la fortune : pourcentage de 0 à 100, seuil positif');
+    if (e.mint) {
+      const mb = w.buildings.find((b) => b.id === e.mint!.building);
+      if (!mb) err('Économie › Monnaie', `bâtiment inconnu : ${e.mint.building}`);
+      else if (!mb.modules.some((x) => x.type === 'inventory' && x.id === e.mint!.inventory)) err('Économie › Monnaie', `coffre inconnu : ${e.mint.inventory}`);
+      if (!e.mint.recipes.length) err('Économie › Monnaie', 'au moins une recette de frappe');
+      e.mint.recipes.forEach((r) => {
+        Object.keys(r.inputs).forEach((i) => checkItem('Économie › Monnaie', i));
+        if (!(r.coins >= 1)) err('Économie › Monnaie', 'chaque recette doit frapper au moins 1 pièce');
+      });
+      Object.keys(e.mint.repair).forEach((i) => checkItem('Économie › Monnaie › réparation', i));
+      if (e.mint.breakChance !== undefined && !(e.mint.breakChance >= 0 && e.mint.breakChance <= 1)) err('Économie › Monnaie', 'chance de casse de 0 à 1');
+    }
+  }
   if (w.gazette) {
     const h = w.gazette.hour;
     if (h !== undefined && !(Number.isInteger(h) && h >= 0 && h <= 23)) err('Gazette', 'heure de publication de 0 à 23');

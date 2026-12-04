@@ -1042,6 +1042,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
   { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
   { kind: 'player.properties', label: 'Mes bâtiments (ceux que possède le joueur)' },
+  { kind: 'economy.mint', label: 'Monnaie royale (Trésor, métal, presse à réparer)' },
   { kind: 'recipes.book', label: 'Carnet de recettes (recettes et plans connus)' },
 ];
 
@@ -1087,6 +1088,7 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
     case 'map.book':
     case 'building.upgrade':
     case 'player.properties':
+    case 'economy.mint':
     case 'recipes.book':
       return { kind };
     case 'combat.arena':

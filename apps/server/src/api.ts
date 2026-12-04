@@ -679,6 +679,24 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { summary: runtimes.adminControl(s.id, me(r), 'lord.remove', (e) => e.adminLordRemove(r.params.bid!)) };
   });
 
+  // Économie : tableau de bord, frappe royale, presse cassée (événement).
+  router.get('/api/servers/:id/economy', (r) => {
+    const s = server(r, 'viewer');
+    const engine = runtimes.engine(s.id);
+    if (!engine) return { enabled: false, published: false };
+    const meta = platform.playerMeta(s.id);
+    const cur = engine.world.stats.find((x) => x.id === (engine.world.economy?.currency ?? engine.world.stats.find((y) => y.kind === 'currency')?.id));
+    return { ...engine.economy(), published: true, unit: cur ? (cur.unit ?? cur.name.toLowerCase()) : '', settings: engine.world.economy ?? null, people: engine.playerIds().map((p) => ({ id: p, name: meta.get(p)?.name ?? p })) };
+  });
+  router.post('/api/servers/:id/economy/mint', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminEconomy(s.id, me(r), 'economy.mint', (e) => e.adminMint(Math.trunc(Number(r.body.amount)))) };
+  });
+  router.post('/api/servers/:id/economy/break', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminEconomy(s.id, me(r), 'economy.break', (e) => e.adminBreakPress()) };
+  });
+
   // Trésor de la Couronne : verser à un habitant (ou reprendre, montant négatif).
   router.post('/api/servers/:id/treasury', (r) => {
     const s = server(r, 'manager');

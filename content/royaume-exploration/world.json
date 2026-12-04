@@ -1199,6 +1199,30 @@
       "category": "Plats préparés"
     },
     {
+      "id": "blason",
+      "name": "Blason familial",
+      "emoji": "🛡️",
+      "category": "Prestige",
+      "description": "Tes armoiries, peintes par l’héraldiste du Roi.",
+      "baseValue": 2000
+    },
+    {
+      "id": "banniere",
+      "name": "Bannière brodée",
+      "emoji": "🚩",
+      "category": "Prestige",
+      "description": "Une bannière à tes couleurs, brodée de fil d’or.",
+      "baseValue": 5000
+    },
+    {
+      "id": "statue",
+      "name": "Statue à ton effigie",
+      "emoji": "🗿",
+      "category": "Prestige",
+      "description": "Pour que le Royaume se souvienne de toi.",
+      "baseValue": 20000
+    },
+    {
       "id": "planche",
       "name": "Planche",
       "emoji": "🟫",
@@ -4164,6 +4188,25 @@
         "unique": true
       },
       {
+        "id": "q28",
+        "name": "La presse de la Couronne",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "presse",
+            "kind": "count",
+            "label": "Livrer 10 matériaux pour réparer la presse",
+            "tags": [
+              "mint:repair"
+            ],
+            "target": 10
+          }
+        ],
+        "rewards": [],
+        "description": "Quand la presse de la Monnaie casse, plus une pièce n’est frappée : Place du village → 🏛️ La Monnaie royale."
+      },
+      {
         "id": "q14",
         "name": "Bâtisseur du Royaume",
         "giver": "Le Roi",
@@ -4579,6 +4622,53 @@
       "description": "Tresser des herbes solides, renforcées d’une plume."
     }
   ],
+  "economy": {
+    "currency": "ecus",
+    "startTreasury": 5000,
+    "mintPerActive": 100,
+    "crownPays": true,
+    "wealthTax": {
+      "above": 5000,
+      "percent": 2
+    },
+    "upkeepPercentPerLevel": 50,
+    "mint": {
+      "building": "place",
+      "inventory": "coffre",
+      "recipes": [
+        {
+          "inputs": {
+            "lingot": 1
+          },
+          "coins": 60
+        },
+        {
+          "inputs": {
+            "minerai": 3
+          },
+          "coins": 25
+        }
+      ],
+      "breakChance": 0.08,
+      "repair": {
+        "planche": 20,
+        "buche": 30,
+        "lingot": 5
+      },
+      "repairRewards": [
+        {
+          "type": "stat.add",
+          "stat": "ecus",
+          "amount": 3
+        },
+        {
+          "type": "stat.add",
+          "stat": "xp",
+          "amount": 2
+        }
+      ]
+    }
+  },
   "gazette": {
     "hour": 20,
     "intro": "*Oyez, oyez, habitants du Royaume ! Voici ce qui s’est dit et fait en ce {date}.*",
@@ -5875,6 +5965,34 @@
       "modules": [
         {
           "type": "inventory",
+          "id": "coffre",
+          "name": "Coffre de la Monnaie",
+          "emoji": "⚒️",
+          "max": 400,
+          "initial": {
+            "lingot": 20,
+            "minerai": 30
+          },
+          "targets": {
+            "minerai": 90,
+            "lingot": 30
+          }
+        },
+        {
+          "type": "contracts",
+          "id": "commandes-monnaie",
+          "name": "Commandes de la Monnaie",
+          "emoji": "⚒️",
+          "inventory": "coffre",
+          "currency": "ecus",
+          "batch": 20,
+          "maxOpen": 2,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "inventory",
           "id": "reserve",
           "name": "Réserve du village",
           "emoji": "📦",
@@ -5884,7 +6002,10 @@
             "corde": 4,
             "buche": 20,
             "pierre": 20,
-            "sac": 3
+            "sac": 3,
+            "blason": 10,
+            "banniere": 5,
+            "statue": 2
           },
           "targets": {
             "buche": 60,
@@ -6006,6 +6127,45 @@
               "effects": [],
               "takeaway": {
                 "item": "planche",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "blason",
+              "name": "Blason familial",
+              "emoji": "🛡️",
+              "category": "Prestige",
+              "stockItem": "blason",
+              "price": 2000,
+              "effects": [],
+              "takeaway": {
+                "item": "blason",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "banniere",
+              "name": "Bannière brodée",
+              "emoji": "🚩",
+              "category": "Prestige",
+              "stockItem": "banniere",
+              "price": 5000,
+              "effects": [],
+              "takeaway": {
+                "item": "banniere",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "statue",
+              "name": "Statue à ton effigie",
+              "emoji": "🗿",
+              "category": "Prestige",
+              "stockItem": "statue",
+              "price": 20000,
+              "effects": [],
+              "takeaway": {
+                "item": "statue",
                 "surcharge": 0
               }
             }
@@ -6279,6 +6439,21 @@
                 },
                 {
                   "type": "section",
+                  "text": "**🏛️ La Monnaie royale**\nLe Trésor de la Couronne, le métal à frapper, la presse",
+                  "button": {
+                    "label": "Monnaie",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "monnaie"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
                   "text": "**🔨 Améliorer la Place**\nUne réserve plus grande, des charrettes chez le colporteur",
                   "button": {
                     "label": "Améliorer",
@@ -6461,6 +6636,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "annonces"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "monnaie",
+          "name": "La Monnaie royale",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "economy.mint",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "⚒️ Apporter du métal",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "monnaie-commandes"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "monnaie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "monnaie-commandes",
+          "name": "Commandes de la Monnaie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes-monnaie",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ La Monnaie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "monnaie"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "monnaie-commandes"
                     }
                   }
                 }

@@ -248,6 +248,20 @@ async function serverPage(main: HTMLElement): Promise<Cleanup> {
                 } }, '👑 Verser depuis le Trésor'),
               ]
             : null,
+          (() => {
+            const m = { amount: '' };
+            return [
+              h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Frapper de la monnaie (avec le métal de la Monnaie)'), h('input', { type: 'number', inputmode: 'numeric', placeholder: 'Ex. 1000', oninput: (e: Event) => (m.amount = (e.target as HTMLInputElement).value) })),
+              h('button', { class: 'btn block', onclick: async () => {
+                try {
+                  toast((await post<{ summary: string }>(`/api/servers/${s.id}/economy/mint`, { amount: Math.trunc(Number(m.amount)) })).summary);
+                  void serverPage(main);
+                } catch (e) {
+                  toast((e as Error).message, 'error');
+                }
+              } }, '⚒️ Frapper'),
+            ];
+          })(),
         ),
       );
     }

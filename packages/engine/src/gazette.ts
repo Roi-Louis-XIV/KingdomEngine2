@@ -101,6 +101,8 @@ export function composeGazette(world: WorldDef, state: WorldState, now: number, 
     sum('contract') ? `${sum('contract')} commande${sum('contract') > 1 ? 's' : ''} remplie${sum('contract') > 1 ? 's' : ''}` : '',
     g?.sales ? `${g.sales} pièces échangées entre habitants` : '',
     g?.taxes ? `${g.taxes} pièces d’impôt pour le Roi` : '',
+    state.economy?.days.at(-1)?.crownIn.frappe ? `${state.economy.days.at(-1)!.crownIn.frappe} pièces frappées par la Monnaie` : '',
+    state.economy?.press ? '⚠️ la presse de la Couronne est cassée' : '',
     state.treasury ? `trésor de la Couronne : ${state.treasury} pièces` : '',
   ].filter(Boolean);
   out.push('', '## 📊 Le Royaume en chiffres', figures.join(' · '));

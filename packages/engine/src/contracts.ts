@@ -176,7 +176,7 @@ export function handleContracts(env: KitEnv, m: ContractsModule, verb: string, a
       if (purse !== null && c.unitPrice > 0) {
         const bonusNeeded = (k: number) => (c.delivered + k >= c.qty ? c.bonus : 0);
         while (n > 0 && n * c.unitPrice + bonusNeeded(n) > purse) n--;
-        if (n < 1) throw new RuleError(`💸 Le propriétaire de ${ctx.building.name} n’a plus de quoi payer cette commande. Reviens plus tard.`);
+        if (n < 1) throw new RuleError(ctx.state.lords?.[ctx.building.id] ? `💸 Le propriétaire de ${ctx.building.name} n’a plus de quoi payer cette commande. Reviens plus tard.` : '👑 Les caisses de la Couronne sont vides : la commande attendra. Reviens plus tard.');
       }
       applyAction(ctx, { type: 'item.take', item: c.item, qty: n });
       applyAction({ ...ctx, overflow: 'ignore' }, { type: 'item.give', item: c.item, qty: n, inventory: m.inventory });

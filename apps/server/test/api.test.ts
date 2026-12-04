@@ -437,14 +437,14 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   // Commandes automatiques de la Place, visibles dans la vue d'ensemble.
   let o = await admin2.get(`/api/servers/${id}/overview`);
   const place = o.data.buildings.find((b: any) => b.id === 'place');
-  assert.equal(place.contracts[0].module, 'commandes');
-  assert.ok(place.contracts[0].list.length > 0);
-  assert.ok(place.contracts[0].list[0].itemName);
+  const board = place.contracts.find((c: any) => c.module === 'commandes');
+  assert.ok(board.list.length > 0);
+  assert.ok(board.list[0].itemName);
   const r = await admin2.post(`/api/servers/${id}/buildings/place/contracts`, { module: 'commandes', item: 'pain', qty: 5, unitPrice: '9', note: 'Pour la fête' });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.match(r.data.summary, /commande de 5 Pain à 9 pièce/);
   o = await admin2.get(`/api/servers/${id}/overview`);
-  const c = o.data.buildings.find((b: any) => b.id === 'place').contracts[0].list.find((x: any) => x.item === 'pain');
+  const c = o.data.buildings.find((b: any) => b.id === 'place').contracts.find((x: any) => x.module === 'commandes').list.find((x: any) => x.item === 'pain');
   assert.equal(c.origin, 'studio');
   assert.equal((await admin2.del(`/api/servers/${id}/buildings/place/contracts/commandes/${c.id}`)).status, 200);
   assert.equal((await admin2.post(`/api/servers/${id}/buildings/place/contracts`, { module: 'commandes', item: 'pain', qty: 0 })).status, 400);
@@ -459,11 +459,20 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   const act = await admin2.get(`/api/servers/${id}/activity`);
   assert.ok(act.data.some((x: any) => /gazette du jour est publiée/.test(x.text)));
   assert.notEqual((await intrus.post(`/api/servers/${id}/gazette/publish`, {})).status, 200);
-  // Trésor de la Couronne : vide au départ, versement refusé ; la vue d'ensemble le montre.
+  // Trésor de la Couronne : 5 000 au lancement ; versement à un inconnu refusé ; frappe avec le métal du coffre.
   o = await admin2.get(`/api/servers/${id}/overview`);
-  assert.equal(o.data.treasury.amount, 0);
+  assert.equal(o.data.treasury.amount, 5000);
   assert.equal(o.data.treasury.currency, 'ecus');
-  const t = await admin2.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 });
-  assert.equal(t.status, 400);
+  assert.equal((await admin2.post(`/api/servers/${id}/treasury`, { player: 'inconnu', stat: 'ecus', amount: 10 })).status, 400);
+  const mint = await admin2.post(`/api/servers/${id}/economy/mint`, { amount: 120 });
+  assert.equal(mint.status, 200, JSON.stringify(mint.data));
+  assert.match(mint.data.summary, /Frappe de 120 pièces/);
+  const eco = await admin2.get(`/api/servers/${id}/economy`);
+  assert.equal(eco.data.treasury, 5120);
+  assert.equal(eco.data.unit, 'écus');
+  assert.equal(eco.data.days.at(-1).crownIn['frappe royale'], 120);
+  assert.equal((await admin2.post(`/api/servers/${id}/economy/break`, {})).status, 200);
+  assert.equal((await admin2.post(`/api/servers/${id}/economy/mint`, { amount: 60 })).status, 400, 'presse cassée');
+  assert.notEqual((await intrus.post(`/api/servers/${id}/economy/mint`, { amount: 60 })).status, 200);
   assert.notEqual((await intrus.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 })).status, 200);
 });
