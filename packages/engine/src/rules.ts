@@ -48,6 +48,8 @@ export type Change =
   | { kind: 'xp'; job: Id; amount: number; levelBefore: number; levelAfter: number }
   | { kind: 'variable'; variable: Id; value: string | number }
   | { kind: 'tool'; item: Id; before: number; after: number; max: number }
+  /** Recette ou plan appris. */
+  | { kind: 'learn'; knowledge: Id; shared: boolean }
   /** Trouvaille perdue faute de place (sac ou stock plein). */
   | { kind: 'lost'; item: Id; qty: number; inventory?: Id };
 
@@ -71,6 +73,12 @@ export const findItem = (w: WorldDef, id: Id) => w.items.find((i) => i.id === id
 // ---------------------------------------------------------------------------
 // Sac des joueurs, stock des bâtiments, niveaux des bâtiments
 // ---------------------------------------------------------------------------
+
+/** Recette ou plan connu de ce joueur (ou du Royaume, pour un savoir partagé). */
+export function knows(state: WorldState, p: PlayerState, id: Id, w: WorldDef): boolean {
+  const k = w.knowledge?.find((x) => x.id === id);
+  return k?.shared ? !!state.known?.includes(id) : !!p.known?.includes(id);
+}
 
 /** Place occupée dans le sac (somme des quantités × encombrement). */
 export function bagLoad(w: WorldDef, p: PlayerState): number {
@@ -267,6 +275,11 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const name = w.quests?.quests.find((q) => q.id === c.quest)?.name ?? c.quest;
       return { ok: status === c.status, reason: `quête ${name} : ${status === 'done' ? 'réussie' : status === 'active' ? 'en cours' : 'non commencée'}` };
     }
+    case 'knows': {
+      const ok = knows(ctx.state, p, c.knowledge, w);
+      const k = w.knowledge?.find((x) => x.id === c.knowledge);
+      return { ok, reason: ok ? `${k?.name ?? c.knowledge} : connu` : `il faut d’abord trouver ${k?.kind === 'plan' ? 'le plan' : 'la recette'} : ${k?.name ?? c.knowledge}` };
+    }
     case 'buildingLevel': {
       const lvl = buildingLevel(ctx.state, c.building);
       const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
@@ -430,6 +443,16 @@ export function applyAction(ctx: Ctx, a: Action): void {
       if (!a.inventory && def.tool && (inv[a.item] ?? 0) === 0) p.tools[a.item] = def.tool.maxDurability;
       inv[a.item] = (inv[a.item] ?? 0) + qty;
       ctx.changes.push({ kind: 'item', item: a.item, delta: qty, inventory: a.inventory });
+      return;
+    }
+    case 'knowledge.learn': {
+      const k = w.knowledge?.find((x) => x.id === a.knowledge);
+      if (!k) throw new RuleError(`Recette inconnue : ${a.knowledge}`);
+      if (knows(ctx.state, p, k.id, w)) throw new RuleError(`📜 ${k.shared ? 'Le Royaume connaît' : 'Tu connais'} déjà ${k.kind === 'plan' ? 'ce plan' : 'cette recette'} : ${k.name}.`);
+      if (k.shared) (ctx.state.known ??= []).push(k.id);
+      else (p.known ??= []).push(k.id);
+      ctx.changes.push({ kind: 'learn', knowledge: k.id, shared: !!k.shared });
+      questTag(ctx, `learn:${k.id}`);
       return;
     }
     case 'item.take': {
@@ -660,6 +683,11 @@ export function describeChanges(ctx: Ctx, changes: Change[] = ctx.changes): stri
   const parts: string[] = [];
   for (const c of changes) {
     switch (c.kind) {
+      case 'learn': {
+        const k = ctx.world.knowledge?.find((x) => x.id === c.knowledge);
+        parts.push(`📜 ${k?.kind === 'plan' ? 'Plan découvert' : 'Recette apprise'} : **${k?.emoji ? k.emoji + ' ' : ''}${k?.name ?? c.knowledge}**${c.shared ? ' (pour tout le Royaume)' : ''}`);
+        break;
+      }
       case 'lost':
         parts.push(`🎒 ${c.inventory ? 'stock plein' : 'sac plein'} : ${c.qty} × ${itemName(ctx.world, c.item)} perdu${c.qty > 1 ? 's' : ''}`);
         break;

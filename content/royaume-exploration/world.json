@@ -1282,6 +1282,142 @@
       "baseValue": 150,
       "bagBonus": 100,
       "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-moulin",
+      "name": "Plan du moulin",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan du moulin.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-moulin"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-plan-forge",
+      "name": "Plan de la forge",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan de la forge.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-forge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-plan-taverne",
+      "name": "Plan de la taverne",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan de la taverne.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-taverne"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-plan-port",
+      "name": "Plan du port de pêche",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan du port de pêche.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-port"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-plan-pont",
+      "name": "Plan du pont",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan du pont.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-pont"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-plan-eglise",
+      "name": "Plan de l’église",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Plan de l’église.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "plan-eglise"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-rec-soupe",
+      "name": "Recette : Soupe du marais",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Soupe du marais.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "rec-soupe"
+          }
+        ]
+      }
+    },
+    {
+      "id": "parchemin-rec-corde",
+      "name": "Recette : Corde tressée",
+      "emoji": "📜",
+      "category": "Parchemins",
+      "description": "À lire pour apprendre : Corde tressée.",
+      "baseValue": 15,
+      "bulk": 0,
+      "consumable": {
+        "effects": [
+          {
+            "type": "knowledge.learn",
+            "knowledge": "rec-corde"
+          }
+        ]
+      }
     }
   ],
   "modifiers": [
@@ -4064,7 +4200,7 @@
         "after": [
           "r-mine"
         ],
-        "description": "Pierre, bois et un peu de minerai de la mine.",
+        "description": "Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.",
         "goal": {
           "type": "built",
           "building": "forge"
@@ -4092,7 +4228,7 @@
           "r-ferme",
           "r-scierie"
         ],
-        "description": "Planches de la scierie, pierre et gerbes de la ferme.",
+        "description": "Il faut d’abord trouver le plan du moulin (dans des ruines). Puis planches de la scierie, pierre et gerbes de la ferme.",
         "goal": {
           "type": "built",
           "building": "moulin"
@@ -4119,7 +4255,7 @@
         "after": [
           "r-scierie"
         ],
-        "description": "Un toit pour se retrouver : planches, pierre et bois.",
+        "description": "Il faut d’abord trouver le plan de la taverne (dans des ruines). Un toit pour se retrouver : planches, pierre et bois.",
         "goal": {
           "type": "built",
           "building": "taverne"
@@ -4146,7 +4282,7 @@
         "after": [
           "r-scierie"
         ],
-        "description": "Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.",
+        "description": "Il faut d’abord trouver le plan du port (ruines, berges). Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.",
         "goal": {
           "type": "built",
           "building": "port"
@@ -4173,7 +4309,7 @@
         "after": [
           "r-scierie"
         ],
-        "description": "Sur une berge : planches, pierre et une corde.",
+        "description": "Il faut d’abord trouver le plan du pont (dans des ruines). Sur une berge : planches, pierre et une corde.",
         "goal": {
           "type": "built",
           "building": "pont"
@@ -4202,7 +4338,7 @@
           "r-forge",
           "r-taverne"
         ],
-        "description": "Le grand œuvre du Royaume : beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.",
+        "description": "Le grand œuvre : il faut le plan de l’église (ruines, rare), beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.",
         "goal": {
           "type": "built",
           "building": "eglise"
@@ -4246,6 +4382,70 @@
       }
     ]
   },
+  "knowledge": [
+    {
+      "id": "plan-moulin",
+      "name": "Plan du moulin",
+      "emoji": "🌀",
+      "kind": "plan",
+      "shared": true,
+      "description": "Les ailes, la meule, le grenier : de quoi bâtir un moulin."
+    },
+    {
+      "id": "plan-forge",
+      "name": "Plan de la forge",
+      "emoji": "🔨",
+      "kind": "plan",
+      "shared": true,
+      "description": "Le foyer, le soufflet, l’enclume : de quoi bâtir une forge."
+    },
+    {
+      "id": "plan-taverne",
+      "name": "Plan de la taverne",
+      "emoji": "🍺",
+      "kind": "plan",
+      "shared": true,
+      "description": "Une grande salle, une cave, un comptoir."
+    },
+    {
+      "id": "plan-port",
+      "name": "Plan du port de pêche",
+      "emoji": "⚓",
+      "kind": "plan",
+      "shared": true,
+      "description": "Un ponton sur pilotis et des séchoirs à filets."
+    },
+    {
+      "id": "plan-pont",
+      "name": "Plan du pont",
+      "emoji": "🌉",
+      "kind": "plan",
+      "shared": true,
+      "description": "Des piles de pierre et un tablier de planches."
+    },
+    {
+      "id": "plan-eglise",
+      "name": "Plan de l’église",
+      "emoji": "⛪",
+      "kind": "plan",
+      "shared": true,
+      "description": "Le grand œuvre : nef, clocher et vitraux."
+    },
+    {
+      "id": "rec-soupe",
+      "name": "Soupe du marais",
+      "emoji": "🥣",
+      "kind": "recette",
+      "description": "Herbes, champignons et poisson : la soupe qui redonne des forces."
+    },
+    {
+      "id": "rec-corde",
+      "name": "Corde tressée",
+      "emoji": "🪢",
+      "kind": "recette",
+      "description": "Tresser des herbes solides, renforcées d’une plume."
+    }
+  ],
   "map": {
     "width": 15,
     "height": 15,
@@ -4690,6 +4890,12 @@
               "chance": 3,
               "min": 1,
               "max": 1
+            },
+            {
+              "item": "parchemin-plan-forge",
+              "chance": 4,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -4762,6 +4968,18 @@
               "chance": 20,
               "min": 1,
               "max": 1
+            },
+            {
+              "item": "parchemin-rec-corde",
+              "chance": 5,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-port",
+              "chance": 3,
+              "min": 1,
+              "max": 1
             }
           ]
         }
@@ -4816,6 +5034,12 @@
               "chance": 40,
               "min": 1,
               "max": 2
+            },
+            {
+              "item": "parchemin-rec-soupe",
+              "chance": 6,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -4891,6 +5115,54 @@
             {
               "item": "gemme",
               "chance": 8,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-moulin",
+              "chance": 18,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-taverne",
+              "chance": 15,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-forge",
+              "chance": 15,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-port",
+              "chance": 12,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-pont",
+              "chance": 12,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-eglise",
+              "chance": 8,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-rec-soupe",
+              "chance": 15,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-rec-corde",
+              "chance": 15,
               "min": 1,
               "max": 1
             }
@@ -5328,7 +5600,11 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-moulin"
+        }
       },
       {
         "building": "forge",
@@ -5347,7 +5623,11 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-forge"
+        }
       },
       {
         "building": "port",
@@ -5365,7 +5645,11 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-port"
+        }
       },
       {
         "building": "pont",
@@ -5383,7 +5667,11 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-pont"
+        }
       },
       {
         "building": "taverne",
@@ -5402,7 +5690,11 @@
             "stat": "xp",
             "amount": 30
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-taverne"
+        }
       },
       {
         "building": "eglise",
@@ -5421,7 +5713,11 @@
             "stat": "xp",
             "amount": 40
           }
-        ]
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-eglise"
+        }
       }
     ]
   },
@@ -6087,10 +6383,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -6420,10 +6761,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -6728,10 +7114,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -7036,10 +7467,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -7344,10 +7820,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -7672,10 +8193,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -8007,10 +8573,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -8177,6 +8788,58 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "soupe",
+              "name": "Cuire une soupe du marais",
+              "emoji": "🥣",
+              "description": "2 herbes + 2 champignons + 1 poisson → 2 soupes",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -3
+                },
+                {
+                  "type": "item.take",
+                  "item": "herbes",
+                  "qty": 2
+                },
+                {
+                  "type": "item.take",
+                  "item": "champignon",
+                  "qty": 2
+                },
+                {
+                  "type": "item.take",
+                  "item": "poisson",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "cuisinier",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "2 soupes",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "soupe",
+                      "qty": 2
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "knows",
+                "knowledge": "rec-soupe"
+              }
             },
             {
               "id": "fournee",
@@ -8391,10 +9054,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }
@@ -8534,6 +9242,53 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "corde",
+              "name": "Tresser une corde",
+              "emoji": "🪢",
+              "description": "3 herbes + 1 plume → 1 corde",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -3
+                },
+                {
+                  "type": "item.take",
+                  "item": "herbes",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "plume",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "pecheur",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "1 corde",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "corde",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "knows",
+                "knowledge": "rec-corde"
+              }
             },
             {
               "id": "large",
@@ -8769,10 +9524,55 @@
                   "style": "success"
                 },
                 {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
                     }
                   }
                 }

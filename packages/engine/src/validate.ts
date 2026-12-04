@@ -88,6 +88,9 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'built':
         if (!w.map?.plans?.some((p) => p.building === c.building)) err(where, `${c.building} n’est pas un bâtiment à construire sur la carte`);
         break;
+      case 'knows':
+        if (!w.knowledge?.some((k) => k.id === c.knowledge)) err(where, `recette ou plan inconnu : ${c.knowledge}`);
+        break;
       case 'buildingLevel': {
         const bb = w.buildings.find((x) => x.id === c.building);
         if (!bb) err(where, `bâtiment inconnu : ${c.building}`);
@@ -115,6 +118,9 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'stat.add':
       case 'stat.set':
         if (!stats.has(a.stat)) err(where, `statistique inconnue : ${a.stat}`);
+        break;
+      case 'knowledge.learn':
+        if (!w.knowledge?.some((k) => k.id === a.knowledge)) err(where, `recette ou plan inconnu : ${a.knowledge}`);
         break;
       case 'item.give':
       case 'item.take':
@@ -336,6 +342,21 @@ export function validateWorld(w: WorldDef): Issue[] {
     checkText(where, ev.announce?.end);
   }
 
+  if (w.knowledge?.length) {
+    ids(w.knowledge, 'Recettes et plans');
+    // Chaque recette doit pouvoir s'apprendre quelque part (parchemin, récompense…).
+    const taught = new Set<string>();
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        if (o.type === 'knowledge.learn' && typeof o.knowledge === 'string') taught.add(o.knowledge);
+        Object.values(o).forEach(walk);
+      }
+    };
+    walk([w.items, w.buildings, w.map, w.quests, w.creatures, w.events, w.onboarding]);
+    for (const k of w.knowledge) if (!taught.has(k.id)) warn(`Recette ${k.name}`, 'aucun objet ni aucune récompense ne l’apprend : personne ne pourra la connaître');
+  }
   if (w.settings.bag && !(w.settings.bag.capacity >= 1)) err('Réglages', 'la contenance du sac doit être d’au moins 1 objet');
   for (const i of w.items) if (i.bulk !== undefined && i.bulk < 0) err(`Objet ${i.id}`, 'encombrement négatif');
   for (const b of w.buildings) {
@@ -546,6 +567,9 @@ export function validateWorld(w: WorldDef): Issue[] {
         case 'map':
         case 'map.book':
           if (!w.map) err(where, 'ce monde n’a pas de carte (page Carte)');
+          break;
+        case 'recipes.book':
+          if (!w.knowledge?.length) warn(where, 'ce monde n’a pas de recettes à découvrir');
           break;
         case 'building.upgrade':
           if (!b?.levels?.length) warn(where, 'ce bâtiment n’a pas de niveaux d’amélioration');

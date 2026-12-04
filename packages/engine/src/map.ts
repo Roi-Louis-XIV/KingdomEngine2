@@ -517,6 +517,8 @@ export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
   const plan = m.plans?.find((p) => p.building === planId);
   if (!plan) throw new RuleError('Plan inconnu.');
   if (!info.terrain.buildable || !plan.terrains.includes(info.terrain.id)) throw new RuleError('On ne peut pas bâtir cela ici.');
+  const can = evaluate(ctx, plan.when);
+  if (!can.ok) throw new RuleError(`📜 Pas encore : ${can.reason}.`);
   if (info.building || info.site) throw new RuleError('Cet emplacement est déjà occupé.');
   const ws = (ctx.state.map ??= {});
   if (ws.built?.[plan.building]) throw new RuleError('Ce bâtiment existe déjà dans le Royaume.');
@@ -774,7 +776,7 @@ function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined): RTop
   // Construire ici.
   if (info.terrain.buildable && !info.building && !info.site) {
     const ws = ctx.state.map ?? {};
-    const plans = (m.plans ?? []).filter((p) => p.terrains.includes(info.terrain.id) && !ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building)).slice(0, 25);
+    const plans = (m.plans ?? []).filter((p) => p.terrains.includes(info.terrain.id) && !ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building) && evaluate(ctx, p.when).ok).slice(0, 25);
     if (plans.length)
       out.push({
         type: 'row',

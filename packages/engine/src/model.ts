@@ -52,6 +52,8 @@ export type Condition =
   | { type: 'built'; building: Id }
   /** Niveau d'amélioration d'un bâtiment (1 au départ). */
   | { type: 'buildingLevel'; building: Id; op: CompareOp; value: number }
+  /** Recette ou plan connu (du joueur, ou du Royaume pour un savoir partagé). */
+  | { type: 'knows'; knowledge: Id }
   /** Quête du Royaume accomplie (pour tout le monde). */
   | { type: 'royalQuest'; quest: Id };
 
@@ -64,6 +66,8 @@ export type Action =
   | { type: 'stat.set'; stat: Id; value: number }
   | { type: 'item.give'; item: Id; qty: number; inventory?: Id }
   | { type: 'item.take'; item: Id; qty: number; inventory?: Id }
+  /** Apprendre une recette ou un plan (refusé s'il est déjà connu). */
+  | { type: 'knowledge.learn'; knowledge: Id }
   | { type: 'job.join'; job: Id }
   | { type: 'job.leave'; job?: Id }
   | { type: 'job.xp'; job: Id; amount: number }
@@ -283,6 +287,12 @@ export interface WorldDef {
   creatures?: CreatureDef[];
   /** Carte à explorer (brouillard propre à chaque joueur, Livre du village, bâtiments à construire). Voir map.ts. */
   map?: MapDef;
+  /**
+   * Recettes et plans à découvrir : appris en lisant un parchemin (objet consommable dont l'effet est
+   * « knowledge.learn ») trouvé en fouillant, dans des ruines, en récompense… La condition « knows » réserve
+   * travaux, recettes de production, articles et chantiers à ceux qui les connaissent.
+   */
+  knowledge?: KnowledgeDef[];
   buildings: BuildingDef[];
 }
 
@@ -451,6 +461,8 @@ export interface PlanDef {
   description?: string;
   /** Actions pour celui qui pose la dernière pierre. */
   onBuilt?: Action[];
+  /** Condition pour ouvrir le chantier (plan découvert…). Livrer reste ouvert à tous. */
+  when?: Condition;
 }
 
 /** Créature combattue au tour par tour (loup, brigand…). */
@@ -707,6 +719,17 @@ export interface BuildingDef {
   levels?: BuildingLevelDef[];
 }
 
+export interface KnowledgeDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Recette (fabriquer, cuisiner) ou plan (construire) : seulement pour l'affichage. */
+  kind?: 'recette' | 'plan';
+  description?: string;
+  /** Appris pour tout le Royaume (un plan trouvé profite à tous) ; sinon chacun le sien. */
+  shared?: boolean;
+}
+
 export interface BuildingLevelDef {
   /** Nom du niveau (« Atelier agrandi »). */
   name?: string;
@@ -843,6 +866,8 @@ export interface Recipe {
   xp?: { start: number; collect: number };
   /** Paie versée à celui qui récupère la fournée (salaire de l'établissement). */
   pay?: { stat: Id; amount: number };
+  /** Recette proposée seulement si… (recette apprise, niveau du bâtiment…). */
+  when?: Condition;
 }
 
 /** Postes de production partagés (marmites, forges…) avec cuisson minutée. */
@@ -1108,6 +1133,8 @@ export type WidgetDef =
   | { kind: 'map.book'; accent?: number }
   /** Améliorer le bâtiment : chantier collectif vers le niveau suivant (BuildingDef.levels). */
   | { kind: 'building.upgrade'; accent?: number }
+  /** Carnet de recettes : les recettes et plans connus du joueur, ce qu'ils permettent, ce qu'il faut et où. */
+  | { kind: 'recipes.book'; accent?: number }
   /** Arène : chasse aux créatures et duels entre joueurs (module de combat). */
   | {
       kind: 'combat.arena';

@@ -81,6 +81,23 @@ const items = [
   { id: 'charrette', name: 'Charrette à bras', emoji: '🛒', category: 'Outils', description: 'Agrandit ton sac de 100 places.', baseValue: 150, bagBonus: 100, bulk: 0 },
 ];
 
+// Recettes et plans à découvrir (Louis, 4 décembre : pendant la bêta, personne ne savait comment fabriquer certains
+// objets). Chacun s'apprend en lisant un parchemin trouvé en fouillant (surtout dans les ruines). Les plans sont
+// appris pour tout le Royaume ; les recettes, par chacun.
+const knowledge = [
+  { id: 'plan-moulin', name: 'Plan du moulin', emoji: '🌀', kind: 'plan', shared: true, description: 'Les ailes, la meule, le grenier : de quoi bâtir un moulin.' },
+  { id: 'plan-forge', name: 'Plan de la forge', emoji: '🔨', kind: 'plan', shared: true, description: 'Le foyer, le soufflet, l’enclume : de quoi bâtir une forge.' },
+  { id: 'plan-taverne', name: 'Plan de la taverne', emoji: '🍺', kind: 'plan', shared: true, description: 'Une grande salle, une cave, un comptoir.' },
+  { id: 'plan-port', name: 'Plan du port de pêche', emoji: '⚓', kind: 'plan', shared: true, description: 'Un ponton sur pilotis et des séchoirs à filets.' },
+  { id: 'plan-pont', name: 'Plan du pont', emoji: '🌉', kind: 'plan', shared: true, description: 'Des piles de pierre et un tablier de planches.' },
+  { id: 'plan-eglise', name: 'Plan de l’église', emoji: '⛪', kind: 'plan', shared: true, description: 'Le grand œuvre : nef, clocher et vitraux.' },
+  { id: 'rec-soupe', name: 'Soupe du marais', emoji: '🥣', kind: 'recette', description: 'Herbes, champignons et poisson : la soupe qui redonne des forces.' },
+  { id: 'rec-corde', name: 'Corde tressée', emoji: '🪢', kind: 'recette', description: 'Tresser des herbes solides, renforcées d’une plume.' },
+];
+const parchemin = (k) => ({ id: `parchemin-${k.id}`, name: k.kind === 'plan' ? k.name : `Recette : ${k.name}`, emoji: '📜', category: 'Parchemins', description: `À lire pour apprendre : ${k.name}.`, baseValue: 15, bulk: 0, consumable: { effects: [{ type: 'knowledge.learn', knowledge: k.id }] } });
+items.push(...knowledge.map(parchemin));
+const knows = (id) => ({ type: 'knows', knowledge: id });
+
 const jobs = [
   { id: 'bucheron', name: 'Bûcheron', emoji: '🪓', xpPerLevel: 120, maxLevel: 5 },
   { id: 'mineur', name: 'Mineur', emoji: '⛏️', xpPerLevel: 120, maxLevel: 5 },
@@ -140,7 +157,7 @@ const terrains = [
     exploreSec: 240,
     exploreCosts: [energy(6)],
     exploreActions: [xp(4)],
-    investigate: { durationSec: 360, cooldownSec: 2400, costs: [energy(8)], actions: [xp(3)], loot: [loot('pierre', 95, 3, 5), loot('minerai', 45, 1, 2), loot('gemme', 3, 1)] },
+    investigate: { durationSec: 360, cooldownSec: 2400, costs: [energy(8)], actions: [xp(3)], loot: [loot('pierre', 95, 3, 5), loot('minerai', 45, 1, 2), loot('gemme', 3, 1), loot('parchemin-plan-forge', 4, 1)] },
     encounters: [{ id: 'eboulis', name: 'Un éboulis', emoji: '🪨', on: 'explore', chance: 8, text: 'Des pierres dévalent la pente : tu t’abrites de justesse.', actions: [energy(8)] }],
   },
   {
@@ -153,7 +170,7 @@ const terrains = [
     exploreSec: 150,
     exploreCosts: [energy(4)],
     exploreActions: [xp(3)],
-    investigate: { durationSec: 240, cooldownSec: 1500, costs: [energy(5)], actions: [xp(2)], loot: [loot('poisson', 65, 1, 3), loot('herbes', 20, 1)] },
+    investigate: { durationSec: 240, cooldownSec: 1500, costs: [energy(5)], actions: [xp(2)], loot: [loot('poisson', 65, 1, 3), loot('herbes', 20, 1), loot('parchemin-rec-corde', 5, 1), loot('parchemin-plan-port', 3, 1)] },
   },
   {
     id: 'marais',
@@ -164,7 +181,7 @@ const terrains = [
     exploreSec: 240,
     exploreCosts: [energy(7)],
     exploreActions: [xp(4)],
-    investigate: { durationSec: 300, cooldownSec: 2400, costs: [energy(7)], actions: [xp(3)], loot: [loot('herbes', 70, 2, 3), loot('champignon', 40, 1, 2)] },
+    investigate: { durationSec: 300, cooldownSec: 2400, costs: [energy(7)], actions: [xp(3)], loot: [loot('herbes', 70, 2, 3), loot('champignon', 40, 1, 2), loot('parchemin-rec-soupe', 6, 1)] },
     encounters: [{ id: 'feu-follet', name: 'Un feu follet', emoji: '👻', on: 'explore', chance: 15, text: 'Une lueur t’égare dans la vase pendant de longues minutes.', actions: [energy(6)] }],
   },
   {
@@ -176,7 +193,7 @@ const terrains = [
     exploreSec: 300,
     exploreCosts: [energy(6)],
     exploreActions: [xp(6)],
-    investigate: { durationSec: 600, cooldownSec: 7200, costs: [energy(10)], actions: [xp(5)], loot: [loot('piece', 50, 1, 3), loot('carte_tresor', 10, 1), loot('gemme', 8, 1)] },
+    investigate: { durationSec: 600, cooldownSec: 7200, costs: [energy(10)], actions: [xp(5)], loot: [loot('piece', 50, 1, 3), loot('carte_tresor', 10, 1), loot('gemme', 8, 1), loot('parchemin-plan-moulin', 18, 1), loot('parchemin-plan-taverne', 15, 1), loot('parchemin-plan-forge', 15, 1), loot('parchemin-plan-port', 12, 1), loot('parchemin-plan-pont', 12, 1), loot('parchemin-plan-eglise', 8, 1), loot('parchemin-rec-soupe', 15, 1), loot('parchemin-rec-corde', 15, 1)] },
     encounters: [{ id: 'tresor-oublie', name: 'Un trésor oublié', emoji: '💰', on: 'investigate', chance: 20, once: true, text: 'Sous une dalle descellée, une bourse oubliée depuis des siècles.', actions: [stat('ecus', 50)] }],
   },
   { id: 'gue', name: 'Gué', emoji: '🪨', description: 'Des pierres plates permettent de traverser la rivière à pied.', weight: 0, exploreSec: 150, exploreCosts: [energy(5)], exploreActions: [xp(5)] },
@@ -252,9 +269,10 @@ function commonScreens(accent) {
         widget({ kind: 'player.sheet', stats: ['ecus', 'energie', 'xp'], jobs: true, accent }),
         notice(),
         widget({ kind: 'player.consumables', title: '🎒 Mon inventaire', all: true, accent }),
-        buttons([go('↩️ Retour', 'accueil'), go('🤝 Échanger', 'echange', { style: 'success' }), go('🔄 Actualiser', 'inventaire')]),
+        buttons([go('↩️ Retour', 'accueil'), go('🤝 Échanger', 'echange', { style: 'success' }), go('📚 Carnet de recettes', 'carnet'), go('🔄 Actualiser', 'inventaire')]),
       ],
     },
+    { id: 'carnet', name: 'Carnet de recettes', blocks: [notice(), widget({ kind: 'recipes.book', accent }), buttons([go('↩️ Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'carnet')])] },
     { id: 'echange', name: 'Échange', blocks: [notice(), widget({ kind: 'trade', trade: 'echange' }), buttons([go('↩️ Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echange')])] },
   ];
 }
@@ -326,6 +344,7 @@ const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie
 const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent : farine et pain chaud.', [
   activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('gerbe', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
   activity('cuire', 'Cuire du pain', '🍞', { duration: 150, costs: [energy(3), take('farine', 1), take('buche', 1)], job: 'cuisinier', actions: [give('pain', 3)], label: '3 pains', description: '1 farine + 1 bûche → 3 pains' }),
+  activity('soupe', 'Cuire une soupe du marais', '🥣', { duration: 120, costs: [energy(3), take('herbes', 2), take('champignon', 2), take('poisson', 1)], job: 'cuisinier', actions: [give('soupe', 2)], label: '2 soupes', description: '2 herbes + 2 champignons + 1 poisson → 2 soupes', when: knows('rec-soupe') }),
   activity('fournee', 'Grande fournée', '🥖', { duration: 300, costs: [energy(6), take('farine', 3), take('buche', 2)], job: 'cuisinier', actions: [give('pain', 12)], label: '12 pains', description: '3 farines + 2 bûches → 12 pains', when: atLevel('moulin', 2) }),
 ], { levels: workshopLevels({ planche: 10, pierre: 10 }, { planche: 20, pierre: 20, lingot: 2 }) });
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
@@ -339,6 +358,7 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
       { weight: 5, label: 'Une pièce ancienne au bout de l’hameçon !', actions: [give('piece', 1)] },
     ],
   }),
+  activity('corde', 'Tresser une corde', '🪢', { duration: 90, costs: [energy(3), take('herbes', 3), take('plume', 1)], job: 'pecheur', actions: [give('corde', 1)], label: '1 corde', description: '3 herbes + 1 plume → 1 corde', when: knows('rec-corde') }),
   activity('large', 'Pêcher au large', '⛵', {
     duration: 300,
     costs: [energy(10)],
@@ -502,13 +522,13 @@ const plans = [
   { building: 'mine', terrains: ['colline'], costs: { buche: 15, pierre: 8 }, onBuilt: [xp(20)] },
   { building: 'ferme', terrains: ['plaine'], costs: { buche: 12, pierre: 6, gerbe: 5 }, onBuilt: [xp(20)] },
   // Deuxième palier : il faut la scierie (planches) ou la mine (minerai).
-  { building: 'moulin', terrains: ['plaine'], costs: { planche: 10, pierre: 15, gerbe: 6 }, onBuilt: [xp(25)] },
-  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 20, buche: 12, minerai: 5 }, onBuilt: [xp(25)] },
-  { building: 'port', terrains: ['berge'], costs: { planche: 10, buche: 12, corde: 1 }, onBuilt: [xp(25)] },
-  { building: 'pont', terrains: ['berge'], costs: { planche: 12, pierre: 12, corde: 1 }, onBuilt: [xp(25)] },
-  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 15, pierre: 12, buche: 12 }, onBuilt: [xp(30)] },
+  { building: 'moulin', terrains: ['plaine'], costs: { planche: 10, pierre: 15, gerbe: 6 }, onBuilt: [xp(25)], when: knows('plan-moulin') },
+  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 20, buche: 12, minerai: 5 }, onBuilt: [xp(25)], when: knows('plan-forge') },
+  { building: 'port', terrains: ['berge'], costs: { planche: 10, buche: 12, corde: 1 }, onBuilt: [xp(25)], when: knows('plan-port') },
+  { building: 'pont', terrains: ['berge'], costs: { planche: 12, pierre: 12, corde: 1 }, onBuilt: [xp(25)], when: knows('plan-pont') },
+  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 15, pierre: 12, buche: 12 }, onBuilt: [xp(30)], when: knows('plan-taverne') },
   // Le grand œuvre.
-  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 30, planche: 15, gemme: 1 }, onBuilt: [xp(40)] },
+  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 30, planche: 15, gemme: 1 }, onBuilt: [xp(40)], when: knows('plan-eglise') },
 ];
 
 // ---------------------------------------------------------------------------
@@ -570,12 +590,12 @@ const quests = {
     royal('r-mine', 'La mine', '⛏️', 'mine', ['r-camp'], 'Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.'),
     royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'Dans la plaine : du bois, de la pierre et quelques gerbes, ramassées en fouillant les champs.'),
     royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'En forêt : avec elle, les bûches deviennent des planches.'),
-    royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine'], 'Pierre, bois et un peu de minerai de la mine.'),
-    royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Planches de la scierie, pierre et gerbes de la ferme.'),
-    royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Un toit pour se retrouver : planches, pierre et bois.'),
-    royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.'),
-    royal('r-pont', 'Le pont', '🌉', 'pont', ['r-scierie'], 'Sur une berge : planches, pierre et une corde.'),
-    royal('r-eglise', 'L’église', '⛪', 'eglise', ['r-moulin', 'r-forge', 'r-taverne'], 'Le grand œuvre du Royaume : beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.', 3),
+    royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine'], 'Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.'),
+    royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Il faut d’abord trouver le plan du moulin (dans des ruines). Puis planches de la scierie, pierre et gerbes de la ferme.'),
+    royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Il faut d’abord trouver le plan de la taverne (dans des ruines). Un toit pour se retrouver : planches, pierre et bois.'),
+    royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Il faut d’abord trouver le plan du port (ruines, berges). Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.'),
+    royal('r-pont', 'Le pont', '🌉', 'pont', ['r-scierie'], 'Il faut d’abord trouver le plan du pont (dans des ruines). Sur une berge : planches, pierre et une corde.'),
+    royal('r-eglise', 'L’église', '⛪', 'eglise', ['r-moulin', 'r-forge', 'r-taverne'], 'Le grand œuvre : il faut le plan de l’église (ruines, rare), beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.', 3),
   ],
 };
 
@@ -609,6 +629,7 @@ const world = {
     confirmation: '✋ **Serment prêté !** Rejoins le salon vocal de la **Place du village**, puis 🧭 **Explorer** : le Royaume ne demande qu’à grandir.',
     actions: [stat('ecus', 50), give('pain', 3)],
   },
+  knowledge,
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
 };

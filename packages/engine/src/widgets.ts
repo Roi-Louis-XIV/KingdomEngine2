@@ -38,7 +38,7 @@ import {
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
-import { renderUpgrade, handleUpgrade } from './upgrade.ts';
+import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } from './upgrade.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -237,7 +237,14 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
           ],
         });
         if (st.selected && (p.items[st.selected] ?? 0) > 0)
-          out.push({ type: 'row', items: [button(env.id('consume'), 'Consommer cet objet', 'success', '🍽️')] });
+          out.push({
+            type: 'row',
+            items: [
+              findItem(ctx.world, st.selected)?.consumable?.effects.some((e) => e.type === 'knowledge.learn')
+                ? button(env.id('consume'), 'Lire ce parchemin', 'success', '📜')
+                : button(env.id('consume'), 'Consommer cet objet', 'success', '🍽️'),
+            ],
+          });
       }
       // Sac limité : on peut jeter pour faire de la place.
       const all = Object.entries(p.items).filter(([, q]) => q > 0);
@@ -429,7 +436,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
       const local = env.local(() => ({ recipe: '' }));
       const level = jobLevelFor(ctx, prod);
       const stock = inventoryOf(ctx, prod.inputInventory);
-      const unlocked = prod.recipes.filter((r) => r.level <= level);
+      // Niveau de métier atteint et recette apprise (condition de la recette).
+      const unlocked = prod.recipes.filter((r) => r.level <= level && evaluate(ctx, r.when).ok);
+      const secret = prod.recipes.filter((r) => r.when && !evaluate(ctx, r.when).ok).length;
       const out: RTopLevel[] = [];
       out.push(
         text(`${prod.stationName} ${pick.module === prod.id && pick.station >= 0 ? pick.station + 1 : '?'} · niveau ${level}`),
@@ -442,7 +451,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         const outs = Object.entries(r.outputs).map(([it, q]) => `${q} ${findItem(ctx.world, it)?.name ?? it}`).join(', ');
         return `**${r.name}** — niveau ${r.level} · ${scaled(ctx, r.durationSec)}s · ${outs}\n${ok ? '✅ Réalisable' : '❌ Stock insuffisant'}\n${ing}`;
       });
-      out.push(box(lines.join('\n\n') || '*Aucune recette débloquée.*', w.accent ?? 0x4b5263));
+      out.push(box((lines.join('\n\n') || '*Aucune recette débloquée.*') + (secret ? `\n\n-# 📜 ${secret} recette(s) encore secrète(s) : à découvrir (parchemins trouvés en fouillant…).` : ''), w.accent ?? 0x4b5263));
       const available = unlocked.filter((r) => feasible(ctx, prod, r));
       if (available.length)
         out.push({
@@ -863,6 +872,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'building.upgrade':
       return renderUpgrade(env, w.accent);
 
+    case 'recipes.book':
+      return renderRecipesBook(env, w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -1191,7 +1203,8 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         questTag(ctx, `consume:${item.id}`);
         st.selected = '';
         const fx = describeChanges(ctx, ctx.changes.slice(before));
-        return { notice: `✅ ${itemName(ctx.world, item.id)} consommé !${fx ? ' ' + fx : ''}` };
+        const reads = item.consumable.effects.some((e) => e.type === 'knowledge.learn');
+        return { notice: `✅ ${itemName(ctx.world, item.id)} ${reads ? 'lu' : 'consommé'} !${fx ? ' ' + fx : ''}` };
       }
       break;
     }
@@ -1316,7 +1329,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         local.recipe = '';
         if (!recipe || pick.module !== prod.id || !(pick.station >= 0) || stations[pick.station] !== null)
           throw new RuleError(`⚠️ ${prod.stationName} déjà utilisé(e). Recommence.`, w.backScreen);
-        if (recipe.level > jobLevelFor(ctx, prod) || !feasible(ctx, prod, recipe))
+        if (recipe.level > jobLevelFor(ctx, prod) || !evaluate(ctx, recipe.when).ok || !feasible(ctx, prod, recipe))
           throw new RuleError('⚠️ Recette devenue indisponible : stocks ou niveau insuffisants.');
         for (const [it, q] of Object.entries(recipe.inputs)) applyAction(ctx, { type: 'item.take', item: it, qty: q, inventory: prod.inputInventory });
         stations[pick.station] = { recipe: recipe.id, by: ctx.playerId, startedAt: ctx.now, endsAt: ctx.now + scaled(ctx, recipe.durationSec) * 1000 };
@@ -1512,6 +1525,9 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
     case 'building.upgrade':
       return handleUpgrade(env, verb, values);
 
+    case 'recipes.book':
+      return handleRecipesBook(env, verb, values);
+
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };
       return handleCombat(env, findModule(ctx.building, w.combat, 'combat'), verb, arg, values);
@@ -1569,6 +1585,8 @@ function royalBoard(env: WidgetEnv, accent?: number): RTopLevel[] {
     if (q.site) {
       const plan = ctx.world.map?.plans?.find((x) => x.building === q.site);
       const site = Object.values(ctx.state.map?.sites ?? {}).find((x) => x.plan === q.site);
+      const lock = plan?.when ? evaluate(ctx, plan.when) : undefined;
+      if (lock && !lock.ok && !site) lines.push(`📜 Pas encore possible : ${lock.reason}.`);
       if (plan && site) lines.push(`🏗️ Chantier ouvert : ${Object.entries(plan.costs).map(([i, n]) => `${itemName(ctx.world, i)} ${Math.min(site.progress[i] ?? 0, n)}/${n}`).join(' · ')}`);
       else if (plan) lines.push(`-# 🏗️ Pas encore de chantier. Il faudra : ${Object.entries(plan.costs).map(([i, n]) => `${n} ${itemName(ctx.world, i)}`).join(', ')}.`);
     }

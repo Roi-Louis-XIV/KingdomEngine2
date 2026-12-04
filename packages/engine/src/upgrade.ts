@@ -5,7 +5,8 @@
  */
 import type { BuildingDef, BuildingLevelDef, Id } from './model.ts';
 import type { RTopLevel } from './components.ts';
-import { type Ctx, RuleError, applyAction, buildingLevel, describeChanges, itemName } from './rules.ts';
+import { type Ctx, RuleError, applyAction, buildingLevel, describeChanges, itemName, knows } from './rules.ts';
+import { knowledgeUnlocks } from './codex.ts';
 import { checkRoyal, questTag } from './quests.ts';
 import { applyTimes } from './map.ts';
 
@@ -133,4 +134,48 @@ export function deliverUpgrade(ctx: Ctx, item: Id, fromReserve: boolean): string
   ctx.events.push({ type: 'announce', text: `🔨 **${b.emoji ? b.emoji + ' ' : ''}${b.name}** passe au niveau ${lvl + 1}${next.name ? ` : ${next.name}` : ''} !${levelEffects(b, next).length ? ` ${levelEffects(b, next).join(' · ')}.` : ''}`, source: 'Améliorations' });
   checkRoyal(ctx);
   return `🔨 Dernière livraison : **${b.name}** passe au niveau ${lvl + 1} !${gains ? `\n${gains}` : ''}`;
+}
+
+// ---------------------------------------------------------------------------
+// Carnet de recettes (widget recipes.book)
+// ---------------------------------------------------------------------------
+
+/** Les recettes et plans connus du joueur (et du Royaume), page par page, avec ce qu'ils permettent. */
+export function renderRecipesBook(env: UpgradeEnv & { local<T extends object>(init: () => T): T }, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const all = ctx.world.knowledge ?? [];
+  const known = all.filter((k) => knows(ctx.state, ctx.player, k.id, ctx.world));
+  const st = env.local(() => ({ page: 0 }));
+  const pages = Math.max(1, known.length);
+  st.page = Math.min(st.page, pages - 1);
+  const head = `### 📚 Carnet de recettes\n-# Tu connais ${known.length} recette${known.length > 1 ? 's' : ''} ou plan${known.length > 1 ? 's' : ''} sur ${all.length}. Les autres se trouvent en fouillant, dans les ruines, en récompense… Lis un parchemin (🎒 Mon inventaire) pour l’apprendre.`;
+  if (!known.length) return [{ type: 'container', accent, children: [{ type: 'text', content: `${head}\n\n*Ton carnet est encore vide.*` }] }];
+  const k = known[st.page]!;
+  const unlocks = knowledgeUnlocks(ctx.world, k.id);
+  const body = [
+    `## ${k.emoji ? k.emoji + ' ' : ''}${k.name}`,
+    `-# ${k.kind === 'plan' ? 'Plan' : 'Recette'}${k.shared ? ' · connu de tout le Royaume' : ''}`,
+    ...(k.description ? [`*${k.description}*`] : []),
+    ...unlocks.map((e) => `**${e.where}** — ${e.how}${e.needs ? `\n> Il faut : ${e.needs}` : ''}${e.conditions.length ? `\n> Conditions : ${e.conditions.join(', ')}` : ''}`),
+  ].join('\n');
+  const out: RTopLevel[] = [{ type: 'container', accent, children: [{ type: 'text', content: head }, { type: 'text', content: body.slice(0, 3000) }] }];
+  if (known.length > 1)
+    out.push({
+      type: 'row',
+      items: [
+        {
+          type: 'select',
+          customId: env.id('open'),
+          placeholder: '📖 Ouvrir une autre page…',
+          options: known.slice(0, 25).map((x, i) => ({ label: x.name.slice(0, 100), value: String(i), emoji: x.emoji, default: i === st.page })),
+        },
+      ],
+    });
+  return out;
+}
+
+export function handleRecipesBook(env: UpgradeEnv & { local<T extends object>(init: () => T): T }, verb: string, values: string[]): { notice?: string } {
+  const st = env.local(() => ({ page: 0 }));
+  if (verb === 'open') st.page = Math.max(0, Number(values[0]) || 0);
+  return {};
 }

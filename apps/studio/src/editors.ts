@@ -14,6 +14,7 @@ const EFFECT_TYPES: { value: Action['type']; label: string }[] = [
   { value: 'stat.add', label: 'Modifier une statistique' },
   { value: 'item.give', label: 'Donner un objet' },
   { value: 'item.take', label: 'Retirer un objet' },
+  { value: 'knowledge.learn', label: 'Apprendre une recette ou un plan' },
   { value: 'modifier.apply', label: 'Activer un bonus temporaire' },
   { value: 'job.xp', label: 'Donner de l’expérience' },
   { value: 'variable.set', label: 'Changer une variable du monde' },
@@ -42,6 +43,8 @@ function defaultAction(type: Action['type'], w: WorldDef): Action {
     case 'item.give':
     case 'item.take':
       return { type, item: w.items[0]?.id ?? '', qty: 1 };
+    case 'knowledge.learn':
+      return { type, knowledge: w.knowledge?.[0]?.id ?? '' };
     case 'modifier.apply':
       return { type, modifier: w.modifiers[0]?.id ?? '', durationSec: 600 };
     case 'job.xp':
@@ -104,6 +107,9 @@ export function effectsEditor(w: WorldDef, list: Action[], onChange: () => void,
           case 'item.give':
           case 'item.take':
             fields = [num(a.qty, (n) => set({ qty: Math.max(1, n) }), { min: 1, 'aria-label': 'Quantité' }), selectField(null, a.item, opts.items(w), (v) => set({ item: v }))];
+            break;
+          case 'knowledge.learn':
+            fields = [selectField(null, a.knowledge, (w.knowledge ?? []).map((k) => ({ value: k.id, label: `${k.emoji ?? '📜'} ${k.name}` })), (v) => set({ knowledge: v }))];
             break;
           case 'modifier.apply':
             fields = [selectField(null, a.modifier, opts.modifiers(w), (v) => set({ modifier: v })), num(Math.round(a.durationSec / 60), (n) => set({ durationSec: Math.max(1, n) * 60 }), { min: 1, 'aria-label': 'Durée en minutes' }), h('span', { class: 'unit' }, 'min')];
@@ -305,6 +311,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'quest', label: 'État d’une quête' },
   { value: 'built', label: 'Bâtiment construit sur la carte' },
   { value: 'buildingLevel', label: 'Niveau d’un bâtiment' },
+  { value: 'knows', label: 'Recette ou plan connu' },
   { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
@@ -347,6 +354,8 @@ function newCondition(type: string, w: WorldDef, b?: BuildingDef): Condition {
       return { type: 'quest', quest: w.quests?.quests[0]?.id ?? '', status: 'done' };
     case 'built':
       return { type: 'built', building: w.map?.plans?.[0]?.building ?? w.buildings[0]?.id ?? '' };
+    case 'knows':
+      return { type: 'knows', knowledge: w.knowledge?.[0]?.id ?? '' };
     case 'buildingLevel':
       return { type: 'buildingLevel', building: b?.id ?? w.buildings.find((x) => x.levels?.length)?.id ?? w.buildings[0]?.id ?? '', op: 'gte', value: 2 };
     case 'royalQuest':
@@ -444,6 +453,9 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
         break;
       case 'built':
         fields.push(selectField(null, inner.building, (w.map?.plans ?? []).map((p) => ({ value: p.building, label: w.buildings.find((b) => b.id === p.building)?.name ?? p.building })), (x) => setInner({ type: 'built', building: x })));
+        break;
+      case 'knows':
+        fields.push(selectField(null, inner.knowledge, (w.knowledge ?? []).map((k) => ({ value: k.id, label: `${k.emoji ?? '📜'} ${k.name}` })), (x) => setInner({ type: 'knows', knowledge: x })));
         break;
       case 'buildingLevel':
         fields.push(

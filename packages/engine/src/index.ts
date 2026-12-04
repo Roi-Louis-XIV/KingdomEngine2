@@ -11,3 +11,4 @@ export { validateWorld, type Issue } from './validate.ts';
 export { enterCustomId, parseEnter, panelMarker, entrancePanel, DEFAULT_ENTRANCE_TEXT } from './entrance.ts';
 export { questLevel, currentOffers, questAvailable, STARS } from './quests.ts';
 export { coord, tileKey, parseKey, terrainAt, frontier, isUnbuilt, zoneAt, isBlocked, zoneDenied, buildingZone, playerZone, type ModalRequest } from './map.ts';
+export { describeCondition, itemSources, itemUses, knowledgeUnlocks, knowledgeSources, entryLine, type CodexEntry } from './codex.ts';

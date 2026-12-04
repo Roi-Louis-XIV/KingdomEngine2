@@ -27,6 +27,8 @@ export interface PlayerState {
   questsDone: Id[];
   /** Quêtes du Royaume dont la récompense a été récupérée. */
   royalClaimed?: Id[];
+  /** Recettes et plans appris (personnels). */
+  known?: Id[];
   /** Compteur de tirages : les propositions du panneau en dépendent (stables d'un affichage à l'autre). */
   questDraws?: number;
   /** Instant du dernier nouveau tirage demandé. */
@@ -117,6 +119,8 @@ export interface WorldState {
   weather?: { value: string; since: number; until: number; auto: boolean };
   /** Quêtes du Royaume accomplies (instant). */
   royal?: Record<Id, number>;
+  /** Recettes et plans partagés appris par le Royaume. */
+  known?: Id[];
   /** Niveau des bâtiments améliorés (absent = 1). */
   levels?: Record<Id, number>;
   /** Chantiers d'amélioration en cours : matériaux livrés vers le niveau suivant. */

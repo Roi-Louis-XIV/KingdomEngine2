@@ -159,3 +159,32 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   assert.match(c.text, /Charrette/);
   assert.equal(engine.adminStock('place', 'reserve', 'buche', 500).match(/réserve : (\d+)/)?.[1], '150');
 });
+
+test('Royaume : plans et recettes à découvrir ; un plan lu profite à tout le Royaume, une recette à son lecteur ; le carnet les montre', () => {
+  const w = load();
+  assert.equal(w.knowledge!.filter((k) => k.kind === 'plan').length, 6);
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  for (const id of ['a', 'b']) engine.acceptOath(id);
+  // Le chantier du moulin est verrouillé tant que personne n'a trouvé son plan.
+  assert.equal(w.map!.plans!.find((p) => p.building === 'moulin')!.when?.type, 'knows');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'parchemin-plan-moulin', qty: 1 }, { type: 'item.give', item: 'parchemin-rec-soupe', qty: 1 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('🎒 Mon inventaire');
+  a.choose(/Choisir un objet à consommer/, 'parchemin-plan-moulin');
+  a.click('Lire ce parchemin');
+  assert.match(a.text, /Plan découvert : \*\*🌀 Plan du moulin\*\* \(pour tout le Royaume\)/);
+  a.choose(/Choisir un objet à consommer/, 'parchemin-rec-soupe');
+  a.click('Lire ce parchemin');
+  assert.deepEqual(engine.snapshot().known, ['plan-moulin']);
+  assert.deepEqual(engine.player('a')!.known, ['rec-soupe']);
+  assert.equal(engine.player('b')!.known, undefined, 'la recette reste à Alice');
+  // Le carnet de Bob montre le plan (partagé) ; celui d'Alice aussi la soupe, avec ce qu'il faut et où.
+  const b = new Player(engine, 'b', 'place', 'Bob');
+  b.click('🎒 Mon inventaire').click('📚 Carnet de recettes');
+  assert.match(b.text, /Tu connais 1 recette ou plan sur 8/);
+  assert.match(b.text, /Ouvrir le chantier de Moulin/);
+  a.click('📚 Carnet de recettes');
+  a.choose(/Ouvrir une autre page/, '1');
+  assert.match(a.text, /Cuire une soupe du marais[\s\S]*Il faut : .*2 🌿 Herbes[\s\S]*Moulin construit sur la carte/);
+  assert.deepEqual(validateRendered(a.message), []);
+});

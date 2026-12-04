@@ -7,6 +7,7 @@ import { overviewPage } from './pages/overview.ts';
 import { playersPage, playerPage } from './pages/players.ts';
 import { supervisionPage } from './pages/supervision.ts';
 import { mapPage } from './pages/map.ts';
+import { recipesPage } from './pages/recipes.ts';
 import { buildingsPage, buildingPage } from './pages/buildings.ts';
 import { catalogPage } from './pages/catalog.ts';
 import { questsPage } from './pages/quests.ts';
@@ -41,6 +42,7 @@ const NAV: NavItem[] = [
   { route: 'carte', label: 'Carte', icon: '▤', page: mapPage, group: 'Créer' },
   { route: 'quetes', label: 'Quêtes', icon: '❖', page: questsPage, group: 'Créer' },
   { route: 'catalogue', label: 'Objets & règles', icon: '◇', page: catalogPage, group: 'Créer' },
+  { route: 'recettes', label: 'Recettes', icon: '✎', page: recipesPage, group: 'Créer' },
   { route: 'evenements', label: 'Météo & événements', icon: '☁', page: eventsPage, group: 'Créer' },
   { route: 'tester', label: 'Tester', icon: '▷', page: testPage, group: 'Créer' },
   { route: 'publier', label: 'Publier', icon: '⇪', page: publishPage, group: 'Créer' },

@@ -702,3 +702,6 @@ button.link:hover { text-decoration: underline; }
 .diag-list li { margin: 4px 0; }
 .diag-list .check-error { color: #f05252; }
 .diag-list .check-warning { color: #e0b04f; }
+.codex li { margin: 6px 0; }
+.codex .cond { color: #e0b04f; }
+.tag.warn { background: #3a2a05; color: #e0b04f; margin-left: 6px; }

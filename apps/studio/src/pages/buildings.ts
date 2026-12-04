@@ -476,6 +476,8 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
                 { class: 'form' },
                 h('div', { class: 'row-fields' }, field(r, 'name', { label: 'Nom' }, changed), field(r, 'emoji', { label: 'Symbole' }, changed), field(r, 'level', { label: 'Niveau requis', type: 'number', min: 1 }, changed), field(r, 'durationSec', { label: 'Durée (secondes)', type: 'number', min: 1 }, changed)),
                 h('div', { class: 'two' }, h('div', null, h('h3', null, 'Ingrédients'), qtyMapEditor(w, r.inputs, changed, { qty: 'Qté', add: '+ Ingrédient…' })), h('div', null, h('h3', null, 'Production'), qtyMapEditor(w, r.outputs, changed, { qty: 'Qté', add: '+ Produit…' }))),
+                h('h3', null, 'Proposée seulement si… (recette apprise, niveau du bâtiment…)'),
+                conditionEditor(w, b, r.when, (c) => (c ? (r.when = c) : delete r.when, changed())),
                 h('button', { class: 'btn ghost danger-text small', onclick: () => (m.recipes.splice(i, 1), changed(), drawRecipes()) }, 'Retirer cette recette'),
               ),
             ),
@@ -924,6 +926,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'map', label: 'Exploration (carte du monde, à la boussole)' },
   { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
   { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
+  { kind: 'recipes.book', label: 'Carnet de recettes (recettes et plans connus)' },
 ];
 
 function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen: ScreenDef): WidgetDef {
@@ -959,6 +962,7 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
     case 'map':
     case 'map.book':
     case 'building.upgrade':
+    case 'recipes.book':
       return { kind };
     case 'combat.arena':
       return { kind, combat: mod('combat') };

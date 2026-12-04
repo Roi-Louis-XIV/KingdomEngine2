@@ -942,6 +942,8 @@ function planEditor(w: WorldDef, m: MapDef, p: PlanDef, changed: () => void, rem
       h('b', null, 'Matériaux à livrer (par tous les joueurs)'),
       qtyMapEditor(w, p.costs, changed, { qty: 'Quantité', add: '+ Matériau' }),
       field(p, 'description', { label: 'Description (facultatif)', type: 'textarea' }, changed),
+      h('b', null, 'Ouvrir le chantier seulement si… (plan découvert, quête…)'),
+      conditionEditor(w, undefined, p.when, (c) => (c ? (p.when = c) : delete p.when, changed())),
       h('b', null, 'Pour celui qui pose la dernière pierre'),
       effectsEditor(w, (p.onBuilt ??= []), changed),
       h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer ce plan'),
