@@ -3526,7 +3526,7 @@
           }
         ],
         "rewards": [],
-        "description": "Place du village → 🧭 Explorer : choisis une direction à la boussole.",
+        "description": "Place du village → 🧭 Explorer : Avancer, Gauche, Droite… chaque lieu nouveau se découvre au premier pas.",
         "featured": true
       },
       {
@@ -3757,6 +3757,121 @@
         "unique": true
       },
       {
+        "id": "q15",
+        "name": "Au-delà de la lisière",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "foret",
+            "kind": "count",
+            "label": "Entrer dans la Forêt profonde",
+            "tags": [
+              "map:zone:foret"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Depuis la Place, marche vers l’ouest jusqu’à la lisière : « Entrer dans la forêt »."
+      },
+      {
+        "id": "q16",
+        "name": "Fouineur",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "fouiller",
+            "kind": "count",
+            "label": "Fouiller 5 fois",
+            "tags": [
+              "map:investigate"
+            ],
+            "target": 5
+          }
+        ],
+        "rewards": [],
+        "description": "Branchages, cailloux, et parfois mieux : 🔎 Fouiller partout où tu passes."
+      },
+      {
+        "id": "q17",
+        "name": "Main-d’œuvre",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "livrer",
+            "kind": "count",
+            "label": "Livrer 5 matériaux sur un chantier",
+            "tags": [
+              "map:deliver"
+            ],
+            "target": 5
+          }
+        ],
+        "rewards": [],
+        "description": "Rejoins un chantier des quêtes du Royaume et livre-lui ce qu’il attend."
+      },
+      {
+        "id": "q18",
+        "name": "De l’autre côté des arbres",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "cote",
+            "kind": "count",
+            "label": "Gagner la Côte du Sud",
+            "tags": [
+              "map:zone:cote"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Traverse la Forêt profonde vers le sud… ou trouve le pont."
+      },
+      {
+        "id": "q19",
+        "name": "Le passeur",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "marais",
+            "kind": "count",
+            "label": "Entrer dans le Marais",
+            "tags": [
+              "map:zone:marais"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Au bord de la rivière, à l’est de la Vallée, un gué. Il te faudra une corde."
+      },
+      {
+        "id": "q20",
+        "name": "Les cimes",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "monts",
+            "kind": "count",
+            "label": "Atteindre les Monts du Nord",
+            "tags": [
+              "map:zone:monts"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Au pied des Crocs, au nord de la Vallée, un col se cache. Fouille.",
+        "unique": true
+      },
+      {
         "id": "q14",
         "name": "Bâtisseur du Royaume",
         "giver": "Le Roi",
@@ -3784,6 +3899,306 @@
         ],
         "rewards": [],
         "unique": true
+      }
+    ],
+    "royal": [
+      {
+        "id": "r-camp",
+        "name": "Le camp de bûcherons",
+        "emoji": "🪓",
+        "after": [],
+        "description": "Marchez vers l’ouest jusqu’à la forêt, ouvrez un chantier sur une case de forêt (🏗️) et livrez-y bûches et pierres. Fouillez pour ramasser branchages et cailloux ; la réserve de la Place peut aussi aider.",
+        "goal": {
+          "type": "built",
+          "building": "camp"
+        },
+        "site": "camp",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 15
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 15
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🪓 Le camp de bûcherons** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-foret",
+        "name": "La Forêt de Sylvain",
+        "emoji": "🌳",
+        "after": [
+          "r-camp"
+        ],
+        "description": "Un vrai domaine forestier : un chantier en forêt, encore du bois et de la pierre.",
+        "goal": {
+          "type": "built",
+          "building": "foret"
+        },
+        "site": "foret",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🌳 La Forêt de Sylvain** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-mine",
+        "name": "La mine",
+        "emoji": "⛏️",
+        "after": [
+          "r-camp"
+        ],
+        "description": "Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.",
+        "goal": {
+          "type": "built",
+          "building": "mine"
+        },
+        "site": "mine",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : ⛏️ La mine** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-ferme",
+        "name": "La ferme",
+        "emoji": "🌾",
+        "after": [
+          "r-camp"
+        ],
+        "description": "Dans la plaine : du bois, de la pierre et quelques gerbes, ramassées en fouillant les champs.",
+        "goal": {
+          "type": "built",
+          "building": "ferme"
+        },
+        "site": "ferme",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🌾 La ferme** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-scierie",
+        "name": "La scierie",
+        "emoji": "🪚",
+        "after": [
+          "r-foret"
+        ],
+        "description": "En forêt : avec elle, les bûches deviennent des planches.",
+        "goal": {
+          "type": "built",
+          "building": "scierie"
+        },
+        "site": "scierie",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🪚 La scierie** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-forge",
+        "name": "La forge",
+        "emoji": "🔨",
+        "after": [
+          "r-mine"
+        ],
+        "description": "Pierre, bois et un peu de minerai de la mine.",
+        "goal": {
+          "type": "built",
+          "building": "forge"
+        },
+        "site": "forge",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🔨 La forge** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-moulin",
+        "name": "Le moulin",
+        "emoji": "🌀",
+        "after": [
+          "r-ferme",
+          "r-scierie"
+        ],
+        "description": "Planches de la scierie, pierre et gerbes de la ferme.",
+        "goal": {
+          "type": "built",
+          "building": "moulin"
+        },
+        "site": "moulin",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🌀 Le moulin** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-taverne",
+        "name": "La taverne",
+        "emoji": "🍺",
+        "after": [
+          "r-scierie"
+        ],
+        "description": "Un toit pour se retrouver : planches, pierre et bois.",
+        "goal": {
+          "type": "built",
+          "building": "taverne"
+        },
+        "site": "taverne",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🍺 La taverne** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-port",
+        "name": "Le port de pêche",
+        "emoji": "⚓",
+        "after": [
+          "r-scierie"
+        ],
+        "description": "Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.",
+        "goal": {
+          "type": "built",
+          "building": "port"
+        },
+        "site": "port",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : ⚓ Le port de pêche** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-pont",
+        "name": "Le pont",
+        "emoji": "🌉",
+        "after": [
+          "r-scierie"
+        ],
+        "description": "Sur une berge : planches, pierre et une corde.",
+        "goal": {
+          "type": "built",
+          "building": "pont"
+        },
+        "site": "pont",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🌉 Le pont** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-eglise",
+        "name": "L’église",
+        "emoji": "⛪",
+        "after": [
+          "r-moulin",
+          "r-forge",
+          "r-taverne"
+        ],
+        "description": "Le grand œuvre du Royaume : beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.",
+        "goal": {
+          "type": "built",
+          "building": "eglise"
+        },
+        "site": "eglise",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 60
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 60
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : ⛪ L’église** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
       }
     ]
   },
@@ -3818,6 +4233,22 @@
       "y": 8
     },
     "movement": "marche",
+    "deliverRewards": [
+      {
+        "type": "stat.add",
+        "stat": "ecus",
+        "amount": 1
+      },
+      {
+        "type": "stat.add",
+        "stat": "xp",
+        "amount": 1
+      }
+    ],
+    "reserve": {
+      "building": "place",
+      "inventory": "reserve"
+    },
     "travelSecPerTile": 5,
     "viewRadius": 4,
     "book": {

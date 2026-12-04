@@ -13,10 +13,10 @@ import { createInitialState, newPlayer, syncStructure, type SessionState, type W
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
 import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
-import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
+import { adminQuest, checkRoyal, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { buildingZone, isUnbuilt, playerZone, zoneDenied, type ModalRequest } from './map.ts';
+import { buildingZone, isUnbuilt, placePlayer, playerZone, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -262,6 +262,17 @@ export class Engine {
     });
   }
 
+  /** Studio (secours) : replacer un joueur sur une case. Événement player.zone s'il change de région. */
+  adminPlace(playerId: Id, x: number, y: number): { summary: string; events: EngineEvent[] } {
+    if (!this.world.map) throw new RuleError('Aucune carte.');
+    return this.transact((draft) => {
+      draft.players[playerId] ??= newPlayer(this.world);
+      const ctx = this.ctx(draft, { id: '__studio__', player: playerId, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: this.now() } as SessionState);
+      const summary = placePlayer(ctx, x, y);
+      return { summary, events: ctx.events };
+    });
+  }
+
   /** Studio : terminer tout de suite le chantier d'une case (le bâtiment est construit). */
   adminFinishSite(x: number, y: number): { summary: string; events: EngineEvent[] } {
     return this.transact((draft) => {
@@ -468,6 +479,8 @@ export class Engine {
     if (draft.duels && Object.keys(draft.duels).length) expireDuels(ctx, ctx.now);
     if (draft.diceDuels && Object.keys(draft.diceDuels).length) expireDiceDuels(ctx, ctx.now);
     if (draft.trades && Object.keys(draft.trades).length) expireTrades(ctx, ctx.now);
+    // Quêtes du Royaume dont le but vient d'être atteint (bâtiment construit, variable…).
+    if (this.world.quests?.royal?.length) checkRoyal(ctx);
     const changed = before !== JSON.stringify(draft);
     if (changed || ctx.events.length) {
       draft.revision += 1;

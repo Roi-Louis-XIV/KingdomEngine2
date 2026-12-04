@@ -303,6 +303,8 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'modifierActive', label: 'Bonus actif' },
   { value: 'objective', label: 'Avancement d’un objectif commun' },
   { value: 'quest', label: 'État d’une quête' },
+  { value: 'built', label: 'Bâtiment construit sur la carte' },
+  { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
   { value: 'any', label: 'Au moins une de ces conditions' },
@@ -342,6 +344,10 @@ function newCondition(type: string, w: WorldDef): Condition {
     }
     case 'quest':
       return { type: 'quest', quest: w.quests?.quests[0]?.id ?? '', status: 'done' };
+    case 'built':
+      return { type: 'built', building: w.map?.plans?.[0]?.building ?? w.buildings[0]?.id ?? '' };
+    case 'royalQuest':
+      return { type: 'royalQuest', quest: w.quests?.royal?.[0]?.id ?? '' };
     case 'compare':
       return { type: 'compare', left: w.variables[0]?.id ?? '', op: 'gt', right: w.variables[1]?.id ?? w.variables[0]?.id ?? '' };
     default:
@@ -432,6 +438,12 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
           selectField(null, inner.quest, (w.quests?.quests ?? []).map((q) => ({ value: q.id, label: q.name })), (x) => setInner({ ...inner, quest: x })),
           selectField(null, inner.status, [{ value: 'done', label: 'réussie' }, { value: 'active', label: 'en cours' }, { value: 'none', label: 'pas commencée' }], (x) => setInner({ ...inner, status: x as 'done' })),
         );
+        break;
+      case 'built':
+        fields.push(selectField(null, inner.building, (w.map?.plans ?? []).map((p) => ({ value: p.building, label: w.buildings.find((b) => b.id === p.building)?.name ?? p.building })), (x) => setInner({ type: 'built', building: x })));
+        break;
+      case 'royalQuest':
+        fields.push(selectField(null, inner.quest, (w.quests?.royal ?? []).map((q) => ({ value: q.id, label: `${q.emoji ?? '🏰'} ${q.name}` })), (x) => setInner({ type: 'royalQuest', quest: x })));
         break;
       case 'compare':
         fields.push(

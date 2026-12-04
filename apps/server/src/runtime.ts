@@ -133,9 +133,47 @@ export class Runtimes {
       this.platform.logActivity(serverId, player.id, building, r.notice);
     }
     this.persist(serverId);
-    if (r.events?.length) this.emit({ type: 'engine', serverId, events: r.events });
+    if (r.events?.length) {
+      this.logMoves(serverId, r.events);
+      this.emit({ type: 'engine', serverId, events: r.events });
+    }
     if (engine.revision !== before) this.emit({ type: 'changed', serverId });
     return r;
+  }
+
+  /** Journal : entrées dans une région, entrées dans un lieu depuis la carte. */
+  private logMoves(serverId: string, events: EngineEvent[]) {
+    const engine = this.engine(serverId);
+    const zones = engine?.world.map?.zones ?? [];
+    for (const e of events) {
+      if (e.type === 'player.zone') {
+        const z = zones.find((x) => x.id === e.zone);
+        const from = zones.find((x) => x.id === e.from);
+        this.platform.logActivity(serverId, e.player, e.building ?? null, `🧭 ${this.playerName(serverId, e.player)} entre dans ${z?.emoji ?? ''} ${z?.name ?? e.zone}${from ? ` (venant de ${from.name})` : ''}.`.replace('dans  ', 'dans '));
+      }
+      if (e.type === 'player.goto') {
+        const b = engine?.world.buildings.find((x) => x.id === e.building);
+        this.platform.logActivity(serverId, e.player, e.building, `🚪 ${this.playerName(serverId, e.player)} entre : ${b?.name ?? e.building}.`);
+      }
+    }
+  }
+
+  /** Studio (secours) : replacer un joueur sur une case ; le bot suit s'il change de région. */
+  adminPlace(serverId: string, account: Account, playerId: string, x: number, y: number): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = engine.adminPlace(playerId, x, y);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    const summary = `${this.playerName(serverId, playerId)} : ${r.summary}`;
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'map.intervention', summary, { playerId, x, y });
+    this.platform.logActivity(serverId, playerId, null, `🛠️ Intervention de ${account.displayName} : ${summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return summary;
   }
 
   // -------------------------------------------------------------------------
@@ -146,6 +184,7 @@ export class Runtimes {
   private dispatch(serverId: string, events: EngineEvent[]) {
     if (!events.length) return;
     for (const e of events) if (e.type === 'announce') this.platform.logActivity(serverId, null, null, `📣 ${e.text}`);
+    this.logMoves(serverId, events);
     this.emit({ type: 'engine', serverId, events });
   }
 

@@ -25,6 +25,8 @@ export interface PlayerState {
   quest?: { id: Id; since: number; progress: Record<Id, number>; seen?: Record<Id, Id[]>; done?: boolean };
   /** Quêtes réussies (jamais reproposées). */
   questsDone: Id[];
+  /** Quêtes du Royaume dont la récompense a été récupérée. */
+  royalClaimed?: Id[];
   /** Compteur de tirages : les propositions du panneau en dépendent (stables d'un affichage à l'autre). */
   questDraws?: number;
   /** Instant du dernier nouveau tirage demandé. */
@@ -113,6 +115,8 @@ export interface WorldState {
   /** Clé : `${bâtiment}/${module}`. */
   objectives: Record<string, ObjectiveState>;
   weather?: { value: string; since: number; until: number; auto: boolean };
+  /** Quêtes du Royaume accomplies (instant). */
+  royal?: Record<Id, number>;
   /** Répliques répétées (audio.play avec repeat), par personnage ou par lieu (« @lieu »). */
   lines?: Record<string, { sound: Id; until: number; every: number; since: number; building: Id }>;
   /** Musique des lieux : jouée jusqu'à `until` ; `next` = prochain moment de musique au hasard. */

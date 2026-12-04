@@ -699,3 +699,6 @@ button.link:hover { text-decoration: underline; }
 .map-zones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .map-zone-chip { padding: 4px 10px; border: 2px solid; border-radius: 14px; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .map-zone-chip.on { box-shadow: 0 0 0 2px #e0b04f; }
+.diag-list li { margin: 4px 0; }
+.diag-list .check-error { color: #f05252; }
+.diag-list .check-warning { color: #e0b04f; }

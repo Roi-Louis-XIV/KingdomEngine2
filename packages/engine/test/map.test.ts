@@ -299,3 +299,71 @@ test('marche : entrer dans un lieu de sa case déplace dans son salon', () => {
   const c = new Player(engine, 'a', 'camp', 'Alice');
   assert.ok(!c.buttons.some((x) => /Entrer : Camp/.test(x)), 'pas de bouton pour le salon de la région où l’on est déjà');
 });
+
+test('quêtes du Royaume : en parcours, accomplies pour tous à la construction, chacun récupère sa part ; livrer rapporte, la réserve aide ; secours : replacer un joueur', () => {
+  const w = world();
+  // Réserve commune à la Place, gains par matériau livré, quête du panneau.
+  w.buildings[0]!.modules = [{ type: 'inventory', id: 'reserve', name: 'Réserve', initial: { buche: 1 }, targets: {} } as never];
+  w.buildings[0]!.screens.push({ id: 'quetes', name: 'Quêtes', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'quest.board' } }] } as never);
+  w.map!.reserve = { building: 'place', inventory: 'reserve' };
+  w.map!.deliverRewards = [{ type: 'stat.add', stat: 'ecus', amount: 2 }];
+  w.quests = {
+    xpStat: 'xp',
+    levels: [{ name: 'Novice', minXp: 0, weights: [1, 0, 0] }],
+    offers: 1,
+    rerollMinutes: 0,
+    quests: [{ id: 'q1', name: 'Explorer', difficulty: 1, steps: [{ id: 's', kind: 'count', label: 'Explorer', tags: ['map:explore'], target: 1 }], rewards: [] }],
+    royal: [
+      { id: 'r1', name: 'La scierie', emoji: '🪚', goal: { type: 'built', building: 'scierie' }, site: 'scierie', description: 'Bâtissez la scierie.', rewards: [{ type: 'stat.add', stat: 'ecus', amount: 10 }] },
+      { id: 'r2', name: 'Après la scierie', after: ['r1'], goal: { type: 'royalQuest', quest: 'r1' }, rewards: [] },
+      { id: 'r3', name: 'Plus tard', after: ['r2'], goal: { type: 'stat', stat: 'ecus', op: 'gte', value: 9999 }, rewards: [] },
+    ],
+  };
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  for (const id of ['a', 'b']) engine.acceptOath(id);
+  const b = new Player(engine, 'b', 'place', 'Bob').goto('quetes');
+  assert.match(b.text, /Quêtes du Royaume/);
+  assert.match(b.text, /🪚 La scierie/);
+  assert.match(b.text, /Pas encore de chantier\. Il faudra : 3 🪵 Bûche/);
+  assert.doesNotMatch(b.text, /Plus tard/, 'pas encore ouverte');
+  // Alice ouvre le chantier, livre 1 bûche de la réserve puis 2 de son sac.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 2 }]);
+  engine.adminReveal('a', 3, 2);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.choose(/Se rendre dans un lieu connu/, '3,2');
+  clock.advance(20);
+  a.refresh().click('Arriver');
+  a.choose(/Ouvrir un chantier/, 'scierie');
+  assert.match(b.refresh().text, /Chantier ouvert : 🪵 Bûche 0\/3/);
+  a.choose(/Livrer depuis la réserve/, 'buche');
+  assert.match(a.text, /puises dans la réserve/);
+  assert.equal(engine.player('a')!.stats.ecus, 0, 'rien gagné sur la réserve commune');
+  const r = engine.interact('a', a.selectId(/Livrer au chantier/), ['buche']);
+  assert.equal(engine.player('a')!.stats.ecus, 4, '2 écus par bûche livrée de son sac');
+  // Accomplie pour tous, en chaîne (r2 suit r1), annonce publique.
+  assert.ok(r.events?.some((e) => e.type === 'announce' && /Quête du Royaume accomplie : 🪚 La scierie/.test(e.text)));
+  assert.ok(engine.snapshot().royal?.r1 && engine.snapshot().royal?.r2);
+  b.refresh();
+  assert.match(b.text, /Plus tard/);
+  b.click('Récompense : La scierie');
+  assert.equal(engine.player('b')!.stats.ecus, 10);
+  assert.ok(!b.buttons.some((x) => /Récompense : La scierie/.test(x)), 'une seule fois');
+  // Secours : replacer Bob sur une case.
+  const placed = engine.adminPlace('b', 3, 2);
+  assert.match(placed.summary, /D3/);
+  assert.equal(engine.player('b')!.map!.pos, '3,2');
+  assert.throws(() => engine.adminPlace('b', 2, 1), /infranchissable/);
+});
+
+test('quêtes du Royaume : un but déjà atteint est accompli au prochain tour d’horloge', () => {
+  const w = world();
+  w.quests = { xpStat: 'xp', levels: [{ name: 'N', minXp: 0, weights: [1, 0, 0] }], offers: 1, rerollMinutes: 0, quests: [], royal: [{ id: 'r', name: 'Riche', goal: { type: 'variable', variable: 'v', op: 'gte', value: 1 }, rewards: [] }] };
+  w.variables = [{ id: 'v', name: 'V', initial: 0 }] as never;
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  assert.equal(engine.tick().length, 0);
+  engine.setVariable('v', 1);
+  assert.ok(engine.tick().some((e) => e.type === 'announce'));
+  assert.ok(engine.snapshot().royal?.r);
+});

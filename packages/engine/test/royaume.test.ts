@@ -44,6 +44,15 @@ test('Royaume — exploration : la Place a ses cinq entrées, on marche et on d�
   assert.ok(r.modal);
   engine.interact('a', r.modal!.customId, ['Le champ du Nord', 'Sortir de la Place, un pas vers le nord.']);
   assert.equal(engine.snapshot().map!.book!.length, 1);
+  // Les quêtes du Royaume : le parcours commence par le camp de bûcherons.
+  assert.equal(w.quests!.royal!.length, 11);
+  const q = new Player(engine, 'a', 'place', 'Alice');
+  q.click('📜 Mes quêtes');
+  assert.match(q.text, /🏰 Quêtes du Royaume/);
+  assert.match(q.text, /🪓 Le camp de bûcherons/);
+  assert.match(q.text, /Il faudra : 6 🪵 Bûche, 2 🪨 Pierre/);
+  assert.doesNotMatch(q.text, /La scierie/, 'pas avant la Forêt de Sylvain');
+  assert.deepEqual(validateRendered(q.message), []);
 });
 
 test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa lisière, la côte de l’autre côté ; le gué demande une corde', () => {

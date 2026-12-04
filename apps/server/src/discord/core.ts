@@ -25,7 +25,7 @@ import {
 } from 'discord.js';
 import type { Platform } from '../platform.ts';
 import type { Runtimes } from '../runtime.ts';
-import type { DiscordBridge, GuildChannel } from '../bridges.ts';
+import type { DiscordBridge, DiscordCheck, GuildChannel } from '../bridges.ts';
 import type { BuildingChannels } from '../voice/planner.ts';
 import { COMPONENTS_V2_FLAG, toDiscord } from './render.ts';
 import {
@@ -375,16 +375,95 @@ export class CoreBot implements DiscordBridge {
   }
 
   /** Déplace un membre connecté en vocal dans le salon vocal d'un bâtiment (droit « Déplacer des membres »). */
-  private async moveMember(g: Guild, serverId: string, memberId: string, building: string) {
+  private async moveMember(g: Guild, serverId: string, memberId: string, building: string): Promise<string> {
     const voice = this.channelsOf(serverId)[building]?.voice;
     const vs = g.voiceStates.cache.get(memberId);
-    if (!voice || !vs?.channelId || vs.channelId === voice) return;
+    if (!voice) return this.moveFailed(serverId, memberId, building, 'ce lieu n’a pas de salon vocal (Discord & voix → Créer les salons)');
+    if (!vs?.channelId) return 'pas connecté·e en vocal : rien à déplacer';
+    if (vs.channelId === voice) return 'déjà dans le bon salon';
     if (g.members.me && !g.members.me.permissions.has(PermissionFlagsBits.MoveMembers)) {
       this.lastError = 'Le bot principal n’a pas le droit « Déplacer des membres » : les joueurs ne sont pas emmenés dans le salon de leur région.';
-      console.warn(this.lastError);
-      return;
+      return this.moveFailed(serverId, memberId, building, 'le bot n’a pas le droit « Déplacer des membres »');
     }
-    await vs.setChannel(voice, 'KingdomEngine : déplacement sur la carte');
+    try {
+      await vs.setChannel(voice, 'KingdomEngine : déplacement sur la carte');
+      return 'emmené·e dans le salon';
+    } catch (e) {
+      return this.moveFailed(serverId, memberId, building, (e as Error).message);
+    }
+  }
+
+  private moveFailed(serverId: string, memberId: string, building: string, why: string): string {
+    const name = this.runtimes.engine(serverId)?.world.buildings.find((b) => b.id === building)?.name ?? building;
+    console.warn(`Déplacement vocal vers ${building} :`, why);
+    this.platform.logActivity(serverId, memberId, building, `⚠️ Impossible d’emmener ce joueur dans le salon « ${name} » : ${why}.`);
+    return `échec : ${why}`;
+  }
+
+  /** Secours (Studio) : rôle de la région où il se trouve, puis salon vocal de cette région. */
+  async resyncPlayer(serverId: string, playerId: string): Promise<string> {
+    const g = this.guildOf(serverId);
+    if (!g) throw new Error('Le bot principal n’est pas sur le serveur Discord de ce monde.');
+    const engine = this.runtimes.require(serverId);
+    await this.ensureZoneRoles(g, serverId);
+    const zone = engine.zoneOfPlayer(playerId);
+    const def = engine.world.map?.zones?.find((z) => z.id === zone);
+    let moved = 'pas de salon de région';
+    await this.setRegion(g, serverId, playerId, zone, async () => {
+      if (def?.building) moved = await this.moveMember(g, serverId, playerId, def.building);
+    });
+    return def ? `rôle « 📍 ${def.name} » donné ; ${moved}` : 'aucune région sur cette carte';
+  }
+
+  /** Bilan Discord du monde : connexion, droits du bot, ordre des rôles, rôles de région, salons. */
+  async diagnose(serverId: string): Promise<DiscordCheck[]> {
+    const out: DiscordCheck[] = [];
+    if (!this.client.isReady()) return [{ level: 'error', label: 'Bot principal hors ligne', detail: this.lastError }];
+    const g = this.guildOf(serverId);
+    if (!g) return [{ level: 'error', label: 'Le bot principal n’est pas sur le serveur Discord de ce monde', detail: 'Utilise le lien d’invitation de la page Discord & voix.' }];
+    out.push({ level: 'ok', label: `Connecté à ${g.name}` });
+    const me = g.members.me;
+    const need: [bigint, string, boolean][] = [
+      [PermissionFlagsBits.ManageChannels, 'Gérer les salons', true],
+      [PermissionFlagsBits.ManageRoles, 'Gérer les rôles', true],
+      [PermissionFlagsBits.MoveMembers, 'Déplacer des membres (emmener les joueurs dans le salon de leur région)', false],
+      [PermissionFlagsBits.ManageMessages, 'Gérer les messages', false],
+    ];
+    for (const [bit, label, critical] of need) {
+      const ok = !!me?.permissions.has(bit);
+      out.push({ level: ok ? 'ok' : critical ? 'error' : 'warning', label: `Droit « ${label} »`, detail: ok ? undefined : 'Paramètres du serveur Discord → Rôles → rôle du bot : coche ce droit.' });
+    }
+    const engine = this.runtimes.engine(serverId);
+    if (!engine) return [...out, { level: 'warning', label: 'Aucune version publiée' }];
+    const top = me?.roles.highest.position ?? 0;
+    const playerRole = this.platform.setting<string | null>(serverId, 'discord.playerRole', null);
+    const zoneRoles = this.platform.setting<Record<string, string>>(serverId, 'discord.zoneRoles', {});
+    for (const [label, id] of [['Rôle des habitants', playerRole], ...Object.entries(zoneRoles).map(([z, id]) => [`Rôle de région ${engine.world.map?.zones?.find((x) => x.id === z)?.name ?? z}`, id])] as [string, string | null][]) {
+      if (!id) continue;
+      const role = g.roles.cache.get(id);
+      if (!role) out.push({ level: 'error', label: `${label} introuvable`, detail: 'Discord & voix → Créer les salons le recrée.' });
+      else if (role.position >= top) out.push({ level: 'error', label: `${label} placé au-dessus du rôle du bot`, detail: 'Le bot ne peut pas le donner : remonte le rôle du bot au-dessus dans la liste des rôles.' });
+      else out.push({ level: 'ok', label: `${label} : ${role.name}` });
+    }
+    if (engine.regionChannels() && !Object.keys(zoneRoles).length) out.push({ level: 'warning', label: 'Rôles de région pas encore créés', detail: 'Discord & voix → Créer les salons.' });
+    const channels = this.channelsOf(serverId);
+    const forbidden = this.gameRoles(serverId);
+    let missing = 0;
+    let open = 0;
+    for (const b of engine.world.buildings) {
+      if (engine.isUnbuilt(b.id)) continue;
+      const c = channels[b.id];
+      if (!c?.text || !c.voice || !g.channels.cache.has(c.text) || !g.channels.cache.has(c.voice)) {
+        missing++;
+        continue;
+      }
+      const t = g.channels.cache.get(c.text);
+      if (t && 'permissionOverwrites' in t && [...t.permissionOverwrites.cache.values()].some((o) => o.type === 0 && (forbidden.has(o.id) || (o.id !== g.roles.everyone.id && o.allow.has(PermissionFlagsBits.ViewChannel))))) open++;
+    }
+    out.push(missing ? { level: 'warning', label: `${missing} lieu(x) sans salons`, detail: 'Discord & voix → Créer les salons.' } : { level: 'ok', label: 'Chaque lieu a son salon texte et son salon vocal' });
+    out.push(open ? { level: 'warning', label: `${open} salon(s) texte ouvert(s) à un rôle`, detail: 'Discord & voix → « Remettre les salons en ordre » les referme.' } : { level: 'ok', label: 'Salons texte fermés : seuls les joueurs présents en vocal les voient' });
+    if (this.lastError) out.push({ level: 'warning', label: 'Dernière erreur du bot', detail: this.lastError });
+    return out;
   }
 
   /** Rôle donné par le serment (retrouvé par son identifiant, sinon par son nom, sinon créé). */

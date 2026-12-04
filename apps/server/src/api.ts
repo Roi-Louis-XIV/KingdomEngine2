@@ -590,6 +590,33 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { ok: true };
   });
 
+  router.get('/api/servers/:id/discord/diagnose', async (r) => {
+    const s = server(r, 'viewer');
+    if (!s.guildId) return { checks: [{ level: 'error', label: 'Aucun serveur Discord associé à ce monde' }] };
+    return { checks: await deps.discord.diagnose(s.id) };
+  });
+
+  // Secours : redonner au joueur le rôle de sa région et l'emmener dans son salon.
+  router.post('/api/servers/:id/players/:pid/resync', async (r) => {
+    const s = server(r, 'manager');
+    try {
+      const summary = await deps.discord.resyncPlayer(s.id, r.params.pid!);
+      platform.audit(s.id, me(r).id, 'player.intervention', `Région resynchronisée : ${summary}`, { playerId: r.params.pid });
+      return { summary };
+    } catch (e) {
+      throw new HttpError(502, (e as Error).message);
+    }
+  });
+
+  // Secours : replacer un joueur sur une case de la carte.
+  router.post('/api/servers/:id/players/:pid/place', (r) => {
+    const s = server(r, 'manager');
+    const x = Number(r.body.x);
+    const y = Number(r.body.y);
+    if (!Number.isInteger(x) || !Number.isInteger(y)) throw new HttpError(400, 'Case invalide.');
+    return { summary: runtimes.adminPlace(s.id, me(r), r.params.pid!, x, y) };
+  });
+
   // ---------------------------------------------------------------------------
   // Médiathèque
   // ---------------------------------------------------------------------------

@@ -255,6 +255,18 @@ test('carte : monde « Royaume — exploration », état en direct, intervention
   assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'finish', x: 0, y: 0 })).status, 400);
   assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'nimporte' })).status, 400);
   assert.notEqual((await intrus.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 7, y: 6 })).status, 200);
+  // Secours : replacer un joueur (dans la Forêt profonde), case infranchissable refusée, réservé aux gestionnaires.
+  const placed = await louis.post(`/api/servers/${id}/players/42/place`, { x: 3, y: 8 });
+  assert.equal(placed.status, 200);
+  assert.match(placed.data.summary, /La Forêt profonde/);
+  assert.equal((await louis.get(`/api/servers/${id}/map`)).data.players.find((p: any) => p.id === '42').pos, '3,8');
+  assert.equal((await louis.post(`/api/servers/${id}/players/42/place`, { x: 4, y: 5 })).status, 400);
+  assert.notEqual((await intrus.post(`/api/servers/${id}/players/42/place`, { x: 3, y: 8 })).status, 200);
+  // Sans bot connecté : le bilan Discord le dit, la resynchronisation échoue proprement.
+  const diag = await louis.get(`/api/servers/${id}/discord/diagnose`);
+  assert.equal(diag.status, 200);
+  assert.equal(diag.data.checks[0].level, 'error');
+  assert.equal((await louis.post(`/api/servers/${id}/players/42/resync`, {})).status, 502);
 });
 
 test('modèle : reprendre la dernière version d’un modèle en brouillon, progression et ancienne version conservées', async () => {

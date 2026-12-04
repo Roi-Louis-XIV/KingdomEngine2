@@ -454,6 +454,18 @@ const plans = [
 // ---------------------------------------------------------------------------
 // Quêtes
 // ---------------------------------------------------------------------------
+/** Quête du Royaume : accomplie dès que le bâtiment est construit ; récompense selon son rang dans le parcours. */
+const royal = (id, name, emoji, building, after, description, tier = after.length ? 2 : 1) => ({
+  id,
+  name,
+  emoji,
+  after,
+  description,
+  goal: { type: 'built', building },
+  site: building,
+  rewards: tier === 1 ? [stat('ecus', 15), xp(15)] : tier === 2 ? [stat('ecus', 25), xp(25)] : [stat('ecus', 60), xp(60)],
+  success: `🏰 **Quête du Royaume accomplie : ${emoji} ${name}** ! Chaque habitant peut venir chercher sa part au panneau des quêtes.`,
+});
 const count = (id, label, tags, target) => ({ id, kind: 'count', label, tags: Array.isArray(tags) ? tags : [tags], target });
 const q = (id, name, giver, difficulty, steps, o = {}) => ({ id, name, giver, difficulty, steps, rewards: o.rewards ?? [], ...(o.description ? { description: o.description } : {}), ...(o.featured ? { featured: true } : {}), ...(difficulty === 3 ? { unique: true } : {}) });
 
@@ -469,7 +481,7 @@ const quests = {
   ],
   rewards: { 1: [stat('ecus', 15), xp(10)], 2: [stat('ecus', 30), xp(25)], 3: [stat('ecus', 60), xp(50)] },
   quests: [
-    q('q01', 'Premiers pas hors du village', 'Le Roi', 1, [count('explorer', 'Explorer 3 lieux', 'map:explore', 3)], { featured: true, description: 'Place du village → 🧭 Explorer : choisis une direction à la boussole.' }),
+    q('q01', 'Premiers pas hors du village', 'Le Roi', 1, [count('explorer', 'Explorer 3 lieux', 'map:explore', 3)], { featured: true, description: 'Place du village → 🧭 Explorer : Avancer, Gauche, Droite… chaque lieu nouveau se découvre au premier pas.' }),
     q('q02', 'Une page dans le Livre', 'Le Roi', 1, [count('livre', 'Décrire un lieu dans le Livre du village', 'map:book', 1)], { featured: true, description: 'Explore un lieu, puis « Décrire ce lieu » : nom et indications pour y aller.' }),
     q('q03', 'Fouiller les environs', 'Le Roi', 1, [count('fouiller', 'Fouiller 3 fois', 'map:investigate', 3)]),
     q('q04', 'Du bois pour l’hiver', 'Le Roi', 1, [count('foret', 'Fouiller 2 fois une forêt', 'map:investigate:foret', 2)]),
@@ -482,7 +494,28 @@ const quests = {
     q('q11', 'Le chroniqueur', 'Le Roi', 2, [count('livre', 'Écrire 3 pages dans le Livre du village', 'map:book', 3)]),
     q('q12', 'Chercheur de trésors', 'Le Roi', 3, [count('ruines', 'Fouiller des ruines', 'map:investigate:ruines', 1)], { rewards: [give('gemme')] }),
     q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:eboulis'], 1)]),
+    q('q15', 'Au-delà de la lisière', 'Le Roi', 1, [count('foret', 'Entrer dans la Forêt profonde', 'map:zone:foret', 1)], { description: 'Depuis la Place, marche vers l’ouest jusqu’à la lisière : « Entrer dans la forêt ».' }),
+    q('q16', 'Fouineur', 'Le Roi', 1, [count('fouiller', 'Fouiller 5 fois', 'map:investigate', 5)], { description: 'Branchages, cailloux, et parfois mieux : 🔎 Fouiller partout où tu passes.' }),
+    q('q17', 'Main-d’œuvre', 'Le Roi', 1, [count('livrer', 'Livrer 5 matériaux sur un chantier', 'map:deliver', 5)], { description: 'Rejoins un chantier des quêtes du Royaume et livre-lui ce qu’il attend.' }),
+    q('q18', 'De l’autre côté des arbres', 'Le Roi', 2, [count('cote', 'Gagner la Côte du Sud', 'map:zone:cote', 1)], { description: 'Traverse la Forêt profonde vers le sud… ou trouve le pont.' }),
+    q('q19', 'Le passeur', 'Le Roi', 2, [count('marais', 'Entrer dans le Marais', 'map:zone:marais', 1)], { description: 'Au bord de la rivière, à l’est de la Vallée, un gué. Il te faudra une corde.' }),
+    q('q20', 'Les cimes', 'Le Roi', 3, [count('monts', 'Atteindre les Monts du Nord', 'map:zone:monts', 1)], { description: 'Au pied des Crocs, au nord de la Vallée, un col se cache. Fouille.' }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
+  ],
+  // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le
+  // bâtiment est construit ; chaque habitant récupère sa part au panneau des quêtes.
+  royal: [
+    royal('r-camp', 'Le camp de bûcherons', '🪓', 'camp', [], 'Marchez vers l’ouest jusqu’à la forêt, ouvrez un chantier sur une case de forêt (🏗️) et livrez-y bûches et pierres. Fouillez pour ramasser branchages et cailloux ; la réserve de la Place peut aussi aider.'),
+    royal('r-foret', 'La Forêt de Sylvain', '🌳', 'foret', ['r-camp'], 'Un vrai domaine forestier : un chantier en forêt, encore du bois et de la pierre.'),
+    royal('r-mine', 'La mine', '⛏️', 'mine', ['r-camp'], 'Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.'),
+    royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'Dans la plaine : du bois, de la pierre et quelques gerbes, ramassées en fouillant les champs.'),
+    royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'En forêt : avec elle, les bûches deviennent des planches.'),
+    royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine'], 'Pierre, bois et un peu de minerai de la mine.'),
+    royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Planches de la scierie, pierre et gerbes de la ferme.'),
+    royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Un toit pour se retrouver : planches, pierre et bois.'),
+    royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.'),
+    royal('r-pont', 'Le pont', '🌉', 'pont', ['r-scierie'], 'Sur une berge : planches, pierre et une corde.'),
+    royal('r-eglise', 'L’église', '⛪', 'eglise', ['r-moulin', 'r-forge', 'r-taverne'], 'Le grand œuvre du Royaume : beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.', 3),
   ],
 };
 
@@ -515,7 +548,7 @@ const world = {
     confirmation: '✋ **Serment prêté !** Rejoins le salon vocal de la **Place du village**, puis 🧭 **Explorer** : le Royaume ne demande qu’à grandir.',
     actions: [stat('ecus', 50), give('pain', 3)],
   },
-  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
+  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
 };
 

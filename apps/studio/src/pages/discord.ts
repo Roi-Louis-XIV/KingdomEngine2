@@ -7,6 +7,28 @@ export async function discordPage(main: HTMLElement) {
   const s = server()!;
   const page = h('div', { class: 'page' });
   main.append(page);
+  // Bilan : ce qui va et ce qui coince côté Discord (droits du bot, rôles, salons).
+  const checkBox = h('section', { class: 'block' });
+  const drawChecks = async () => {
+    clear(checkBox, h('h2', null, '🩺 Bilan Discord'), h('p', { class: 'muted' }, 'Vérification en cours…'));
+    try {
+      const r = await get<{ checks: { level: 'ok' | 'warning' | 'error'; label: string; detail?: string }[] }>(`/api/servers/${s.id}/discord/diagnose`);
+      const bad = r.checks.filter((c) => c.level !== 'ok').length;
+      clear(
+        checkBox,
+        h('h2', null, '🩺 Bilan Discord'),
+        h('p', { class: 'muted' }, bad ? `${bad} point(s) à corriger.` : 'Tout est en ordre.', ' ', h('button', { class: 'btn small ghost', onclick: () => void drawChecks() }, 'Revérifier')),
+        h(
+          'ul',
+          { class: 'plain diag-list' },
+          r.checks.map((c) => h('li', { class: `check-${c.level}` }, `${c.level === 'ok' ? '✅' : c.level === 'warning' ? '⚠️' : '❌'} ${c.label}`, c.detail ? h('div', { class: 'muted small' }, c.detail) : null)),
+        ),
+      );
+    } catch (e) {
+      clear(checkBox, h('h2', null, '🩺 Bilan Discord'), h('p', { class: 'note' }, (e as Error).message));
+    }
+  };
+  void drawChecks();
   const draw = async () => {
     const [d, wres] = await Promise.all([get(`/api/servers/${s.id}/discord`), get(`/api/servers/${s.id}/world`)]);
     const w = wres.world;
@@ -17,6 +39,7 @@ export async function discordPage(main: HTMLElement) {
     clear(
       page,
       h('header', { class: 'page-head' }, h('div', null, h('h1', null, 'Discord & voix'), h('p', { class: 'muted' }, 'Relie ce monde à ton serveur Discord, crée les salons des bâtiments et donne-leur une voix.'))),
+      checkBox,
       h(
         'ol',
         { class: 'steps' },

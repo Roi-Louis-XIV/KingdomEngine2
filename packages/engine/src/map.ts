@@ -16,7 +16,8 @@ import type { Action, Id, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, Zone
 import type { BookEntry, PlayerMapState, TileKey, WorldMapState, WorldState } from './state.ts';
 import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
-import { questTag } from './quests.ts';
+import { checkRoyal, questTag } from './quests.ts';
+import { scopeKey } from './state.ts';
 
 // ---------------------------------------------------------------------------
 // Géométrie et génération
@@ -460,6 +461,20 @@ function arrive(ctx: Ctx, pm: PlayerMapState, to: TileRef, random: () => number)
   return text;
 }
 
+/** Studio (secours) : replacer un joueur sur une case (connue d'office) ; s'il change de région, le bot suit. */
+export function placePlayer(ctx: Ctx, x: number, y: number): string {
+  const m = ctx.world.map!;
+  if (!inside(m, x, y)) throw new RuleError('Case hors de la carte.');
+  if (isBlocked(m, x, y)) throw new RuleError('Case infranchissable : on ne peut pas y placer un joueur.');
+  const pm = playerMap(ctx);
+  pm.trip = undefined;
+  const k = tileKey(x, y);
+  if (!pm.seen.includes(k)) pm.seen.push(k);
+  const { to } = moveTo(ctx, pm, k);
+  const info = tileInfo(ctx, x, y);
+  return `placé·e sur ${coord(x, y)} (${placeName(ctx, info)})${to ? `, région ${to.name}` : ''}`;
+}
+
 /** Passer la lisière vers une région voisine. */
 export function crossBorder(ctx: Ctx, zoneId: Id, random: () => number): string {
   const pm = playerMap(ctx);
@@ -508,7 +523,14 @@ export const remaining = (plan: PlanDef, progress: Record<Id, number>) =>
     .map(([item, need]) => ({ item, need, have: progress[item] ?? 0 }))
     .filter((x) => x.have < x.need);
 
-export function deliverSite(ctx: Ctx, t: TileRef, item: Id): string {
+/** Réserve commune où l'on peut puiser pour les chantiers (map.reserve). */
+export function reserveStock(ctx: Ctx): Record<Id, number> | undefined {
+  const r = ctx.world.map?.reserve;
+  return r ? (ctx.state.inventories[scopeKey(r.building, r.inventory)] ??= {}) : undefined;
+}
+
+/** Livrer au chantier, de son sac ou (fromReserve) de la réserve du village. */
+export function deliverSite(ctx: Ctx, t: TileRef, item: Id, fromReserve = false): string {
   const m = ctx.world.map!;
   const k = tileKey(t.x, t.y);
   const site = ctx.state.map?.sites?.[k];
@@ -516,14 +538,24 @@ export function deliverSite(ctx: Ctx, t: TileRef, item: Id): string {
   const plan = m.plans!.find((p) => p.building === site.plan)!;
   const left = remaining(plan, site.progress).find((x) => x.item === item);
   if (!left) throw new RuleError('Ce matériau n’est plus attendu sur ce chantier.');
-  const qty = Math.min(ctx.player.items[item] ?? 0, left.need - left.have);
-  if (qty <= 0) throw new RuleError(`Tu n’as pas de ${itemName(ctx.world, item)}.`);
-  applyAction(ctx, { type: 'item.take', item, qty });
+  const reserve = fromReserve ? reserveStock(ctx) : undefined;
+  if (fromReserve && !reserve) throw new RuleError('Il n’y a pas de réserve commune.');
+  const stock = reserve ?? ctx.player.items;
+  const qty = Math.min(stock[item] ?? 0, left.need - left.have);
+  if (qty <= 0) throw new RuleError(fromReserve ? `La réserve n’a plus de ${itemName(ctx.world, item)}.` : `Tu n’as pas de ${itemName(ctx.world, item)}.`);
+  const before = ctx.changes.length;
+  if (reserve) {
+    reserve[item] = (reserve[item] ?? 0) - qty;
+    if (!reserve[item]) delete reserve[item];
+  } else applyAction(ctx, { type: 'item.take', item, qty });
   site.progress[item] = left.have + qty;
   site.contributors[ctx.playerId] = (site.contributors[ctx.playerId] ?? 0) + qty;
   questTag(ctx, 'map:deliver', qty);
+  // Gains de celui qui livre, par matériau (pas pour ce qui vient de la réserve commune).
+  if (!reserve) for (let i = 0; i < qty; i++) runAll(ctx, m.deliverRewards);
+  const gains = describeChanges(ctx, ctx.changes.slice(before).filter((c) => !(c.kind === 'item' && c.item === item && c.delta < 0)));
   const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
-  if (remaining(plan, site.progress).length) return `📦 Tu livres ${qty} × ${itemName(ctx.world, item)} au chantier : **${name}**.`;
+  if (remaining(plan, site.progress).length) return `📦 ${reserve ? 'Tu puises dans la réserve et livres' : 'Tu livres'} ${qty} × ${itemName(ctx.world, item)} au chantier : **${name}**.${gains ? `\n${gains}` : ''}`;
   // Dernière livraison : le bâtiment existe.
   delete ctx.state.map!.sites![k];
   (ctx.state.map!.built ??= {})[plan.building] = { x: t.x, y: t.y, by: ctx.playerId, at: ctx.now };
@@ -531,7 +563,8 @@ export function deliverSite(ctx: Ctx, t: TileRef, item: Id): string {
   questTag(ctx, `map:build:${plan.building}`);
   ctx.events.push({ type: 'building.built', building: plan.building, x: t.x, y: t.y });
   ctx.events.push({ type: 'announce', text: `🎉 **${name}** est construit (${relative(ctx, t)}) ! Ses salons ouvrent.`, source: 'Carte' });
-  return `🎉 Dernière pierre posée : **${name}** est construit !`;
+  checkRoyal(ctx);
+  return `🎉 Dernière pierre posée : **${name}** est construit !${gains ? `\n${gains}` : ''}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -739,7 +772,22 @@ function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined): RTop
       });
   }
   if (info.site && plan) {
-    const left = remaining(plan, info.site.progress).filter((x) => (ctx.player.items[x.item] ?? 0) > 0);
+    const all = remaining(plan, info.site.progress);
+    const reserve = ctx.world.map?.reserve ? (ctx.state.inventories[scopeKey(ctx.world.map.reserve.building, ctx.world.map.reserve.inventory)] ?? {}) : undefined;
+    const fromReserve = reserve ? all.filter((x) => (reserve[x.item] ?? 0) > 0) : [];
+    if (fromReserve.length)
+      out.push({
+        type: 'row',
+        items: [
+          {
+            type: 'select',
+            customId: env.id('reserve', info.key),
+            placeholder: '🏛️ Livrer depuis la réserve du village…',
+            options: fromReserve.slice(0, 25).map((x) => ({ label: `${itemName(ctx.world, x.item)} (réserve : ${reserve![x.item]}, il en manque ${x.need - x.have})`.slice(0, 100), value: x.item })),
+          },
+        ],
+      });
+    const left = all.filter((x) => (ctx.player.items[x.item] ?? 0) > 0);
     if (left.length)
       out.push({
         type: 'row',
@@ -908,6 +956,8 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       return { notice: openSite(ctx, parseKey(arg), values[0] ?? '') };
     case 'deliver':
       return { notice: deliverSite(ctx, parseKey(arg), values[0] ?? '') };
+    case 'reserve':
+      return { notice: deliverSite(ctx, parseKey(arg), values[0] ?? '', true) };
     case 'write': {
       if (!pm.seen.includes(arg)) throw new RuleError('Tu ne peux décrire qu’un lieu que tu as exploré.');
       return { modal: bookModal(ctx, parseKey(arg)) };

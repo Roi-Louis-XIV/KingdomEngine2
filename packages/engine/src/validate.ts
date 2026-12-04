@@ -85,6 +85,12 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'quest':
         if (!w.quests?.quests.some((q) => q.id === c.quest)) err(where, `quête inconnue : ${c.quest}`);
         break;
+      case 'built':
+        if (!w.map?.plans?.some((p) => p.building === c.building)) err(where, `${c.building} n’est pas un bâtiment à construire sur la carte`);
+        break;
+      case 'royalQuest':
+        if (!w.quests?.royal?.some((q) => q.id === c.quest)) err(where, `quête du Royaume inconnue : ${c.quest}`);
+        break;
     }
   };
 
@@ -260,6 +266,31 @@ export function validateWorld(w: WorldDef): Issue[] {
         }
         if (st.kind === 'count' && (!st.tags.length || st.target < 1)) err(where, `étape ${st.id} : repère ou cible manquant`);
       }
+    }
+    if (qs.royal?.length) {
+      ids(qs.royal, 'Quêtes du Royaume');
+      const known = new Set(qs.royal.map((q) => q.id));
+      for (const q of qs.royal) {
+        const where = `Quête du Royaume ${q.name}`;
+        for (const a of q.after ?? []) if (!known.has(a) || a === q.id) err(where, `quête préalable inconnue : ${a}`);
+        checkCondition(where, q.goal);
+        checkText(where, q.description);
+        checkText(where, q.success);
+        q.rewards.forEach((a) => checkAction(where, a));
+        if (q.site && !w.map?.plans?.some((p) => p.building === q.site)) err(where, `chantier inconnu : ${q.site}`);
+      }
+      // Pas de boucle dans le parcours.
+      const seen = new Set<string>();
+      const visit = (id: string, path: string[]): void => {
+        if (path.includes(id)) {
+          err('Quêtes du Royaume', `parcours en boucle : ${[...path, id].join(' → ')}`);
+          return;
+        }
+        if (seen.has(id)) return;
+        seen.add(id);
+        for (const a of qs.royal!.find((q) => q.id === id)?.after ?? []) visit(a, [...path, id]);
+      };
+      for (const q of qs.royal) visit(q.id, []);
     }
   }
 
@@ -602,6 +633,11 @@ export function validateWorld(w: WorldDef): Issue[] {
       checkCondition(where, p.when);
       checkCondition(where, p.requires);
     }
+    if (m.reserve) {
+      const rb = w.buildings.find((b) => b.id === m.reserve!.building);
+      if (!rb?.modules.some((x) => x.id === m.reserve!.inventory && x.type === 'inventory')) err(W, `réserve des chantiers inconnue : ${m.reserve.building}/${m.reserve.inventory}`);
+    }
+    m.deliverRewards?.forEach((a) => checkAction('Carte › gains des livraisons', a));
     if (m.movement && m.movement !== 'boussole' && m.movement !== 'marche') err(W, `déplacement inconnu : ${m.movement}`);
     if (m.zones?.length) {
       ids(m.zones, 'Carte › zones');

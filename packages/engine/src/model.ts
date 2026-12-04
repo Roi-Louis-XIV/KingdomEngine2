@@ -47,7 +47,11 @@ export type Condition =
   /** Avancement d'un objectif commun, en pourcentage (100 = atteint). */
   | { type: 'objective'; building: Id; objective: Id; op: CompareOp; value: number }
   /** État d'une quête pour le joueur. */
-  | { type: 'quest'; quest: Id; status: 'done' | 'active' | 'none' };
+  | { type: 'quest'; quest: Id; status: 'done' | 'active' | 'none' }
+  /** Bâtiment d'un plan de la carte déjà construit (pour tout le monde). */
+  | { type: 'built'; building: Id }
+  /** Quête du Royaume accomplie (pour tout le monde). */
+  | { type: 'royalQuest'; quest: Id };
 
 // ---------------------------------------------------------------------------
 // Actions : exécutées dans une transaction atomique (tout ou rien)
@@ -307,6 +311,10 @@ export interface MapDef {
   zones?: ZoneDef[];
   /** Terrain des frontières entre zones (défaut : le premier terrain infranchissable). */
   zoneBorder?: Id;
+  /** Chantiers : gains de celui qui livre, pour chaque matériau livré (écus, XP…). */
+  deliverRewards?: Action[];
+  /** Chantiers : réserve commune d'un bâtiment dans laquelle on peut aussi puiser pour livrer. */
+  reserve?: { building: Id; inventory: Id };
   /**
    * Façon de se déplacer :
    * - « boussole » (défaut) : explorer une case voisine prend du temps (trajet + exploration), fouiller aussi ;
@@ -555,6 +563,30 @@ export interface QuestSystem {
    */
   claimAtBoard?: boolean;
   quests: QuestDef[];
+  /**
+   * Quêtes du Royaume : communes à tous, en parcours (chacune s'ouvre quand celles d'avant sont accomplies).
+   * Accomplie dès que son but est atteint (un bâtiment construit…) ; chaque habitant vient chercher sa récompense
+   * au panneau des quêtes. Elles ne prennent pas la place de la quête personnelle.
+   */
+  royal?: RoyalQuestDef[];
+}
+
+export interface RoyalQuestDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Ce qu'il faut faire, et comment (« Ouvrez un chantier en forêt… »). */
+  description?: Text;
+  /** Quêtes du Royaume à accomplir d'abord. */
+  after?: Id[];
+  /** But : accomplie (pour tous) dès que cette condition est vraie, par exemple `{ type: 'built', building: 'camp' }`. */
+  goal: Condition;
+  /** Chantier dont on affiche l'avancement (bâtiment d'un plan). */
+  site?: Id;
+  /** Récompense de chaque habitant, à récupérer au panneau des quêtes. */
+  rewards: Action[];
+  /** Annonce publiée quand elle est accomplie. */
+  success?: Text;
 }
 
 export type QuestStep =

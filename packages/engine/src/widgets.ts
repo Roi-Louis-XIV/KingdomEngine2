@@ -32,7 +32,7 @@ import {
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
-import { STARS, abandonQuest, acceptQuest, claimQuest, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
+import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
 
@@ -700,15 +700,19 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'quest.board': {
       const sys = ctx.world.quests;
       if (!sys) return [box('⚠️ Aucune quête n’est configurée dans ce monde.')];
+      // Quêtes du Royaume (communes) en tête, puis la quête personnelle.
+      const royal = royalBoard(env, w.accent);
       const current = findQuest(ctx, p.quest?.id);
       if (current && p.quest?.done) {
         return [
+          ...royal,
           box(`### ${w.title ?? '📜 Panneau des quêtes'}\n🏆 **Quête terminée !** Ta récompense t’attend.\n\n${questCard(env, current, true)}`, w.accent),
           { type: 'row', items: [button(env.id('claim'), 'Récupérer ma récompense', 'success', '🎁')] },
         ];
       }
       if (current) {
         return [
+          ...royal,
           box(`### ${w.title ?? '📜 Panneau des quêtes'}\nTu mènes déjà une quête. Termine-la avant d’en choisir une autre.\n\n${questCard(env, current, true)}`, w.accent),
           { type: 'row', items: [button(env.id('abandon'), 'Abandonner cette quête', 'danger', '✖️')] },
         ];
@@ -729,7 +733,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         env.wake(Math.min(until, ctx.now + 60_000));
         out.push({ type: 'row', items: [{ ...button(env.id('reroll'), `Autres quêtes dans ${Math.ceil((until - ctx.now) / 60_000)} min`, 'secondary', '🎲'), disabled: true }] });
       } else if (offers.length) out.push({ type: 'row', items: [button(env.id('reroll'), 'Autres quêtes', 'secondary', '🎲')] });
-      return out;
+      return [...royal, ...out];
     }
 
     case 'player.sheet': {
@@ -1462,6 +1466,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       return handleCombat(env, findModule(ctx.building, w.combat, 'combat'), verb, arg, values);
 
     case 'quest.board': {
+      if (verb === 'royal') return { notice: claimRoyal(ctx, arg) };
       if (verb === 'accept') {
         const q = acceptQuest(ctx, arg);
         return { notice: `📜 Quête acceptée : **${q.name}** ${STARS[q.difficulty]}. Tu la retrouves dans « Mon inventaire », dans chaque bâtiment.` };
@@ -1488,6 +1493,33 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       break;
   }
   return {};
+}
+
+/** Quêtes du Royaume : celles en cours (avec l'avancement de leur chantier) et les récompenses à récupérer. */
+function royalBoard(env: WidgetEnv, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const all = ctx.world.quests?.royal ?? [];
+  if (!all.length) return [];
+  const open = royalOpen(ctx);
+  const toClaim = royalUnclaimed(ctx);
+  const doneCount = all.filter((q) => ctx.state.royal?.[q.id]).length;
+  const lines = [`### 🏰 Quêtes du Royaume\n-# Communes à tous les habitants · ${doneCount}/${all.length} accomplie${doneCount > 1 ? 's' : ''}. Chacun reçoit sa part de la récompense.`];
+  if (!open.length) lines.push(doneCount === all.length ? '🎉 *Le Royaume est bâti : toutes les quêtes du Royaume sont accomplies !*' : '*Rien pour l’instant.*');
+  for (const q of open.slice(0, 4)) {
+    lines.push('', `**${q.emoji ?? '🏰'} ${q.name}**`);
+    const d = pickText(ctx, q.description);
+    if (d) lines.push(d);
+    if (q.site) {
+      const plan = ctx.world.map?.plans?.find((x) => x.building === q.site);
+      const site = Object.values(ctx.state.map?.sites ?? {}).find((x) => x.plan === q.site);
+      if (plan && site) lines.push(`🏗️ Chantier ouvert : ${Object.entries(plan.costs).map(([i, n]) => `${itemName(ctx.world, i)} ${Math.min(site.progress[i] ?? 0, n)}/${n}`).join(' · ')}`);
+      else if (plan) lines.push(`-# 🏗️ Pas encore de chantier. Il faudra : ${Object.entries(plan.costs).map(([i, n]) => `${n} ${itemName(ctx.world, i)}`).join(', ')}.`);
+    }
+  }
+  if (open.length > 4) lines.push(`-# … et ${open.length - 4} autre(s).`);
+  const out: RTopLevel[] = [box(lines.join('\n').slice(0, 3000), accent)];
+  if (toClaim.length) out.push({ type: 'row', items: toClaim.slice(0, 5).map((q) => button(env.id('royal', q.id), `Récompense : ${q.name}`.slice(0, 80), 'success', '🎁')) });
+  return out;
 }
 
 /** Libellé de bouton d'une offre pour d'éventuels usages externes. */

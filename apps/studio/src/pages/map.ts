@@ -374,6 +374,26 @@ export async function mapPage(main: HTMLElement) {
             selectField(null, viewer, live.players.map((p) => ({ value: p.id, label: p.name })), (v) => (viewer = v), { allowEmpty: 'Révéler à…' }),
             h('button', { class: 'btn small', onclick: () => (viewer ? void intervene({ kind: 'reveal', player: viewer, x, y, radius: 0 }) : toast('Choisis un joueur.', 'error')) }, 'Révéler cette case'),
             h('button', { class: 'btn small', onclick: () => (viewer ? void intervene({ kind: 'reveal', player: viewer, x, y, radius: 1 }) : toast('Choisis un joueur.', 'error')) }, 'Révéler 3×3'),
+            h(
+              'button',
+              {
+                class: 'btn small',
+                title: 'Secours : le joueur est replacé ici ; s’il change de région, le bot lui donne le rôle de la région et l’emmène dans son salon',
+                onclick: async () => {
+                  if (!viewer) return toast('Choisis un joueur.', 'error');
+                  try {
+                    toast((await post(`/api/servers/${s.id}/players/${viewer}/place`, { x, y })).summary);
+                    live = await get(`/api/servers/${s.id}/map`);
+                    drawGrid();
+                    drawTile();
+                    drawLive();
+                  } catch (e) {
+                    toast((e as Error).message, 'error');
+                  }
+                },
+              },
+              '📍 Placer ici',
+            ),
           )
         : null,
     );
@@ -552,8 +572,25 @@ export async function mapPage(main: HTMLElement) {
                 'li',
                 null,
                 h('button', { class: 'link', title: 'Voir sa case sur la carte', onclick: () => ((selected = { x: pos[0]!, y: pos[1]! }), drawGrid(), drawTile(), gridBox.scrollIntoView({ behavior: 'smooth', block: 'center' })) }, `🧍 ${p.name}`),
-                ` · à ${coord(pos[0]!, pos[1]!)} · ${p.seen.length} case(s) connue(s)`,
+                ` · à ${coord(pos[0]!, pos[1]!)}${m.zones?.length ? ` (${zoneAt(m, pos[0]!, pos[1]!)?.name ?? 'frontière'})` : ''} · ${p.seen.length} case(s) connue(s)`,
                 p.trip ? h('span', { class: 'muted small' }, ` · ${tripLabel(p.trip)}`) : null,
+                manager && m.zones?.length
+                  ? h(
+                      'button',
+                      {
+                        class: 'btn small ghost',
+                        title: 'Secours : lui redonner le rôle de sa région et l’emmener dans le salon de sa région',
+                        onclick: async () => {
+                          try {
+                            toast(`${p.name} : ${(await post(`/api/servers/${s.id}/players/${p.id}/resync`, {})).summary}`);
+                          } catch (e) {
+                            toast((e as Error).message, 'error');
+                          }
+                        },
+                      },
+                      '🔄 Remettre dans sa région',
+                    )
+                  : null,
               );
             }),
           ),

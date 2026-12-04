@@ -204,6 +204,17 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const name = w.quests?.quests.find((q) => q.id === c.quest)?.name ?? c.quest;
       return { ok: status === c.status, reason: `quête ${name} : ${status === 'done' ? 'réussie' : status === 'active' ? 'en cours' : 'non commencée'}` };
     }
+    case 'built': {
+      const planned = !!w.map?.plans?.some((x) => x.building === c.building);
+      const ok = !planned || !!ctx.state.map?.built?.[c.building];
+      const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
+      return { ok, reason: ok ? `${name} est construit` : `${name} n’est pas encore construit` };
+    }
+    case 'royalQuest': {
+      const ok = !!ctx.state.royal?.[c.quest];
+      const name = w.quests?.royal?.find((q) => q.id === c.quest)?.name ?? c.quest;
+      return { ok, reason: `quête du Royaume ${name} : ${ok ? 'accomplie' : 'pas encore accomplie'}` };
+    }
   }
 }
 

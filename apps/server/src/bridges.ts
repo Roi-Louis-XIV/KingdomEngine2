@@ -20,6 +20,16 @@ export interface DiscordBridge {
    * panneau d'entrée à jour). force : tout revérifier, même si rien n'a changé.
    */
   syncBuildings(serverId: string, force?: boolean): Promise<void>;
+  /** Secours : redonne au joueur le rôle de sa région et l'emmène dans le salon de la région. */
+  resyncPlayer(serverId: string, playerId: string): Promise<string>;
+  /** Bilan Discord : droits du bot, rôles, salons. */
+  diagnose(serverId: string): Promise<DiscordCheck[]>;
+}
+
+export interface DiscordCheck {
+  level: 'ok' | 'warning' | 'error';
+  label: string;
+  detail?: string;
 }
 
 export interface VoiceBridge {
@@ -41,6 +51,10 @@ export const offlineDiscord: DiscordBridge = {
     throw new Error('Bot principal non connecté : renseigne KINGDOM_CORE_TOKEN puis redémarre.');
   },
   syncBuildings: async () => {},
+  resyncPlayer: async () => {
+    throw new Error('Bot principal non connecté.');
+  },
+  diagnose: async () => [{ level: 'error', label: 'Bot principal non connecté', detail: 'Renseigne KINGDOM_CORE_TOKEN puis redémarre.' }],
 };
 
 export const offlineVoice: VoiceBridge = {

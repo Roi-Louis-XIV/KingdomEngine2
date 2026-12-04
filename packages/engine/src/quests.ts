@@ -3,8 +3,8 @@
  * étapes (visiter, livrer, compter), récompenses, jamais deux fois la même.
  * Tout passe par le Ctx d'une transaction : un échec annule tout.
  */
-import type { CompareOp, Id, QuestDef, QuestLevel, QuestStep } from './model.ts';
-import { type Ctx, RuleError, applyAction, evaluate, itemName, pickText } from './rules.ts';
+import type { CompareOp, Id, QuestDef, QuestLevel, QuestStep, RoyalQuestDef } from './model.ts';
+import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
 
 export const STARS = ['', '★', '★★', '★★★'] as const;
 
@@ -263,4 +263,51 @@ export function adminQuest(ctx: Ctx, cmd: 'complete' | 'abandon' | 'assign', id?
   for (const s of q.steps) p.quest.progress[s.id] = stepTarget(s);
   completeIfDone(ctx, q);
   return `🏆 Quête validée : ${q.name}`;
+}
+
+// ---------------------------------------------------------------------------
+// Quêtes du Royaume : communes à tous, en parcours
+// ---------------------------------------------------------------------------
+
+const royalDone = (ctx: Ctx, id: Id) => !!ctx.state.royal?.[id];
+
+/** Ouvertes : préalables accomplis, but pas encore atteint. */
+export function royalOpen(ctx: Ctx): RoyalQuestDef[] {
+  return (ctx.world.quests?.royal ?? []).filter((q) => !royalDone(ctx, q.id) && (q.after ?? []).every((a) => royalDone(ctx, a)));
+}
+
+/** Accomplies, dont ce joueur n'a pas encore récupéré la récompense. */
+export function royalUnclaimed(ctx: Ctx): RoyalQuestDef[] {
+  return (ctx.world.quests?.royal ?? []).filter((q) => royalDone(ctx, q.id) && q.rewards.length && !ctx.player.royalClaimed?.includes(q.id));
+}
+
+/**
+ * Marque accomplies les quêtes ouvertes dont le but est atteint (en chaîne : une quête accomplie peut en ouvrir
+ * une autre déjà atteinte). Annonce publique pour chacune.
+ */
+export function checkRoyal(ctx: Ctx): RoyalQuestDef[] {
+  const done: RoyalQuestDef[] = [];
+  for (let again = true; again; ) {
+    again = false;
+    for (const q of royalOpen(ctx)) {
+      if (!evaluate(ctx, q.goal).ok) continue;
+      (ctx.state.royal ??= {})[q.id] = ctx.now;
+      done.push(q);
+      again = true;
+      const next = royalOpen(ctx).filter((n) => n.after?.includes(q.id));
+      const text = pickText(ctx, q.success) || `🏰 **Quête du Royaume accomplie : ${q.emoji ? q.emoji + ' ' : ''}${q.name}** !${q.rewards.length ? ' Chaque habitant peut venir chercher sa récompense au panneau des quêtes.' : ''}`;
+      ctx.events.push({ type: 'announce', text: `${text}${next.length ? `\nNouvelle${next.length > 1 ? 's' : ''} quête${next.length > 1 ? 's' : ''} du Royaume : ${next.map((n) => `${n.emoji ?? '🏰'} **${n.name}**`).join(', ')}.` : ''}`, source: 'Quêtes du Royaume' });
+    }
+  }
+  return done;
+}
+
+export function claimRoyal(ctx: Ctx, id: Id): string {
+  const q = royalUnclaimed(ctx).find((x) => x.id === id);
+  if (!q) throw new RuleError('Rien à récupérer pour cette quête du Royaume.');
+  const before = ctx.changes.length;
+  for (const a of q.rewards) applyAction(ctx, a);
+  (ctx.player.royalClaimed ??= []).push(q.id);
+  const gains = describeChanges(ctx, ctx.changes.slice(before));
+  return `🎁 **${q.emoji ? q.emoji + ' ' : ''}${q.name}** : ta part de la récompense du Royaume.${gains ? `\n${gains}` : ''}`;
 }
