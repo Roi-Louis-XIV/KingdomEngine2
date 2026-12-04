@@ -13,6 +13,7 @@ import { type Ctx, RuleError, applyAction, findItem, itemName } from './rules.ts
 import { questTag } from './quests.ts';
 import { type KitEnv, box, button, duration, itemOption, money, nameOf, nextId, select } from './kit.ts';
 import { isUnbuilt } from './map.ts';
+import { ownerPay, ownerPurse } from './lords.ts';
 import type { ModalRequest } from './map.ts';
 
 const keyOf = (b: Id, m: Id) => `${b}/${m}`;
@@ -68,7 +69,7 @@ export function tickContracts(ctx: Ctx) {
         const keep = list.filter((c) => (c.doneAt ?? c.expiresAt) > ctx.now - 24 * 3_600_000);
         if (keep.length !== list.length) ctx.state.contracts![keyOf(b.id, m.id)] = keep;
       }
-      if (m.auto === false || isUnbuilt(ctx.world, ctx.state, b.id)) continue;
+      if (m.auto === false || isUnbuilt(ctx.world, ctx.state, b.id) || ctx.state.lords?.[b.id]?.noContracts) continue;
       const inv = b.modules.find((x): x is InventoryModule => x.type === 'inventory' && x.id === m.inventory);
       if (!inv) continue;
       const stock = ctx.state.inventories[keyOf(b.id, inv.id)] ?? {};
@@ -170,9 +171,17 @@ export function handleContracts(env: KitEnv, m: ContractsModule, verb: string, a
       const stock = ctx.state.inventories[keyOf(ctx.building.id, m.inventory)]?.[c.item] ?? 0;
       if (inv?.max !== undefined) n = Math.min(n, Math.max(0, inv.max - stock));
       if (n < 1) throw new RuleError('La réserve est pleine : la commande attendra qu’elle se vide.');
+      // Bâtiment possédé : son propriétaire paie (on ne livre que ce qu'il peut payer, prime comprise à la fin).
+      const purse = ownerPurse(ctx, ctx.building.id, m.currency);
+      if (purse !== null && c.unitPrice > 0) {
+        const bonusNeeded = (k: number) => (c.delivered + k >= c.qty ? c.bonus : 0);
+        while (n > 0 && n * c.unitPrice + bonusNeeded(n) > purse) n--;
+        if (n < 1) throw new RuleError(`💸 Le propriétaire de ${ctx.building.name} n’a plus de quoi payer cette commande. Reviens plus tard.`);
+      }
       applyAction(ctx, { type: 'item.take', item: c.item, qty: n });
       applyAction({ ...ctx, overflow: 'ignore' }, { type: 'item.give', item: c.item, qty: n, inventory: m.inventory });
       const pay = n * c.unitPrice;
+      ownerPay(ctx, ctx.building, m.currency, pay, 'contracts', true);
       if (pay) applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: pay });
       c.delivered += n;
       (c.by ??= {})[ctx.playerId] = (c.by[ctx.playerId] ?? 0) + n;
@@ -181,7 +190,10 @@ export function handleContracts(env: KitEnv, m: ContractsModule, verb: string, a
       if (c.delivered >= c.qty) {
         c.doneAt = ctx.now;
         delete c.heldUntil;
-        if (c.bonus) applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: c.bonus });
+        if (c.bonus) {
+          ownerPay(ctx, ctx.building, m.currency, c.bonus, 'contracts', true);
+          applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: c.bonus });
+        }
         questTag(ctx, 'contract:done');
         note += ` ✅ Commande remplie !${c.bonus ? ` Prime : +${money(ctx, m.currency, c.bonus)}.` : ''}`;
         ctx.events.push({ type: 'announce', text: `📜 ${nameOf(ctx)} a rempli la commande de **${ctx.building.name}** : ${c.qty} × ${itemName(ctx.world, c.item)}.`, source: m.name });

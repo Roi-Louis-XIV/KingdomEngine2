@@ -459,4 +459,11 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   const act = await admin2.get(`/api/servers/${id}/activity`);
   assert.ok(act.data.some((x: any) => /gazette du jour est publiée/.test(x.text)));
   assert.notEqual((await intrus.post(`/api/servers/${id}/gazette/publish`, {})).status, 200);
+  // Trésor de la Couronne : vide au départ, versement refusé ; la vue d'ensemble le montre.
+  o = await admin2.get(`/api/servers/${id}/overview`);
+  assert.equal(o.data.treasury.amount, 0);
+  assert.equal(o.data.treasury.currency, 'ecus');
+  const t = await admin2.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 });
+  assert.equal(t.status, 400);
+  assert.notEqual((await intrus.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 })).status, 200);
 });

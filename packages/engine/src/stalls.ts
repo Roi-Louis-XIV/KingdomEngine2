@@ -361,7 +361,7 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
         questTag({ ...ctx, playerId: owner, player: seller }, 'stall:sell', n);
       }
       s.earned = (s.earned ?? 0) + net;
-      // La taxe du marché va au seigneur du lieu, s'il y en a un.
+      // La taxe du marché va au propriétaire du lieu, s'il y en a un.
       if (total > net) lordIncome(ctx, ctx.building, total - net, 'tax');
       const g = (ctx.state.gazette ??= { since: ctx.now, news: [], acts: {}, names: {} });
       g.sales = (g.sales ?? 0) + total;

@@ -453,7 +453,12 @@ export function validateWorld(w: WorldDef): Issue[] {
           if (m.periodHours !== undefined && !(m.periodHours >= 1)) err(where, 'période d’au moins 1 h');
           if (m.sharePercent !== undefined && (m.sharePercent < 0 || m.sharePercent > 100)) err(where, 'part des ventes de 0 à 100 %');
           checkCondition(where, m.when, b);
-          if (b.modules.filter((x) => x.type === 'lordship').length > 1) err(where, 'une seule seigneurie par lieu');
+          if (b.modules.filter((x) => x.type === 'lordship').length > 1) err(where, 'un seul titre de propriété par lieu');
+          if ((m.forSaleDays ?? 7) < 1 || (m.crownDays ?? 14) <= (m.forSaleDays ?? 7)) err(where, 'la tutelle du Roi doit venir après la mise en vente (jours)');
+          if (m.supplier) {
+            if (!b.modules.some((x) => x.type === 'inventory' && x.id === m.supplier!.inventory)) err(where, `fournisseur : réserve inconnue ${m.supplier.inventory}`);
+            (m.supplier.items ?? []).forEach((i) => checkItem(`${where} › fournisseur`, i));
+          }
           break;
         case 'buyback':
           modOf(m.inventory, 'inventory', where);

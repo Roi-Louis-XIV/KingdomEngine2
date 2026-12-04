@@ -4145,14 +4145,14 @@
       },
       {
         "id": "q27",
-        "name": "Monseigneur",
+        "name": "Propriétaire terrien",
         "giver": "Le Roi",
         "difficulty": 3,
         "steps": [
           {
             "id": "titre",
             "kind": "count",
-            "label": "Devenir seigneur d’un lieu",
+            "label": "Acheter un bâtiment",
             "tags": [
               "lord:claim"
             ],
@@ -4160,7 +4160,7 @@
           }
         ],
         "rewards": [],
-        "description": "Chaque lieu qui vend a son titre de seigneur (👑 Seigneurie) : une part des ventes, un impôt au Roi chaque jour.",
+        "description": "Chaque lieu qui vend a son titre de propriété (👑 Propriété) : toutes les ventes pour toi, la paie et l’impôt du Roi à ta charge.",
         "unique": true
       },
       {
@@ -6140,20 +6140,6 @@
           "excludeCategories": [
             "Titres"
           ]
-        },
-        {
-          "type": "lordship",
-          "id": "seigneurie",
-          "name": "Seigneurie",
-          "emoji": "👑",
-          "title": "Seigneur de la Place",
-          "currency": "ecus",
-          "price": 300,
-          "tax": 25,
-          "periodHours": 24,
-          "sharePercent": 10,
-          "graceMissed": 1,
-          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -6334,14 +6320,6 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "seigneurie"
-                    }
-                  }
-                },
-                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -6391,52 +6369,6 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
-                    }
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "seigneurie",
-          "name": "Seigneurie",
-          "blocks": [
-            {
-              "type": "notice"
-            },
-            {
-              "type": "widget",
-              "widget": {
-                "kind": "lordship.manor",
-                "lordship": "seigneurie",
-                "accent": 682821
-              }
-            },
-            {
-              "type": "buttons",
-              "buttons": [
-                {
-                  "label": "↩️ Place",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "accueil"
-                    }
-                  }
-                },
-                {
-                  "label": "🎒 Mon inventaire",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "inventaire"
-                    }
-                  }
-                },
-                {
-                  "label": "🔄 Actualiser",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -6912,10 +6844,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -7342,10 +7322,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 3111482
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -7747,10 +7775,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 7039866
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -8152,10 +8228,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 4877114
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -8557,10 +8681,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 3104680
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -8942,10 +9114,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 8016432
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -9334,10 +9554,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 10119727
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -9827,10 +10095,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 13214247
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -10309,10 +10625,58 @@
                   }
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 3108776
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }
@@ -12684,16 +13048,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur de la Taverne",
+          "title": "Propriétaire de la Taverne",
           "currency": "ecus",
-          "price": 250,
-          "tax": 20,
+          "price": 25000,
+          "tax": 250,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le brasseur ambulant",
+            "emoji": "🛒",
+            "inventory": "reserve",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -13125,7 +13497,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -13573,6 +13945,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -14248,6 +14631,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 8936500
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -14286,7 +14706,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -15954,16 +16374,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur de la Mine",
+          "title": "Propriétaire de la Mine",
           "currency": "ecus",
-          "price": 120,
-          "tax": 10,
+          "price": 10000,
+          "tax": 100,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le charretier",
+            "emoji": "🐴",
+            "inventory": "etal",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -16414,7 +16842,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -16491,6 +16919,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -17271,6 +17710,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 5989488
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -17309,7 +17785,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -21900,16 +22376,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur de la Forge",
+          "title": "Propriétaire de la Forge",
           "currency": "ecus",
-          "price": 200,
-          "tax": 15,
+          "price": 20000,
+          "tax": 200,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le marchand de fer",
+            "emoji": "⚒️",
+            "inventory": "etal",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -22365,7 +22849,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -22442,6 +22926,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -23341,6 +23836,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 10107677
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -23379,7 +23911,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -24843,16 +25375,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur de la Forêt",
+          "title": "Propriétaire de la Forêt",
           "currency": "ecus",
-          "price": 120,
-          "tax": 10,
+          "price": 10000,
+          "tax": 100,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le charretier",
+            "emoji": "🐴",
+            "inventory": "etal",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -25212,7 +25752,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -25329,6 +25869,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -25859,6 +26410,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 4156229
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -25897,7 +26485,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -27193,16 +27781,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur de la Ferme",
+          "title": "Propriétaire de la Ferme",
           "currency": "ecus",
-          "price": 120,
-          "tax": 10,
+          "price": 10000,
+          "tax": 100,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le charretier",
+            "emoji": "🐴",
+            "inventory": "etal",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -27539,7 +28135,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -27656,6 +28252,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -28105,6 +28712,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 11570479
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -28143,7 +28787,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -28918,16 +29562,24 @@
         {
           "type": "lordship",
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Titre de propriété",
           "emoji": "👑",
-          "title": "Seigneur du Pont",
+          "title": "Propriétaire du Pont",
           "currency": "ecus",
-          "price": 150,
-          "tax": 12,
+          "price": 12000,
+          "tax": 120,
           "periodHours": 24,
-          "sharePercent": 10,
           "graceMissed": 1,
-          "maxPerPlayer": 1
+          "maxPerPlayer": 1,
+          "forSaleDays": 7,
+          "crownDays": 14,
+          "supplier": {
+            "name": "Le charretier",
+            "emoji": "🐴",
+            "inventory": "etal",
+            "priceFactor": 2,
+            "maxPerDay": 50
+          }
         }
       ],
       "screens": [
@@ -29272,7 +29924,7 @@
                   }
                 },
                 {
-                  "label": "👑 Seigneurie",
+                  "label": "👑 Propriété",
                   "rule": {
                     "onSuccess": {
                       "goto": "seigneurie"
@@ -29371,6 +30023,17 @@
                     }
                   },
                   "style": "success"
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
                 },
                 {
                   "label": "🔄 Actualiser",
@@ -29901,6 +30564,43 @@
           ]
         },
         {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 3894927
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "ameliorer",
           "name": "Améliorer",
           "blocks": [
@@ -29939,7 +30639,7 @@
         },
         {
           "id": "seigneurie",
-          "name": "Seigneurie",
+          "name": "Propriété",
           "blocks": [
             {
               "type": "notice"
@@ -31082,6 +31782,17 @@
                   "style": "success"
                 },
                 {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
@@ -31198,6 +31909,43 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 7232154
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
                     }
                   }
                 }

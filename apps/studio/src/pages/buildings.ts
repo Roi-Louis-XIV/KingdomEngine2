@@ -17,7 +17,7 @@ const MODULE_TYPES: { type: ModuleDef['type']; label: string; text: string }[] =
   { type: 'stalls', label: 'Échoppes des joueurs', text: 'Chaque joueur bâtit son échoppe ici, y range ses affaires et met en vente ce qu’il veut à son prix : les autres lui achètent même quand il est absent.' },
   { type: 'contracts', label: 'Commandes du bâtiment', text: 'Quand la réserve passe sous sa cible, le bâtiment publie une commande : un joueur l’accepte, livre depuis son sac et il est payé (prime à la fin). Tu peux aussi poster des commandes à la main (Supervision).' },
   { type: 'ads', label: 'Petites annonces', text: '« Je cherche 10 lingots », « Je vends 5 épées » : l’argent ou les objets sont mis de côté, les autres répondent même si l’auteur est absent.' },
-  { type: 'lordship', label: 'Seigneurie', text: 'Un joueur achète le titre de seigneur du lieu : il touche une part des ventes (et la taxe du marché des échoppes) et paie un impôt au Roi chaque jour.' },
+  { type: 'lordship', label: 'Titre de propriété', text: 'Un joueur achète le bâtiment à la Couronne : toutes ses ventes lui reviennent, il paie la paie des employés, les commandes, les rachats, son fournisseur et l’impôt du Roi. Inactif une semaine : à vendre ; deux semaines : tutelle du Roi.' },
   { type: 'trade', label: 'Échange entre joueurs', text: 'Deux joueurs présents échangent des objets ou de la monnaie (ou font un cadeau) : tout passe d’un coup à l’acceptation.' },
   { type: 'diceDuel', label: 'Duel de dés entre joueurs', text: 'Deux joueurs présents misent la même somme et lancent leurs dés : le plus gros total gagne tout.' },
   { type: 'activity', label: 'Activités', text: 'Récoltes et travaux temporisés, avec résultats aléatoires et outils.' },
@@ -128,7 +128,7 @@ function defaultModule(type: ModuleDef['type'], b: BuildingDef, w: WorldDef): Mo
     case 'ads':
       return { type, id, name: 'Petites annonces', emoji: '📌', currency: cur, maxPerPlayer: 3, durationHours: 72 };
     case 'lordship':
-      return { type, id, name: 'Seigneurie', emoji: '👑', currency: cur, price: 200, tax: 20, periodHours: 24, sharePercent: 10, graceMissed: 1 };
+      return { type, id, name: 'Propriété', emoji: '👑', currency: cur, price: 10000, tax: 100, periodHours: 24, graceMissed: 1, forSaleDays: 7, crownDays: 14, ...(inv ? { supplier: { name: 'Le charretier', emoji: '🐴', inventory: inv, priceFactor: 2, maxPerDay: 50 } } : {}) };
     case 'activity':
       return { type, id, name: 'Activités', activities: [newActivity(w, [])] };
     case 'combat': {
@@ -745,18 +745,42 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
       return h(
         'div',
         { class: 'form' },
-        h('p', { class: 'muted' }, 'Un joueur achète le titre (l’argent va au Roi). Le seigneur touche une part de chaque vente de la boutique du lieu, et toute la taxe du marché si le lieu a des échoppes. Il paie l’impôt du Roi à chaque période ; impayé trop souvent, il perd son titre. Un joueur ne peut tenir qu’un nombre limité de titres. Condition : {building.lord} donne le nom du seigneur dans les textes ; condition « Être seigneur ». Repère : « lord:claim ». Widget : « Seigneurie ».'),
-        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), field(m, 'title', { label: `Titre (défaut « Seigneur de ${b.name} »)` }, changed), selectField('Monnaie', m.currency, opts.stats(w), (v) => ((m.currency = v), changed()))),
+        h('p', { class: 'muted' }, 'Un joueur achète le bâtiment (l’argent va au Trésor de la Couronne). Toutes les ventes du lieu lui reviennent, et la taxe du marché si le lieu a des échoppes. Il paie ce que le lieu dépense : la paie des employés (productions), les commandes livrées par les joueurs, les rachats, son fournisseur ; et l’impôt du Roi à chaque période. Personne ne peut le lui racheter tant qu’il joue et paie. Absent X jours ou impôt impayé : à vendre (il reste propriétaire jusqu’à l’achat). Absent Y jours ou trop d’impayés : tutelle du Roi. Dans l’inventaire, sa fiche montre l’état de ses bâtiments. Texte : {building.lord} ; condition « Être propriétaire ». Repère : « lord:claim ». Widget : « Titre de propriété ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), field(m, 'title', { label: `Titre (défaut « Propriétaire de ${b.name} »)` }, changed), selectField('Monnaie', m.currency, opts.stats(w), (v) => ((m.currency = v), changed()))),
         h(
           'div',
           { class: 'row-fields' },
           field(m, 'price', { label: 'Prix du titre', type: 'number', min: 0 }, changed),
           field(m, 'tax', { label: 'Impôt du Roi', type: 'number', min: 0 }, changed),
           field(m, 'periodHours', { label: 'Toutes les (heures)', type: 'number', min: 1 }, changed),
-          field(m, 'sharePercent', { label: 'Part des ventes (%)', type: 'number', min: 0, max: 100 }, changed),
+          field(m, 'sharePercent', { label: 'Part des ventes pour lui (%, défaut 100)', type: 'number', min: 0, max: 100 }, changed),
           field(m, 'graceMissed', { label: 'Impayés tolérés', type: 'number', min: 0, max: 10 }, changed),
-          field(m, 'maxPerPlayer', { label: 'Titres au plus par joueur', type: 'number', min: 1, max: 10 }, changed),
+          field(m, 'maxPerPlayer', { label: 'Bâtiments au plus par joueur', type: 'number', min: 1, max: 10 }, changed),
         ),
+        h('div', { class: 'row-fields' }, field(m, 'forSaleDays', { label: 'Jours d’absence avant la mise en vente (défaut 7)', type: 'number', min: 1 }, changed), field(m, 'crownDays', { label: 'Jours d’absence avant la tutelle du Roi (défaut 14)', type: 'number', min: 2 }, changed)),
+        h('h3', null, 'Fournisseur (PNJ)'),
+        h(
+          'label',
+          { class: 'check' },
+          h('input', { type: 'checkbox', checked: !!m.supplier, onchange: (e: Event) => {
+            const inv = b.modules.find((x) => x.type === 'inventory')?.id;
+            if ((e.target as HTMLInputElement).checked && inv) m.supplier = { name: 'Le charretier', emoji: '🐴', inventory: inv, priceFactor: 2, maxPerDay: 50 };
+            else delete m.supplier;
+            changed();
+          } }),
+          'Le propriétaire peut engager un fournisseur qui livre chaque jour la quantité choisie, payée au prix fort',
+        ),
+        m.supplier
+          ? h(
+              'div',
+              { class: 'row-fields' },
+              field(m.supplier as unknown as Record<string, unknown>, 'name', { label: 'Nom du fournisseur' }, changed),
+              field(m.supplier as unknown as Record<string, unknown>, 'emoji', { label: 'Emoji' }, changed),
+              selectField('Réserve livrée', m.supplier.inventory, b.modules.filter((x) => x.type === 'inventory').map((x) => ({ value: x.id, label: x.name })), (v) => ((m.supplier!.inventory = v), changed())),
+              field(m.supplier as unknown as Record<string, unknown>, 'priceFactor', { label: 'Prix = valeur × (défaut 2)', type: 'number', min: 1, step: 0.1 }, changed),
+              field(m.supplier as unknown as Record<string, unknown>, 'maxPerDay', { label: 'Par objet et par jour, au plus', type: 'number', min: 1 }, changed),
+            )
+          : null,
         h('h3', null, 'Matériaux à fournir en plus du prix'),
         qtyMapEditor(w, (m.costs ??= {}), changed, { qty: 'Quantité', add: '+ Ajouter un matériau…' }),
         h('h3', null, 'Titre réservé à… (facultatif)'),
@@ -1006,7 +1030,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'stalls.market', label: 'Échoppes des joueurs (la sienne et le marché)', needs: 'stalls' },
   { kind: 'contracts.board', label: 'Commandes du bâtiment', needs: 'contracts' },
   { kind: 'ads.board', label: 'Petites annonces', needs: 'ads' },
-  { kind: 'lordship.manor', label: 'Seigneurie (titre, revenus, impôt)', needs: 'lordship' },
+  { kind: 'lordship.manor', label: 'Titre de propriété (achat, comptes, fournisseur)', needs: 'lordship' },
   { kind: 'combat.arena', label: 'Arène de combat', needs: 'combat' },
   { kind: 'activity.board', label: 'Tableau des activités', needs: 'activity' },
   { kind: 'objective.board', label: 'Objectif collectif', needs: 'objective' },
@@ -1017,6 +1041,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'map', label: 'Exploration (carte du monde, à la boussole)' },
   { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
   { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
+  { kind: 'player.properties', label: 'Mes bâtiments (ceux que possède le joueur)' },
   { kind: 'recipes.book', label: 'Carnet de recettes (recettes et plans connus)' },
 ];
 
@@ -1061,6 +1086,7 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
     case 'map':
     case 'map.book':
     case 'building.upgrade':
+    case 'player.properties':
     case 'recipes.book':
       return { kind };
     case 'combat.arena':

@@ -222,6 +222,35 @@ async function serverPage(main: HTMLElement): Promise<Cleanup> {
     );
   }
   if (can('manager')) {
+    const o = await get<{ treasury: { amount: number; currency: string | null; unit?: string; players: { id: string; name: string }[] } | null }>(`/api/servers/${s.id}/overview`).catch(() => ({ treasury: null }));
+    const t = o.treasury;
+    if (t?.currency) {
+      const f = { player: t.players[0]?.id ?? '', amount: '', reason: '' };
+      cards.push(
+        h(
+          'section',
+          { class: 'block' },
+          h('h2', null, '👑 Trésor de la Couronne'),
+          h('p', null, h('b', { class: 'treasury-amount' }, `${t.amount} ${t.unit ?? ''}`)),
+          h('p', { class: 'muted small' }, 'Prix des titres de propriété et impôts du Roi. Distinct de ta bourse : tu peux en verser à un habitant (il reçoit un message privé).'),
+          t.players.length
+            ? [
+                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Habitant'), h('select', { onchange: (e: Event) => (f.player = (e.target as HTMLSelectElement).value) }, t.players.map((p) => h('option', { value: p.id }, p.name)))),
+                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Montant'), h('input', { type: 'number', inputmode: 'numeric', oninput: (e: Event) => (f.amount = (e.target as HTMLInputElement).value) })),
+                h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Pour… (facultatif)'), h('input', { maxlength: 200, oninput: (e: Event) => (f.reason = (e.target as HTMLInputElement).value) })),
+                h('button', { class: 'btn block', onclick: async () => {
+                  try {
+                    toast((await post<{ summary: string }>(`/api/servers/${s.id}/treasury`, { player: f.player, stat: t.currency, amount: Math.trunc(Number(f.amount)), reason: f.reason })).summary);
+                    void serverPage(main);
+                  } catch (e) {
+                    toast((e as Error).message, 'error');
+                  }
+                } }, '👑 Verser depuis le Trésor'),
+              ]
+            : null,
+        ),
+      );
+    }
     const gz = h('section', { class: 'block' });
     void drawGazette(gz, s.id, true);
     cards.push(gz);

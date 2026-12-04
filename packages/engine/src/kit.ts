@@ -1,4 +1,4 @@
-/** Petits outils partagés par les écrans d'échange (commandes, annonces, seigneurie). */
+/** Petits outils partagés par les écrans d'échange (commandes, annonces, propriété). */
 import type { Id } from './model.ts';
 import type { RButton, RSelectOption, RTopLevel } from './components.ts';
 import type { ModalRequest } from './map.ts';

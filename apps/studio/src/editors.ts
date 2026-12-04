@@ -313,7 +313,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'buildingLevel', label: 'Niveau d’un bâtiment' },
   { value: 'knows', label: 'Recette ou plan connu' },
   { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
-  { value: 'lord', label: 'Être seigneur (d’un lieu)' },
+  { value: 'lord', label: 'Être propriétaire (d’un bâtiment)' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
   { value: 'any', label: 'Au moins une de ces conditions' },

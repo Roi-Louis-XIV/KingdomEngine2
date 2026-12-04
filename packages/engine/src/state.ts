@@ -47,6 +47,8 @@ export interface PlayerState {
   lastTrade?: { text: string; at: number };
   /** Instant où le joueur a prêté serment (dotation versée une seule fois). */
   oathAt?: number;
+  /** Dernière action du joueur (inactivité des propriétaires). */
+  lastActiveAt?: number;
 }
 
 export interface FightState {
@@ -148,8 +150,10 @@ export interface WorldState {
   contracts?: Record<string, ContractState[]>;
   /** Petites annonces, par module (`${bâtiment}/${module}`). */
   ads?: Record<string, AdState[]>;
-  /** Seigneurs, par bâtiment. */
+  /** Propriétaires, par bâtiment. */
   lords?: Record<Id, LordState>;
+  /** Bâtiments sous la tutelle du Roi (propriétaire déchu), à vendre. */
+  crown?: Record<Id, { since: number; from: string }>;
   /** Trésor du Roi : titres vendus et impôts perçus. */
   treasury?: number;
   /** Gazette : ce qui s'est passé depuis la dernière édition. */
@@ -207,6 +211,26 @@ export interface LordState {
   earned: number;
   paid: number;
   missed: number;
+  /** Dépensé en tout (paie, commandes, rachats, fournisseur). */
+  spent?: number;
+  /** À vendre depuis… (inactif ou impôt impayé) : quelqu'un peut racheter le titre. */
+  forSale?: number;
+  /** Fournisseur : quantité livrée par objet à chaque période. */
+  supplies?: Record<Id, number>;
+  nextSupplyAt?: number;
+  /** Plus de commandes automatiques (le propriétaire se réapprovisionne autrement). */
+  noContracts?: boolean;
+  /** Comptes de la période en cours et de la précédente (ventes, paie, commandes, rachats, fournisseur). */
+  day?: LordBook;
+  lastDay?: LordBook;
+}
+
+export interface LordBook {
+  sales: number;
+  wages: number;
+  contracts: number;
+  buyback: number;
+  supply: number;
 }
 
 export interface GazetteState {

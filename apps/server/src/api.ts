@@ -323,7 +323,8 @@ export function registerApi(router: Router, deps: ApiDeps) {
           })),
         );
       const contracts = (engine?.contracts(b.id) ?? []).map((c) => ({ ...c, list: c.list.map((x) => ({ ...x, itemName: engine?.world.items.find((i) => i.id === x.item)?.name ?? x.item })) }));
-      const lord = snap.lords?.[b.id] ? { name: snap.lords[b.id]!.name, since: snap.lords[b.id]!.since, earned: snap.lords[b.id]!.earned, paid: snap.lords[b.id]!.paid, missed: snap.lords[b.id]!.missed, nextTaxAt: snap.lords[b.id]!.nextTaxAt } : null;
+      const L = snap.lords?.[b.id];
+      const lord = L ? { name: L.name, since: L.since, earned: L.earned, spent: L.spent ?? 0, paid: L.paid, missed: L.missed, nextTaxAt: L.nextTaxAt, forSale: L.forSale ?? null } : snap.crown?.[b.id] ? { crown: true, from: snap.crown[b.id]!.from, since: snap.crown[b.id]!.since } : null;
       return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade, stalls, contracts, lord };
     });
     const players = engine ? engine.playerIds() : [];
@@ -348,6 +349,8 @@ export function registerApi(router: Router, deps: ApiDeps) {
       })),
       buildings,
       alerts,
+      // Trésor de la Couronne (titres vendus, impôts) : à la main du Roi, distinct de sa bourse.
+      treasury: engine ? { amount: engine.treasury(), currency: engine.world.stats.find((x) => x.kind === 'currency')?.id ?? null, unit: (() => { const c = engine.world.stats.find((x) => x.kind === 'currency'); return c ? (c.unit ?? c.name.toLowerCase()) : ''; })(), players: players.map((p) => ({ id: p, name: meta.get(p)?.name ?? p })) } : null,
       live: engine ? (() => { const l = engine.live(); return { weather: l.weather, running: l.events.filter((e) => e.status === 'running' || e.status === 'paused').map((e) => ({ id: e.id, name: e.name, emoji: e.emoji, status: e.status })) }; })() : null,
       activity: platform.activity(s.id, 25).map((a) => ({ ...a, playerName: a.playerId ? meta.get(a.playerId)?.name ?? a.playerId : null })),
       discord: { ...d, guildId: s.guildId },
@@ -674,6 +677,12 @@ export function registerApi(router: Router, deps: ApiDeps) {
   router.delete('/api/servers/:id/buildings/:bid/lord', (r) => {
     const s = server(r, 'manager');
     return { summary: runtimes.adminControl(s.id, me(r), 'lord.remove', (e) => e.adminLordRemove(r.params.bid!)) };
+  });
+
+  // Trésor de la Couronne : verser à un habitant (ou reprendre, montant négatif).
+  router.post('/api/servers/:id/treasury', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminTreasury(s.id, me(r), String(r.body.player ?? ''), String(r.body.stat ?? ''), Number(r.body.amount), r.body.reason ? String(r.body.reason) : undefined) };
   });
 
   // Gazette : aperçu de la prochaine édition, publication immédiate.

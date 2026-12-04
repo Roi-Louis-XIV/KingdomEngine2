@@ -276,6 +276,9 @@ const passages = [
 const ACCENT = 0x0a6b45;
 
 /** Écrans communs : inventaire et échange. */
+// Mes bâtiments (Louis, 4 décembre) : depuis l'inventaire, l'état des bâtiments que le joueur possède.
+const ownedButton = { ...go('🏠 Mes bâtiments', 'proprietes'), visibleIf: { type: 'lord' } };
+const propertiesScreen = (accent, back) => ({ id: 'proprietes', name: 'Mes bâtiments', blocks: [notice(), widget({ kind: 'player.properties', accent }), buttons([go('↩️ Mon inventaire', back), go('🔄 Actualiser', 'proprietes')])] });
 function commonScreens(accent) {
   return [
     {
@@ -285,9 +288,10 @@ function commonScreens(accent) {
         widget({ kind: 'player.sheet', stats: ['ecus', 'energie', 'xp'], jobs: true, accent }),
         notice(),
         widget({ kind: 'player.consumables', title: '🎒 Mon inventaire', all: true, accent }),
-        buttons([go('↩️ Retour', 'accueil'), go('🤝 Échanger', 'echange', { style: 'success' }), go('📚 Carnet de recettes', 'carnet'), go('🔄 Actualiser', 'inventaire')]),
+        buttons([go('↩️ Retour', 'accueil'), go('🤝 Échanger', 'echange', { style: 'success' }), go('📚 Carnet de recettes', 'carnet'), ownedButton, go('🔄 Actualiser', 'inventaire')]),
       ],
     },
+    propertiesScreen(accent, 'inventaire'),
     { id: 'carnet', name: 'Carnet de recettes', blocks: [notice(), widget({ kind: 'recipes.book', accent }), buttons([go('↩️ Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'carnet')])] },
     { id: 'echange', name: 'Échange', blocks: [notice(), widget({ kind: 'trade', trade: 'echange' }), buttons([go('↩️ Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echange')])] },
   ];
@@ -330,12 +334,15 @@ const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks
  * Vie du Royaume (Louis, 4 décembre) : seigneurie (titre acheté au Roi, part des ventes, impôt chaque jour),
  * commandes du lieu (réserve sous sa cible) et petites annonces.
  */
-const lordship = (title, price, tax) => ({ type: 'lordship', id: 'seigneurie', name: 'Seigneurie', emoji: '👑', title, currency: 'ecus', price, tax, periodHours: 24, sharePercent: 10, graceMissed: 1, maxPerPlayer: 1 });
+const lordship = (title, price, tax, inventory, supplier) => ({
+  type: 'lordship', id: 'seigneurie', name: 'Titre de propriété', emoji: '👑', title, currency: 'ecus', price, tax, periodHours: 24, graceMissed: 1, maxPerPlayer: 1, forSaleDays: 7, crownDays: 14,
+  ...(inventory ? { supplier: { name: supplier?.[0] ?? 'Le charretier', emoji: supplier?.[1] ?? '🐴', inventory, priceFactor: 2, maxPerDay: 50 } } : {}),
+});
 const contracts = (inventory) => ({ type: 'contracts', id: 'commandes', name: 'Commandes', emoji: '📜', inventory, currency: 'ecus', batch: 15, maxOpen: 3, bonusPercent: 25, holdMinutes: 120, expireHours: 48 });
 function lifeScreens(accent, back, backLabel, o = {}) {
   const nav = (id) => buttons([go(backLabel, back), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', id)]);
   return [
-    ...(o.lord === false ? [] : [{ id: 'seigneurie', name: 'Seigneurie', blocks: [notice(), widget({ kind: 'lordship.manor', lordship: 'seigneurie', accent }), nav('seigneurie')] }]),
+    ...(o.lord === false ? [] : [{ id: 'seigneurie', name: 'Propriété', blocks: [notice(), widget({ kind: 'lordship.manor', lordship: 'seigneurie', accent }), nav('seigneurie')] }]),
     ...(o.contracts === false ? [] : [{ id: 'commandes', name: 'Commandes', blocks: [notice(), widget({ kind: 'contracts.board', contracts: 'commandes', accent }), nav('commandes')] }]),
     ...(o.ads ? [{ id: 'annonces', name: 'Petites annonces', blocks: [notice(), widget({ kind: 'ads.board', ads: 'annonces', accent }), nav('annonces')] }] : []),
   ];
@@ -496,7 +503,6 @@ const place = {
     // Vie du Royaume (Louis, 4 décembre) : commandes du village, petites annonces, seigneur de la Place.
     { type: 'contracts', id: 'commandes', name: 'Commandes du village', emoji: '📜', inventory: 'reserve', currency: 'ecus', batch: 20, maxOpen: 4, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
     { type: 'ads', id: 'annonces', name: 'Petites annonces', emoji: '📌', currency: 'ecus', maxPerPlayer: 3, durationHours: 72, excludeCategories: ['Titres'] },
-    lordship('Seigneur de la Place', 300, 25),
   ],
   screens: [
     {
@@ -524,11 +530,11 @@ const place = {
           ],
           COLORS.place,
         ),
-        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('👑 Seigneurie', 'seigneurie'), go('🔄 Actualiser', 'accueil')]),
+        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('🔄 Actualiser', 'accueil')]),
       ],
     },
     upgradeScreen(ACCENT),
-    ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true }),
+    ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true, lord: false }),
     // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
     { id: 'explorer', name: 'Explorer', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
@@ -559,14 +565,15 @@ const beta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)
 const CALME = { t: 5, acte: 'veille', phase: 'calme', meteo: 'soleil', monde: 'ouvert', apocalypse: 'non' };
 const betaVariables = beta.variables.map((v) => (v.id in CALME ? { ...v, initial: CALME[v.id] } : v));
 const BETA_LIEUX = ['taverne', 'mine', 'forge', 'foret', 'ferme', 'pont', 'eglise'];
-// Seigneuries des lieux qui vendent (titre, prix, impôt chaque jour) : plus le lieu rapporte, plus il coûte.
+// Titres de propriété des lieux qui vendent (Louis, 4 décembre) : achetés à la Couronne, impôt de 1 % du prix par
+// jour ; la Place reste au Roi. Fournisseur (PNJ) : livre chaque jour ce que le propriétaire commande, au prix fort.
 const LORDS = {
-  taverne: ['Seigneur de la Taverne', 250, 20],
-  forge: ['Seigneur de la Forge', 200, 15],
-  mine: ['Seigneur de la Mine', 120, 10],
-  foret: ['Seigneur de la Forêt', 120, 10],
-  ferme: ['Seigneur de la Ferme', 120, 10],
-  pont: ['Seigneur du Pont', 150, 12],
+  taverne: ['Propriétaire de la Taverne', 25000, 250, ['Le brasseur ambulant', '🛒']],
+  forge: ['Propriétaire de la Forge', 20000, 200, ['Le marchand de fer', '⚒️']],
+  pont: ['Propriétaire du Pont', 12000, 120],
+  mine: ['Propriétaire de la Mine', 10000, 100],
+  foret: ['Propriétaire de la Forêt', 10000, 100],
+  ferme: ['Propriétaire de la Ferme', 10000, 100],
 };
 // Les lieux de la bêta n'acceptent qu'un métier à la fois (« Devenir forgeron »… seulement sans métier) : le monde fait de même.
 const betaBuildings = beta.buildings
@@ -580,15 +587,19 @@ const betaBuildings = beta.buildings
     // Commandes : la réserve qui a des cibles (la taverne : sa grande réserve ; les autres : leur étal).
     const stock = b.modules.filter((m) => m.type === 'inventory' && Object.keys(m.targets ?? {}).length).sort((x, y) => Object.keys(y.targets).length - Object.keys(x.targets).length)[0];
     const lord = LORDS[b.id];
-    const life = [...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Seigneurie', 'seigneurie')] : [])];
+    const life = [...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Propriété', 'seigneurie')] : [])];
     if (life.length) {
       const i = home.blocks.indexOf(rows.at(-1));
       home.blocks.splice(i + 1, 0, buttons(life));
     }
     const accent = b.accentColor ?? ACCENT;
+    const inv = b.screens.find((s) => s.id === 'inventaire');
+    const invRow = inv?.blocks.filter((x) => x.type === 'buttons').at(-1);
+    if (invRow) invRow.buttons.splice(invRow.buttons.length - 1, 0, ownedButton);
+    if (inv) b.screens.push(propertiesScreen(accent, 'inventaire'));
     return {
       ...b,
-      modules: [...b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)), ...(stock ? [contracts(stock.id)] : []), ...(lord ? [lordship(...lord)] : [])],
+      modules: [...b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)), ...(stock ? [contracts(stock.id)] : []), ...(lord ? [lordship(lord[0], lord[1], lord[2], stock?.id, lord[3])] : [])],
       screens: [...b.screens, { ...upgradeScreen(accent), blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }, ...lifeScreens(accent, b.homeScreen, '↩️ Retour', { lord: !!lord, contracts: !!stock })],
       levels: workshopLevels({ planche: 60, pierre: 60 }, { planche: 200, pierre: 200, lingot: 15 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
     };
@@ -671,7 +682,7 @@ const quests = {
     q('q24', 'Avis à la population', 'Le Roi', 1, [count('annonce', 'Publier une petite annonce', 'ad:post', 1)], { description: 'Place du village → 📌 Petites annonces : « je cherche » ou « je vends ».' }),
     q('q25', 'Au service du village', 'Le Roi', 2, [count('livrer', 'Livrer 40 objets aux commandes', 'contract:deliver', 40)], { description: 'Les commandes des lieux paient chaque livraison, et une prime à qui les termine.' }),
     q('q26', 'Répondre à l’appel', 'Le Roi', 2, [count('repondre', 'Répondre à 5 objets de petites annonces', 'ad:fill', 5)], { description: 'Fournis ce que les autres cherchent, ou achète ce qu’ils vendent.' }),
-    q('q27', 'Monseigneur', 'Le Roi', 3, [count('titre', 'Devenir seigneur d’un lieu', 'lord:claim', 1)], { description: 'Chaque lieu qui vend a son titre de seigneur (👑 Seigneurie) : une part des ventes, un impôt au Roi chaque jour.' }),
+    q('q27', 'Propriétaire terrien', 'Le Roi', 3, [count('titre', 'Acheter un bâtiment', 'lord:claim', 1)], { description: 'Chaque lieu qui vend a son titre de propriété (👑 Propriété) : toutes les ventes pour toi, la paie et l’impôt du Roi à ta charge.' }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le

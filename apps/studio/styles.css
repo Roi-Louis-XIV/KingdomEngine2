@@ -715,3 +715,7 @@ button.link:hover { text-decoration: underline; }
 body.mobile .block { padding: 14px; margin: 0 0 14px; }
 body.mobile .btn.block { width: 100%; margin-top: 8px; }
 .gazette-preview { white-space: pre-wrap; background: #0d0d0d; border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: .85rem/1.5 ui-monospace, monospace; max-height: 420px; overflow: auto; }
+.treasury { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; margin-bottom: 20px; border: 1px solid #e0b04f55; border-radius: 12px; background: #e0b04f0d; }
+.treasury > div { display: flex; flex-direction: column; gap: 2px; }
+.treasury b { font: 600 1.5rem/1.2 Georgia, serif; color: #e0b04f; }
+.treasury-amount { font: 600 1.6rem/1.2 Georgia, serif; color: #e0b04f; }

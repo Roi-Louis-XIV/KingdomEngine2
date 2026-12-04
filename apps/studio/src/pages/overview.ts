@@ -11,6 +11,35 @@ export async function overviewPage(main: HTMLElement) {
   let alive = true;
 
   /** Remettre du stock (ou en retirer) dans une réserve de bâtiment. */
+  /** Verser de l'argent du Trésor de la Couronne à un habitant. */
+  const treasuryGive = (t: { amount: number; currency: string; unit?: string; players: { id: string; name: string }[] }) => {
+    const f = { player: t.players[0]?.id ?? '', amount: 0, reason: '' };
+    modal(
+      'Verser depuis le Trésor de la Couronne',
+      h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, `Le Trésor contient ${t.amount} ${t.unit ?? ''}. L’habitant reçoit un message privé. Un montant négatif reprend de l’argent pour le Trésor.`),
+        selectField('Habitant', f.player, t.players.map((p) => ({ value: p.id, label: p.name })), (v) => (f.player = v)),
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Montant'), h('input', { type: 'number', oninput: (e: Event) => (f.amount = Number((e.target as HTMLInputElement).value)) })),
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Pour… (facultatif, dit à l’habitant)'), h('input', { maxlength: 200, placeholder: 'Ex. récompense pour le pont', oninput: (e: Event) => (f.reason = (e.target as HTMLInputElement).value) })),
+      ),
+      [
+        {
+          label: 'Verser',
+          onclick: async (close) => {
+            close();
+            try {
+              toast((await post(`/api/servers/${s.id}/treasury`, { player: f.player, stat: t.currency, amount: Math.trunc(f.amount), reason: f.reason })).summary);
+              await draw();
+            } catch (e) {
+              toast((e as Error).message, 'error');
+            }
+          },
+        },
+      ],
+    );
+  };
   /** Poster une commande à la main (tableau des commandes du bâtiment). */
   const postContract = async (b: any, module: string) => {
     const w = (await get(`/api/servers/${s.id}/world`)).world;
@@ -185,6 +214,14 @@ export async function overviewPage(main: HTMLElement) {
         h(
           'section',
           { class: 'block' },
+          o.treasury
+            ? h(
+                'div',
+                { class: 'treasury' },
+                h('div', null, h('span', { class: 'muted small' }, '👑 Trésor de la Couronne'), h('b', null, `${o.treasury.amount} ${o.treasury.unit ?? ''}`), h('small', { class: 'muted' }, 'Prix des titres de propriété et impôts. Distinct de ta bourse de joueur.')),
+                can('manager') && o.treasury.currency ? h('button', { class: 'btn small', onclick: () => void treasuryGive(o.treasury) }, '👑 Verser à un habitant') : null,
+              )
+            : null,
           h('h2', null, 'Bâtiments en direct'),
           o.buildings.length
             ? o.buildings.map((b: any) =>
@@ -253,15 +290,17 @@ export async function overviewPage(main: HTMLElement) {
                         ),
                       )
                     : null,
-                  b.lord
+                  b.lord?.crown
+                    ? h('div', { class: 'objective-line' }, h('span', null, '👑 Sous la tutelle du Roi'), h('small', { class: 'muted' }, `depuis ${ago(b.lord.since)} · ancien propriétaire : ${b.lord.from} · à vendre`))
+                    : b.lord
                     ? h(
                         'div',
                         { class: 'objective-line' },
-                        h('span', null, `👑 Seigneur : ${b.lord.name}`),
-                        h('small', { class: 'muted' }, `depuis ${ago(b.lord.since)} · gagné ${b.lord.earned} · impôts payés ${b.lord.paid}${b.lord.missed ? ` · ⚠️ ${b.lord.missed} impayé(s)` : ''}`),
+                        h('span', null, `🏠 Propriétaire : ${b.lord.name}`),
+                        h('small', { class: 'muted' }, `depuis ${ago(b.lord.since)} · ventes ${b.lord.earned} · dépenses ${b.lord.spent} · impôts payés ${b.lord.paid}${b.lord.missed ? ` · ⚠️ ${b.lord.missed} impayé(s)` : ''}${b.lord.forSale ? ' · 🏷️ à vendre' : ''}`),
                         can('manager')
                           ? h('button', { class: 'btn small ghost', onclick: async () => {
-                              if (!(await confirmDialog('Retirer le titre ?', `${b.lord.name} ne sera plus seigneur de ${b.name}. Le prix du titre n’est pas rendu.`, 'Retirer le titre'))) return;
+                              if (!(await confirmDialog('Retirer le titre ?', `${b.lord.name} ne sera plus propriétaire de ${b.name}. Le prix du titre n’est pas rendu.`, 'Retirer le titre'))) return;
                               try {
                                 toast((await del(`/api/servers/${s.id}/buildings/${b.id}/lord`)).summary);
                                 await draw();

@@ -300,7 +300,7 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const lords = Object.entries(ctx.state.lords ?? {}).filter(([, l]) => l.player === ctx.playerId);
       const ok = c.building ? lords.some(([b]) => b === c.building) : lords.length > 0;
       const bname = c.building ? (w.buildings.find((b) => b.id === c.building)?.name ?? c.building) : undefined;
-      return { ok, reason: ok ? 'seigneur' : bname ? `il faut être seigneur de ${bname}` : 'il faut être seigneur d’un lieu' };
+      return { ok, reason: ok ? 'propriétaire' : bname ? `il faut être propriétaire de ${bname}` : 'il faut être propriétaire d’un bâtiment' };
     }
     case 'royalQuest': {
       const ok = !!ctx.state.royal?.[c.quest];

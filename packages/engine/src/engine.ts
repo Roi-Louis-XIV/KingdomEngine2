@@ -371,13 +371,44 @@ export class Engine {
     return (b?.modules ?? []).filter((m) => m.type === 'contracts').map((m) => ({ module: m.id, list: (this.state.contracts?.[`${buildingId}/${m.id}`] ?? []).filter((c) => isOpen(c, now)).map((c) => structuredClone(c)) }));
   }
 
-  /** Studio : retirer son titre à un seigneur. */
+  /** Trésor de la Couronne (titres vendus, impôts) : distinct de toute bourse de joueur. */
+  treasury(): number {
+    return this.state.treasury ?? 0;
+  }
+
+  /**
+   * Studio (le Roi) : verser de l'argent du Trésor à un habitant (récompense, aide, chantier…).
+   * Refusé si le Trésor n'a pas assez. `amount` négatif : reprendre à un habitant pour le Trésor.
+   */
+  adminTreasury(playerId: Id, stat: Id, amount: number, reason?: string): { summary: string; events: EngineEvent[] } {
+    return this.transact((draft) => {
+      if (!Number.isInteger(amount) || amount === 0) throw new RuleError('Montant invalide.');
+      const def = this.world.stats.find((s) => s.id === stat);
+      if (!def) throw new RuleError('Monnaie inconnue.');
+      const p = draft.players[playerId];
+      if (!p) throw new RuleError('Joueur inconnu.');
+      const have = draft.treasury ?? 0;
+      if (amount > have) throw new RuleError(`Le Trésor n’a que ${have} ${def.unit ?? def.name}.`);
+      if (amount < 0 && (p.stats[stat] ?? 0) < -amount) throw new RuleError('Ce joueur n’a pas autant.');
+      draft.treasury = have - amount;
+      p.stats[stat] = (p.stats[stat] ?? 0) + amount;
+      const unit = def.unit ?? def.name.toLowerCase();
+      const why = reason?.trim() ? ` : ${reason.trim().slice(0, 200)}` : '';
+      const events: EngineEvent[] = [
+        { type: 'player.dm', player: playerId, text: amount > 0 ? `👑 Le Roi te verse **${amount} ${unit}** du Trésor de la Couronne${why}.` : `👑 Le Roi reprend **${-amount} ${unit}** pour le Trésor de la Couronne${why}.` },
+      ];
+      return { summary: `${amount > 0 ? 'Versement' : 'Reprise'} de ${Math.abs(amount)} ${unit} (Trésor : ${draft.treasury})${why}`, events };
+    });
+  }
+
+  /** Studio : retirer son titre à un propriétaire (le bâtiment passe sous la tutelle du Roi). */
   adminLordRemove(buildingId: Id): string {
     return this.transact((draft) => {
       const l = draft.lords?.[buildingId];
-      if (!l) throw new RuleError('Ce lieu n’a pas de seigneur.');
+      if (!l) throw new RuleError('Ce lieu n’a pas de propriétaire.');
       delete draft.lords![buildingId];
-      return `${l.name} n’est plus seigneur de ${this.world.buildings.find((b) => b.id === buildingId)?.name ?? buildingId}`;
+      (draft.crown ??= {})[buildingId] = { since: this.now(), from: l.name };
+      return `${l.name} n’est plus propriétaire de ${this.world.buildings.find((b) => b.id === buildingId)?.name ?? buildingId}`;
     });
   }
 
@@ -1061,6 +1092,7 @@ export class Engine {
         const s = draft.sessions[sessionId!]!;
         const ctx = this.ctx(draft, s);
         s.notice = undefined;
+        ctx.player.lastActiveAt = ctx.now; // inactivité des propriétaires
         dropExpiredQuest(ctx);
         if (kind === 'g') this.enter(s, screen.id); // aller à un écran (bannière d'un défi…)
         else if (kind === 'b') this.runButton(ctx, s, screen, path);

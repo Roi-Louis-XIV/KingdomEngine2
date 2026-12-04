@@ -56,7 +56,7 @@ export type Condition =
   | { type: 'knows'; knowledge: Id }
   /** Quête du Royaume accomplie (pour tout le monde). */
   | { type: 'royalQuest'; quest: Id }
-  /** Le joueur est seigneur de ce bâtiment (ou d'un lieu quelconque si building est omis). */
+  /** Le joueur est propriétaire de ce bâtiment (ou d'un bâtiment quelconque si building est omis). */
   | { type: 'lord'; building?: Id };
 
 // ---------------------------------------------------------------------------
@@ -855,9 +855,13 @@ export interface AdsModule {
 }
 
 /**
- * Seigneurie : un joueur achète le titre de seigneur du bâtiment (l'argent va au Roi). Il touche une part de
- * chaque vente du lieu (boutique) et la taxe du marché des échoppes, et paie un impôt au Roi à chaque période.
- * Impôt impayé plus de `graceMissed` fois de suite : il perd son titre.
+ * Titre de propriété : un joueur achète le bâtiment à la Couronne. Toutes ses ventes lui reviennent (boutique,
+ * taxe du marché des échoppes) ; il paie la paie des employés (productions), les commandes de réapprovisionnement,
+ * les rachats aux joueurs et son fournisseur (PNJ), et l'impôt du Roi à chaque période.
+ * Personne ne peut le lui racheter tant qu'il est actif et paie ses impôts. Inactif `forSaleDays` jours (ou impôt
+ * impayé) : le bâtiment est à vendre, il en reste propriétaire jusqu'à ce qu'on l'achète (l'argent va à la
+ * Couronne). Inactif `crownDays` jours (ou trop d'impayés) : il perd son titre, le bâtiment passe sous la tutelle
+ * du Roi (toujours à vendre).
  */
 export interface LordshipModule {
   type: 'lordship';
@@ -874,14 +878,32 @@ export interface LordshipModule {
   tax: number;
   /** Durée d'une période en heures (défaut 24). */
   periodHours?: number;
-  /** Part des ventes de la boutique du lieu versée au seigneur, en % (défaut 10). */
+  /** Part des ventes de la boutique du lieu versée au propriétaire, en % (défaut 100). */
   sharePercent?: number;
-  /** Impôts impayés tolérés avant de perdre le titre (défaut 1). */
+  /** Impôts impayés tolérés avant de perdre le titre (défaut 1 ; dès le premier, le bâtiment est à vendre). */
   graceMissed?: number;
+  /** Jours sans jouer avant que le bâtiment soit à vendre (défaut 7), puis avant la tutelle du Roi (défaut 14). */
+  forSaleDays?: number;
+  crownDays?: number;
+  /** Fournisseur (PNJ) que le propriétaire engage : il livre chaque période la quantité choisie, payée au prix fort. */
+  supplier?: SupplierDef;
   /** Seigneuries au plus par joueur, tous lieux confondus (défaut 1). */
   maxPerPlayer?: number;
   /** Titre réservé à… (niveau, quête…). */
   when?: Condition;
+}
+
+export interface SupplierDef {
+  name: string;
+  emoji?: string;
+  /** Réserve livrée. */
+  inventory: Id;
+  /** Prix = valeur de l'objet × facteur (défaut 2), au moins 1. */
+  priceFactor?: number;
+  /** Objets proposés (défaut : ceux qui ont une cible dans la réserve). */
+  items?: Id[];
+  /** Quantité au plus par objet et par livraison (défaut 50). */
+  maxPerDay?: number;
 }
 
 /**
@@ -1278,8 +1300,10 @@ export type WidgetDef =
   | { kind: 'contracts.board'; contracts: Id; accent?: number }
   /** Petites annonces entre joueurs (module ads). */
   | { kind: 'ads.board'; ads: Id; accent?: number }
-  /** Seigneurie du bâtiment : titre, revenus, impôt du Roi (module lordship). */
+  /** Titre de propriété du bâtiment : achat, comptes, fournisseur, impôt du Roi (module lordship). */
   | { kind: 'lordship.manor'; lordship: Id; accent?: number }
+  /** Mes bâtiments : l'état de ceux que possède le joueur (ventes, dépenses, réserve, impôt). */
+  | { kind: 'player.properties'; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */

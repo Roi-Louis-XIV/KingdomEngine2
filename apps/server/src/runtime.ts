@@ -192,6 +192,24 @@ export class Runtimes {
     return r.summary;
   }
 
+  /** Studio (le Roi) : versement du Trésor de la Couronne à un habitant. */
+  adminTreasury(serverId: string, account: Account, playerId: string, stat: string, amount: number, reason?: string): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = engine.adminTreasury(playerId, stat, amount, reason);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    const summary = `${this.playerName(serverId, playerId)} : ${r.summary}`;
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'treasury', summary, { playerId, stat, amount });
+    this.platform.logActivity(serverId, playerId, null, `👑 Trésor de la Couronne (${account.displayName}) : ${r.summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return summary;
+  }
+
   /** Studio : intervention simple sur l'état (retirer une commande, un titre…), journalisée. */
   adminControl(serverId: string, account: Account, action: string, fn: (e: Engine) => string): string {
     const engine = this.require(serverId);

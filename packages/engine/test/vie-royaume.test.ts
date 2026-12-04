@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Engine, currentOffers, validateWorld, type WorldDef } from '../src/index.ts';
 import { validateRendered } from '../src/components.ts';
-import { Clock, Player, seeded } from './harness.ts';
+import { Clock, Player, loadWorld, makeEngine, seeded } from './harness.ts';
 
 const H = 3_600_000;
 
@@ -48,11 +48,13 @@ function world(): WorldDef {
           { type: 'inventory', id: 'reserve', name: 'Réserve', initial: { buche: 2 }, targets: { buche: 30, pierre: 5 }, max: 40 },
           { type: 'contracts', id: 'commandes', name: 'Commandes', currency: 'ecus', inventory: 'reserve', batch: 10, bonusPercent: 50, holdMinutes: 60 },
           { type: 'shop', id: 'boutique', name: 'Boutique', inventory: 'reserve', currency: 'ecus', offers: [{ id: 'b', name: 'Bûche', stockItem: 'buche', price: 10, effects: [], takeaway: { item: 'buche', surcharge: 0 } }] },
-          { type: 'lordship', id: 'seigneurie', name: 'Seigneurie', currency: 'ecus', price: 40, tax: 5, sharePercent: 20 },
+          { type: 'lordship', id: 'seigneurie', name: 'Propriété', currency: 'ecus', price: 40, tax: 5, supplier: { name: 'Le charretier', emoji: '🐴', inventory: 'reserve' } },
         ],
         screens: [
           { id: 'commandes', name: 'Commandes', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'contracts.board', contracts: 'commandes' } }] },
           { id: 'manoir', name: 'Seigneurie', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'lordship.manor', lordship: 'seigneurie' } }] },
+          { id: 'fiche', name: 'Fiche', blocks: [{ type: 'widget', widget: { kind: 'player.sheet', stats: ['ecus'] } }] },
+          { id: 'biens', name: 'Mes bâtiments', blocks: [{ type: 'widget', widget: { kind: 'player.properties' } }] },
         ],
         homeScreen: 'commandes',
       },
@@ -192,62 +194,118 @@ test('annonces : je cherche (argent mis de côté), je vends (objets mis de côt
   assert.equal(engine.player('a')!.items.pierre, 8);
 });
 
-test('seigneurie : titre acheté au Roi, part des ventes et taxe du marché, impôt, titre perdu faute de payer', () => {
+test('propriété : achat à la Couronne, pas à vendre tant que le propriétaire joue et paie, ventes à lui, fournisseur payé par lui', () => {
   const { clock, engine } = setup();
-  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 45 }]);
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 200 }]);
+  engine.adminApply('b', undefined, [{ type: 'stat.set', stat: 'ecus', value: 500 }, { type: 'item.give', item: 'buche', qty: 20 }]);
   const a = new Player(engine, 'a', 'scierie', 'Alice');
   a.goto('manoir');
-  assert.match(a.text, /Le titre est libre/);
-  assert.match(a.text, /touche \*\*20 %\*\* des ventes du lieu/);
+  assert.match(a.text, /À vendre\*\* : le Roi n’a encore vendu ce titre à personne/);
+  assert.match(a.text, /touche \*\*toutes les ventes\*\* du lieu/);
   assert.deepEqual(validateRendered(a.message), []);
-  const r = engine.interact('a', a.buttonId(/Devenir Seigneur de Scierie/));
-  assert.ok(r.events?.some((e) => e.type === 'announce' && /Alice devient \*\*Seigneur de Scierie\*\*/.test(e.text)));
-  assert.equal(engine.player('a')!.stats.ecus, 5);
+  const r = engine.interact('a', a.buttonId(/Acheter Scierie/));
+  assert.ok(r.events?.some((e) => e.type === 'announce' && /Alice achète \*\*Scierie\*\*/.test(e.text)));
+  assert.equal(engine.player('a')!.stats.ecus, 160);
   assert.equal(engine.snapshot().treasury, 40);
-  // Un seul titre par joueur.
-  engine.adminApply('a', undefined, [{ type: 'stat.add', stat: 'ecus', amount: 100 }]);
-  const ap = new Player(engine, 'a', 'place', 'Alice');
-  ap.goto('manoir');
-  assert.match(engine.interact('a', ap.buttonId(/Devenir/)).notice ?? '', /déjà seigneur ailleurs/);
-  engine.adminApply('a', undefined, [{ type: 'stat.add', stat: 'ecus', amount: -100 }]);
-  // Impôt : 5 écus prélevés à chaque période.
-  clock.advance(24 * 3600);
-  let ev = engine.tick();
-  assert.ok(ev.some((e) => e.type === 'player.dm' && /Impôt du Roi payé pour \*\*Scierie\*\* : −5 écus/.test(e.text)));
-  assert.equal(engine.player('a')!.stats.ecus, 0);
-  // Bourse vide : un impayé toléré, au second le titre est perdu.
-  clock.advance(24 * 3600);
-  ev = engine.tick();
-  assert.ok(ev.some((e) => e.type === 'player.dm' && /impayé/.test(e.text)));
-  clock.advance(24 * 3600);
-  ev = engine.tick();
-  assert.ok(ev.some((e) => e.type === 'announce' && /Alice perd son titre de Seigneur de Scierie/.test(e.text)));
-  assert.equal(engine.snapshot().lords?.scierie, undefined);
+  assert.match(a.refresh().text, /c’est toi[\s\S]*Tout est en ordre/);
+  assert.deepEqual(validateRendered(a.message), []);
+  // Bob ne peut pas racheter : Alice joue et paie.
+  const b = new Player(engine, 'b', 'scierie', 'Bob');
+  b.goto('manoir');
+  assert.match(b.text, /appartient à \*\*Alice\*\*[\s\S]*n’est pas à vendre/);
+  assert.ok(!b.buttons.some((x) => /Acheter/.test(x)));
+  // Le fournisseur : 5 pierres par jour, à 6 écus (valeur 3 × 2), payées par Alice.
+  let x = engine.interact('a', a.refresh().selectId(/Commander au fournisseur/), ['pierre']);
+  x = engine.interact('a', x.modal!.customId, ['5']);
+  assert.match(x.notice ?? '', /Le charretier livrera 5 × 🪨 Pierre chaque jour, à 6 écus pièce/);
+  engine.tick();
+  assert.equal(engine.snapshot().inventories['scierie/reserve']!.pierre, 5);
+  assert.equal(engine.player('a')!.stats.ecus, 130);
+  // Commandes du lieu : c'est Alice qui paie Bob.
+  const id = b.goto('commandes').options(/Accepter une commande/).find((o) => /Bûche/.test(o.label))!.value;
+  engine.interact('b', b.selectId(/Accepter une commande/), [id]);
+  x = engine.interact('b', b.refresh().buttonId(/Livrer 10/));
+  assert.match(x.notice ?? '', /\+30 écus[\s\S]*Prime : \+15 écus/);
+  assert.equal(engine.player('a')!.stats.ecus, 130 - 45);
+  // La fiche du joueur montre l'état de ses bâtiments.
+  a.goto('fiche');
+  assert.match(a.text, /🏠 \*\*Mes bâtiments :\*\* Scierie ✅ \(\+0\/−75\)/);
+  a.goto('biens');
+  assert.match(a.text, /🏠 Mes bâtiments[\s\S]*Scierie\*\* — ✅ en ordre[\s\S]*−75 écus de dépenses \(paie 0, commandes 45, rachats 0, fournisseur 30\)/);
+  assert.deepEqual(validateRendered(a.message), []);
+  // Commandes arrêtées par le propriétaire : plus de commande automatique.
+  engine.interact('a', a.goto('manoir').buttonId(/Arrêter les commandes/));
+  // Une semaine sans venir (impôts payés) : à vendre, mais toujours à Alice.
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 1000 }]);
+  engine.closeSessionsOf('a');
+  for (let d = 0; d < 7; d++) {
+    clock.advance(24 * 3600);
+    engine.tick();
+  }
+  const ev = engine.tick();
+  void ev;
+  assert.ok(engine.snapshot().lords!.scierie!.forSale, 'à vendre après 7 jours');
+  assert.equal(engine.snapshot().lords!.scierie!.player, 'a');
+  // Bob l'achète : l'argent va à la Couronne, Alice est prévenue.
+  b.goto('manoir');
+  assert.match(b.text, /À vendre\*\* : Alice ne vient plus/);
+  const buy = engine.interact('b', b.buttonId(/Acheter Scierie/));
+  assert.ok(buy.events?.some((e) => e.type === 'player.dm' && e.player === 'a' && /Bob\*\* a acheté \*\*Scierie\*\*/.test(e.text)));
+  assert.equal(engine.snapshot().lords!.scierie!.player, 'b');
+  assert.ok(engine.snapshot().treasury! >= 80 + 35, 'deux ventes et les impôts');
 });
 
-test('seigneurie : le seigneur de la Place touche la taxe du marché des échoppes', () => {
-  const { engine } = setup();
-  engine.adminApply('s', undefined, [{ type: 'stat.set', stat: 'ecus', value: 50 }]);
-  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 5 }]);
-  engine.adminApply('b', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }]);
-  const s = new Player(engine, 's', 'place', 'Sire');
-  s.goto('manoir');
-  engine.interact('s', s.buttonId(/Devenir/));
-  const a = new Player(engine, 'a', 'place', 'Alice');
-  a.goto('echoppes');
-  a.click('Bâtir mon échoppe');
-  engine.interact('a', a.buttonId('Construire maintenant'));
-  let r = engine.interact('a', a.refresh().selectId(/Ranger un objet/), ['pain']);
-  engine.interact('a', r.modal!.customId, ['5']);
-  r = engine.interact('a', a.refresh().selectId(/Mettre en vente/), ['pain']);
-  engine.interact('a', r.modal!.customId, ['5', '10']);
-  const b = new Player(engine, 'b', 'place', 'Bob');
-  b.goto('echoppes');
-  r = engine.interact('b', b.selectId(/Acheter/), ['a|pain']);
-  engine.interact('b', r.modal!.customId, ['5']);
-  assert.equal(engine.player('a')!.stats.ecus, 45);
-  assert.equal(engine.player('s')!.stats.ecus, 5, 'la taxe de 10 % (5 écus) va au seigneur');
-  assert.equal(engine.snapshot().lords?.place?.earned, 5);
+test('propriété : inactif deux semaines, le bâtiment passe sous la tutelle du Roi ; impôt impayé, à vendre jusqu’au paiement', () => {
+  const { clock, engine } = setup();
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 1000 }]);
+  const a = new Player(engine, 'a', 'scierie', 'Alice');
+  engine.interact('a', a.goto('manoir').buttonId(/Acheter/));
+  engine.closeSessionsOf('a');
+  const all: string[] = [];
+  for (let d = 0; d < 15; d++) {
+    clock.advance(24 * 3600);
+    for (const e of engine.tick()) if (e.type === 'announce') all.push(e.text);
+  }
+  assert.ok(all.some((t) => /Scierie\*\* est à vendre : Alice ne vient plus/.test(t)));
+  assert.ok(all.some((t) => /Scierie\*\* passe sous la tutelle du Roi : Alice perd son titre/.test(t)));
+  assert.equal(engine.snapshot().lords?.scierie, undefined);
+  assert.equal(engine.snapshot().crown?.scierie?.from, 'Alice');
+  // Impôt impayé : à vendre, puis titre perdu au second.
+  const { clock: c2, engine: e2 } = setup();
+  e2.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 40 }]);
+  const a2 = new Player(e2, 'a', 'scierie', 'Alice');
+  e2.interact('a', a2.goto('manoir').buttonId(/Acheter/));
+  c2.advance(24 * 3600);
+  e2.interact('a', a2.refresh().buttonId(/Actualiser|Arrêter les commandes/));
+  e2.tick();
+  assert.equal(e2.snapshot().lords!.scierie!.missed, 1);
+  assert.ok(e2.snapshot().lords!.scierie!.forSale);
+  // Payer en retard retire la vente.
+  e2.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 5 }]);
+  e2.interact('a', a2.refresh().buttonId(/Payer l’impôt en retard/));
+  assert.equal(e2.snapshot().lords!.scierie!.forSale, undefined);
+});
+
+test('propriété : la paie des cuisiniers sort de la bourse du propriétaire', () => {
+  const w = loadWorld();
+  const tav = w.buildings.find((b) => b.id === 'taverne')!;
+  tav.modules.push({ type: 'lordship', id: 'titre', name: 'Titre', currency: 'ecus', price: 10, tax: 1 });
+  const cuisine = tav.modules.find((m) => m.type === 'production' && m.id === 'cuisine')!;
+  if (cuisine.type === 'production') cuisine.recipes[0]!.pay = { stat: 'ecus', amount: 7 };
+  tav.screens.push({ id: 'titre', name: 'Titre', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'lordship.manor', lordship: 'titre' } }] });
+  const { engine, clock } = makeEngine(w);
+  engine.adminApply('patron', undefined, [{ type: 'stat.set', stat: 'ecus', value: 15 }]);
+  const pat = new Player(engine, 'patron', 'taverne', 'Le patron');
+  engine.interact('patron', pat.goto('titre').buttonId(/Acheter/));
+  const cook = new Player(engine, 'alice', 'taverne', 'Alice');
+  cook.click('Devenir cuisinier').click('Accepter le métier');
+  const before = engine.player('alice')!.stats.ecus ?? 0;
+  cook.click('Cuisiner').choose(/recette réalisable/, 'soupe').click('Lancer la production');
+  clock.advance(61);
+  cook.refresh().click('Récupérer');
+  assert.match(cook.text, /\+5 écus de paie\. ⚠️ Le propriétaire n’a pu te payer que 5 écus sur 7 écus/);
+  assert.equal((engine.player('alice')!.stats.ecus ?? 0) - before, 5);
+  assert.equal(engine.player('patron')!.stats.ecus, 0);
 });
 
 test('gazette : nouvelles et habitants à l’honneur, publiée une fois par jour à l’heure dite, rien les jours calmes', () => {
@@ -302,4 +360,18 @@ test('quêtes : tirage sans remise, chaque quête finit par être proposée avan
     engine.interact('a', a.refresh().buttonId(/Nouveau tirage|Autres quêtes|tirage/i));
   }
   assert.deepEqual([...new Set(seen)].sort(), ['q0', 'q1', 'q2', 'q3', 'q4', 'q5'], `les 6 quêtes en 3 tirages de 2 : ${seen.join(',')}`);
+});
+
+test('trésor de la Couronne : distinct des bourses, le Roi y verse à un habitant depuis le Studio', () => {
+  const { engine } = setup();
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }]);
+  const a = new Player(engine, 'a', 'scierie', 'Alice');
+  engine.interact('a', a.goto('manoir').buttonId(/Acheter/));
+  assert.equal(engine.treasury(), 40);
+  assert.throws(() => engine.adminTreasury('a', 'ecus', 50), /n’a que 40/);
+  const r = engine.adminTreasury('a', 'ecus', 30, 'pour la fête');
+  assert.match(r.summary, /Versement de 30 écus \(Trésor : 10\) : pour la fête/);
+  assert.ok(r.events.some((e) => e.type === 'player.dm' && /Le Roi te verse \*\*30 écus\*\*/.test(e.text)));
+  assert.equal(engine.player('a')!.stats.ecus, 90);
+  assert.equal(engine.treasury(), 10);
 });

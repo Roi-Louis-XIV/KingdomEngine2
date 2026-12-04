@@ -42,7 +42,7 @@ import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } fr
 import { renderStalls, handleStalls } from './stalls.ts';
 import { renderContracts, handleContracts } from './contracts.ts';
 import { renderAds, handleAds } from './ads.ts';
-import { renderLordship, handleLordship, lordIncome } from './lords.ts';
+import { renderLordship, handleLordship, lordIncome, ownerPay, ownedLine, ownedSummary } from './lords.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -787,6 +787,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
 
     case 'player.sheet': {
       const lines = ['### 🧾 Ta fiche'];
+      // Bâtiments possédés : une ligne (le détail est sur l'écran « Mes bâtiments », widget player.properties).
+      const owned = ownedLine(ctx);
+      if (owned) lines.push(owned);
       for (const id of w.stats) {
         const def = findStat(ctx.world, id);
         if (!def) continue;
@@ -903,6 +906,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
 
     case 'lordship.manor':
       return renderLordship(env, findModule(ctx.building, w.lordship, 'lordship'), w.accent);
+
+    case 'player.properties':
+      return [box(ownedSummary(ctx)?.slice(0, 3500) ?? '### 🏠 Mes bâtiments\n*Tu ne possèdes aucun bâtiment. Les lieux qui vendent ont un titre de propriété (👑 Propriété) à acheter à la Couronne.*', w.accent)];
 
     case 'combat.arena':
       return w.openScreen
@@ -1327,18 +1333,26 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       }
       // Récupération : sorties dans la réserve, XP au récupérateur.
       const recipe = prod.recipes.find((r) => r.id === s.recipe);
+      let wage = 0;
+      let unpaid = '';
       stations[i] = null;
       st.selected = -1;
       if (recipe) {
         for (const [it, q] of Object.entries(recipe.outputs)) applyAction(ctx, { type: 'item.give', item: it, qty: q, inventory: prod.outputInventory });
         const xp = (recipe.xp ?? prod.xp).collect;
         if (prod.job && xp) applyAction(ctx, { type: 'job.xp', job: prod.job, amount: xp });
-        if (recipe.pay?.amount) applyAction(ctx, { type: 'stat.add', stat: recipe.pay.stat, amount: recipe.pay.amount });
+        if (recipe.pay?.amount) {
+          // Bâtiment possédé : la paie sort de la bourse du propriétaire (ce qu'il peut payer).
+          const byOwner = ownerPay(ctx, ctx.building, recipe.pay.stat, recipe.pay.amount, 'wages', false);
+          wage = byOwner ?? recipe.pay.amount;
+          if (wage) applyAction(ctx, { type: 'stat.add', stat: recipe.pay.stat, amount: wage });
+          if (byOwner !== null && byOwner < recipe.pay.amount) unpaid = ` ⚠️ Le propriétaire n’a pu te payer que ${money(ctx, recipe.pay.stat, byOwner)} sur ${money(ctx, recipe.pay.stat, recipe.pay.amount)}.`;
+        }
         questTag(ctx, `production:${ctx.building.id}/${recipe.id}`);
       }
       const job = prod.job ? findJob(ctx.world, prod.job)?.name : '';
       const xp = recipe ? (recipe.xp ?? prod.xp).collect : 0;
-      const pay = recipe?.pay?.amount ? ` +${money(ctx, recipe.pay.stat, recipe.pay.amount)} de paie.` : '';
+      const pay = (wage ? ` +${money(ctx, recipe!.pay!.stat, wage)} de paie.` : '') + unpaid;
       return {
         notice: `✅ ${recipe?.name ?? 'Production'} récupéré !${xp && job ? ` +${xp} XP ${job.toLowerCase()}.` : ''}${pay}${s.by !== ctx.playerId ? ` Lancé par <@${s.by}>.` : ''}`,
       };
@@ -1408,6 +1422,8 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         const inv = inventoryOf(ctx, buy.inventory);
         const before = inv[item] ?? 0;
         const amount = buybackQuote(buy, item, before, qty, targetOf(ctx, buy.inventory, item));
+        // Bâtiment possédé : c'est son propriétaire qui rachète (refusé si sa bourse ne suffit pas).
+        ownerPay(ctx, ctx.building, buy.currency, amount, 'buyback', true);
         applyAction(ctx, { type: 'item.take', item, qty });
         applyAction(ctx, { type: 'item.give', item, qty, inventory: buy.inventory });
         applyAction(ctx, { type: 'stat.add', stat: buy.currency, amount });
@@ -1565,7 +1581,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
     case 'ads.board':
       return handleAds(env, findModule(ctx.building, w.ads, 'ads'), verb, arg, values);
     case 'lordship.manor':
-      return handleLordship(env, findModule(ctx.building, w.lordship, 'lordship'), verb);
+      return handleLordship(env, findModule(ctx.building, w.lordship, 'lordship'), verb, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

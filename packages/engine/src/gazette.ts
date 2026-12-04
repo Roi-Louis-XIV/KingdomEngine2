@@ -101,10 +101,11 @@ export function composeGazette(world: WorldDef, state: WorldState, now: number, 
     sum('contract') ? `${sum('contract')} commande${sum('contract') > 1 ? 's' : ''} remplie${sum('contract') > 1 ? 's' : ''}` : '',
     g?.sales ? `${g.sales} pièces échangées entre habitants` : '',
     g?.taxes ? `${g.taxes} pièces d’impôt pour le Roi` : '',
+    state.treasury ? `trésor de la Couronne : ${state.treasury} pièces` : '',
   ].filter(Boolean);
   out.push('', '## 📊 Le Royaume en chiffres', figures.join(' · '));
   const lords = Object.entries(state.lords ?? {});
-  if (lords.length) out.push('', '## 👑 Les seigneurs', lords.map(([b, l]) => `${l.name} (${world.buildings.find((x) => x.id === b)?.name ?? b})`).join(' · '));
+  if (lords.length) out.push('', '## 👑 Les propriétaires', lords.map(([b, l]) => `${l.name} (${world.buildings.find((x) => x.id === b)?.name ?? b})`).join(' · '));
   if (def.outro) out.push('', def.outro.replace(/\{date\}/g, date));
   return out.join('\n');
 }
