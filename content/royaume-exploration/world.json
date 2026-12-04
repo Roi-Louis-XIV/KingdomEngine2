@@ -4,6 +4,9 @@
   "name": "Le Royaume — exploration",
   "description": "Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble. (Mode test rapide : environ 20 secondes pour chaque action.)",
   "settings": {
+    "bag": {
+      "capacity": 60
+    },
     "maxActiveJobs": 1,
     "maxActivities": 1,
     "hideAboveLevel": true,
@@ -1260,6 +1263,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "sac",
+      "name": "Sac de cuir",
+      "emoji": "🎒",
+      "category": "Outils",
+      "description": "Agrandit ton sac de 40 places.",
+      "baseValue": 40,
+      "bagBonus": 40
+    },
+    {
+      "id": "charrette",
+      "name": "Charrette à bras",
+      "emoji": "🛒",
+      "category": "Outils",
+      "description": "Agrandit ton sac de 100 places.",
+      "baseValue": 150,
+      "bagBonus": 100,
+      "bulk": 0
     }
   ],
   "modifiers": [
@@ -5420,11 +5442,13 @@
           "id": "reserve",
           "name": "Réserve du village",
           "emoji": "📦",
+          "max": 80,
           "initial": {
             "pain": 30,
             "corde": 4,
             "buche": 20,
-            "pierre": 20
+            "pierre": 20,
+            "sac": 3
           },
           "targets": {
             "buche": 60,
@@ -5476,6 +5500,38 @@
               "takeaway": {
                 "item": "corde",
                 "surcharge": 0
+              }
+            },
+            {
+              "id": "sac",
+              "name": "Sac de cuir (+40 places)",
+              "emoji": "🎒",
+              "category": "Outils",
+              "stockItem": "sac",
+              "price": 40,
+              "effects": [],
+              "takeaway": {
+                "item": "sac",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "charrette",
+              "name": "Charrette à bras (+100 places)",
+              "emoji": "🛒",
+              "category": "Outils",
+              "stockItem": "charrette",
+              "price": 150,
+              "effects": [],
+              "takeaway": {
+                "item": "charrette",
+                "surcharge": 0
+              },
+              "when": {
+                "type": "buildingLevel",
+                "building": "place",
+                "op": "gte",
+                "value": 2
               }
             },
             {
@@ -5653,6 +5709,59 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "vendre"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer la Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -6027,7 +6136,32 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Place pavée",
+          "description": "Des pavés, un grand entrepôt : la réserve contient bien plus, et le colporteur vend des charrettes.",
+          "costs": {
+            "pierre": 30,
+            "planche": 10
+          },
+          "max": {
+            "reserve": 150
+          }
+        },
+        {
+          "name": "Grand marché",
+          "description": "Le cœur marchand du Royaume : une réserve immense.",
+          "costs": {
+            "pierre": 50,
+            "planche": 30,
+            "lingot": 5
+          },
+          "max": {
+            "reserve": 300
+          }
+        }
+      ]
     },
     {
       "id": "camp-oree",
@@ -7319,6 +7453,60 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "grand-chene",
+              "name": "Abattre un grand chêne",
+              "emoji": "🌳",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -10
+                }
+              ],
+              "job": {
+                "id": "bucheron",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 80,
+                  "label": "10 bûches",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "buche",
+                      "qty": 10
+                    }
+                  ]
+                },
+                {
+                  "weight": 20,
+                  "label": "10 bûches et un nid de plumes",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "buche",
+                      "qty": 10
+                    },
+                    {
+                      "type": "item.give",
+                      "item": "plume",
+                      "qty": 2
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "buildingLevel",
+                "building": "camp",
+                "op": "gte",
+                "value": 2
+              }
             }
           ]
         },
@@ -7370,10 +7558,63 @@
                   }
                 },
                 {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -7480,7 +7721,29 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "buche": 15,
+            "pierre": 8
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 15,
+            "pierre": 15
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ]
     },
     {
       "id": "scierie",
@@ -7535,6 +7798,50 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "serie",
+              "name": "Scier en série",
+              "emoji": "🪚",
+              "description": "6 bûches → 8 planches",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -8
+                },
+                {
+                  "type": "item.take",
+                  "item": "buche",
+                  "qty": 6
+                }
+              ],
+              "job": {
+                "id": "artisan",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "8 planches",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "planche",
+                      "qty": 8
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "buildingLevel",
+                "building": "scierie",
+                "op": "gte",
+                "value": 2
+              }
             }
           ]
         },
@@ -7586,10 +7893,63 @@
                   }
                 },
                 {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -7696,7 +8056,30 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "buche": 20,
+            "pierre": 10
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 20,
+            "pierre": 20,
+            "lingot": 2
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ]
     },
     {
       "id": "moulin",
@@ -7794,6 +8177,55 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "fournee",
+              "name": "Grande fournée",
+              "emoji": "🥖",
+              "description": "3 farines + 2 bûches → 12 pains",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -6
+                },
+                {
+                  "type": "item.take",
+                  "item": "farine",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "buche",
+                  "qty": 2
+                }
+              ],
+              "job": {
+                "id": "cuisinier",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "12 pains",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "pain",
+                      "qty": 12
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "buildingLevel",
+                "building": "moulin",
+                "op": "gte",
+                "value": 2
+              }
             }
           ]
         },
@@ -7845,10 +8277,63 @@
                   }
                 },
                 {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -7955,7 +8440,30 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 10,
+            "pierre": 10
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 20,
+            "pierre": 20,
+            "lingot": 2
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ]
     },
     {
       "id": "port",
@@ -8026,6 +8534,76 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "large",
+              "name": "Pêcher au large",
+              "emoji": "⛵",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -10
+                }
+              ],
+              "job": {
+                "id": "pecheur",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 70,
+                  "label": "8 poissons",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "poisson",
+                      "qty": 8
+                    }
+                  ]
+                },
+                {
+                  "weight": 25,
+                  "label": "8 poissons et une plume de goéland",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "poisson",
+                      "qty": 8
+                    },
+                    {
+                      "type": "item.give",
+                      "item": "plume",
+                      "qty": 1
+                    }
+                  ]
+                },
+                {
+                  "weight": 5,
+                  "label": "Un coffret remonté dans le filet !",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "piece",
+                      "qty": 2
+                    },
+                    {
+                      "type": "item.give",
+                      "item": "gemme",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "buildingLevel",
+                "building": "port",
+                "op": "gte",
+                "value": 2
+              }
             }
           ]
         },
@@ -8077,10 +8655,63 @@
                   }
                 },
                 {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
                   "label": "🔄 Actualiser",
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -8187,7 +8818,30 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 15,
+            "buche": 10
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 15,
+            "corde": 2
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ]
     },
     {
       "id": "taverne",
@@ -8333,7 +8987,8 @@
             "vin_blanc": 12,
             "porto": 12,
             "seau": 50
-          }
+          },
+          "max": 100
         },
         {
           "type": "inventory",
@@ -8359,7 +9014,8 @@
             "soupe_oignon": 8,
             "poulet_miel": 8,
             "assiette_bourreau": 8
-          }
+          },
+          "max": 60
         },
         {
           "type": "shop",
@@ -10371,7 +11027,8 @@
             "bouteille_biere": 15,
             "gamelle_soupe": 8
           },
-          "targets": {}
+          "targets": {},
+          "max": 60
         },
         {
           "type": "shop",
@@ -10839,6 +11496,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -11956,13 +12621,83 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 8936500
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "entrance": {
         "text": "La chaleur du foyer, l’odeur du ragoût et la voix d’Edgar qui couvre tout le reste.",
         "button": "Pousser la porte",
         "buttonEmoji": "🍺"
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "reserve": 200,
+            "plats": 120,
+            "etal": 120
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "reserve": 300,
+            "plats": 180,
+            "etal": 180
+          }
+        }
+      ]
     },
     {
       "id": "mine",
@@ -13346,7 +14081,8 @@
             "minerai_argent": 20,
             "minerai_or": 10,
             "diamant": 3
-          }
+          },
+          "max": 120
         },
         {
           "type": "shop",
@@ -13909,6 +14645,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -14760,6 +15504,43 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 5989488
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "audio": {
@@ -14825,7 +15606,36 @@
           ]
         },
         "volume": 0.5
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 240
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 360
+          }
+        }
+      ]
     },
     {
       "id": "forge",
@@ -18715,7 +19525,8 @@
             "gantelets": 3,
             "eperons": 3,
             "bouclier_heraldique": 3
-          }
+          },
+          "max": 80
         },
         {
           "type": "shop",
@@ -19645,6 +20456,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -20615,6 +21434,43 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 10107677
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "audio": {
@@ -20680,7 +21536,36 @@
           ]
         },
         "volume": 0.5
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 160
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 240
+          }
+        }
+      ]
     },
     {
       "id": "foret",
@@ -21869,7 +22754,8 @@
             "baies": 20,
             "herbes": 20,
             "armoise": 10
-          }
+          },
+          "max": 120
         },
         {
           "type": "shop",
@@ -22277,6 +23163,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -22918,6 +23812,72 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 4156229
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 240
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 360
+          }
         }
       ]
     },
@@ -23962,7 +24922,8 @@
             "cerises": 20,
             "oignon": 20,
             "fromage": 15
-          }
+          },
+          "max": 80
         },
         {
           "type": "shop",
@@ -24389,6 +25350,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -24949,6 +25918,43 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 11570479
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "audio": {
@@ -25004,7 +26010,36 @@
           ]
         },
         "volume": 0.5
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 160
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 240
+          }
+        }
+      ]
     },
     {
       "id": "pont",
@@ -25503,7 +26538,8 @@
             "anguille": 15,
             "brochet": 10,
             "carpe_doree": 2
-          }
+          },
+          "max": 80
         },
         {
           "type": "shop",
@@ -25907,6 +26943,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
                     }
                   }
                 }
@@ -26530,6 +27574,43 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 3894927
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "audio": {
@@ -26584,7 +27665,36 @@
           ]
         },
         "volume": 0.5
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 160
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 240
+          }
+        }
+      ]
     },
     {
       "id": "eglise",
@@ -27030,7 +28140,8 @@
             "cierge": 30,
             "eau_benite": 30
           },
-          "targets": {}
+          "targets": {},
+          "max": 60
         },
         {
           "type": "shop",
@@ -27363,6 +28474,14 @@
                       "goto": "accueil"
                     }
                   }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
                 }
               ]
             }
@@ -27668,6 +28787,43 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 7232154
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "audio": {
@@ -27773,7 +28929,36 @@
           "single": true
         },
         "volume": 0.5
-      }
+      },
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 12,
+            "pierre": 12
+          },
+          "speed": 0.75,
+          "yield": 1.25,
+          "max": {
+            "etal": 120
+          }
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 25,
+            "pierre": 25,
+            "lingot": 3
+          },
+          "speed": 0.6,
+          "yield": 1.5,
+          "max": {
+            "etal": 180
+          }
+        }
+      ]
     }
   ]
 }

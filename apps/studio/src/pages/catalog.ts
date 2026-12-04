@@ -269,6 +269,14 @@ export async function catalogPage(main: HTMLElement, params: string[]) {
           field(w, 'name', { label: 'Nom du monde' }, changed),
           field(w, 'description', { label: 'Description', type: 'textarea' }, changed),
           field(w.settings, 'maxActiveJobs', { label: 'Métiers exercés en même temps', type: 'number', min: 1, max: 10 }, changed),
+          (() => {
+            const bag = { capacity: w.settings.bag?.capacity };
+            return field(bag, 'capacity', { label: 'Sac des joueurs : objets au plus (vide = illimité)', type: 'number', min: 1 }, () => {
+              if (bag.capacity === undefined) delete w.settings.bag;
+              else w.settings.bag = { capacity: Number(bag.capacity) };
+              changed();
+            });
+          })(),
           field(w.settings, 'voiceVolume', { label: 'Volume des voix des personnages (1 = normal, 0,5 = moitié moins fort ; vaut pour tous les bots vocaux)', type: 'number', min: 0.05, max: 2, step: 0.05 }, changed),
           field(w.settings, 'maxActivities', { label: 'Travaux menés de front par joueur (1 = un seul endroit à la fois ; vide = illimité ; les productions ne comptent pas)', type: 'number', min: 1, max: 20 }, changed),
           h(
@@ -376,6 +384,7 @@ function itemsTab(w: WorldDef, changed: () => void, redraw: () => void) {
                 'div',
                 { class: 'form' },
                 h('div', { class: 'row-fields' }, field(it, 'emoji', { label: 'Symbole' }, changed), field(it, 'name', { label: 'Nom' }, changed), field(it, 'category', { label: 'Catégorie' }, changed), field(it, 'baseValue', { label: 'Valeur de référence', type: 'number', min: 0 }, changed)),
+                h('div', { class: 'row-fields' }, field(it, 'bulk', { label: 'Place dans le sac (défaut 1 ; 0 = ne compte pas)', type: 'number', min: 0 }, changed), field(it, 'bagBonus', { label: 'Agrandit le sac de… (sac, charrette)', type: 'number', min: 0 }, changed)),
                 field(it, 'description', { label: 'Description', type: 'textarea' }, changed),
                 h(
                   'label',

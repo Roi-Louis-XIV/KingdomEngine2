@@ -3,7 +3,7 @@ import { isProvided, variantsOf } from './voice/variants.ts';
 import { copyFileSync, mkdirSync, rmSync, statSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { urgency, validateWorld, type Action, type WorldDef } from '../../../packages/engine/src/index.ts';
+import { inventoryMax, urgency, validateWorld, type Action, type WorldDef } from '../../../packages/engine/src/index.ts';
 import { FileReply, type Req, type Router } from './http.ts';
 import { HttpError, ROLE_RANK, slugify, type Account, type Platform, type ServerRole } from './platform.ts';
 import type { Runtimes } from './runtime.ts';
@@ -248,7 +248,8 @@ export function registerApi(router: Router, deps: ApiDeps) {
               text: `${b.name} · ${m.name} : ${critical.length} réserve(s) en rupture ou critique(s).`,
               link: `building:${b.id}`,
             });
-          return { id: m.id, name: m.name, items };
+          const maxQ = inventoryMax({ world: engine!.world, state: snap }, b.id, m.id);
+          return { id: m.id, name: m.name, items, max: maxQ === Infinity ? null : maxQ };
         })
         .filter(Boolean);
       const stations = b.modules
@@ -277,7 +278,11 @@ export function registerApi(router: Router, deps: ApiDeps) {
         })
         .filter(Boolean);
       if (s.guildId && !channels[b.id]?.text) alerts.push({ level: 'info', text: `${b.name} n’a pas encore de salon Discord.`, link: 'discord' });
-      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {} };
+      const level = snap.levels?.[b.id] ?? 1;
+      const up = snap.upgrades?.[b.id];
+      const nextCosts = b.levels?.[level - 1]?.costs;
+      const upgrade = nextCosts ? Math.floor((Object.entries(nextCosts).reduce((a, [i, n]) => a + Math.min(n, up?.progress[i] ?? 0), 0) / Math.max(1, Object.values(nextCosts).reduce((a, n) => a + n, 0))) * 100) : null;
+      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade };
     });
     const players = engine ? engine.playerIds() : [];
     const issues = engine ? validateWorld(engine.world) : [];
@@ -606,6 +611,12 @@ export function registerApi(router: Router, deps: ApiDeps) {
     } catch (e) {
       throw new HttpError(502, (e as Error).message);
     }
+  });
+
+  // Niveau d'un bâtiment (amélioration terminée ou annulée à la main).
+  router.post('/api/servers/:id/buildings/:bid/level', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminLevel(s.id, me(r), r.params.bid!, Number(r.body.level)) };
   });
 
   // Secours : replacer un joueur sur une case de la carte.

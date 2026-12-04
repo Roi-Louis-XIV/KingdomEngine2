@@ -42,8 +42,11 @@ function activity(id, name, emoji, o) {
     ...(o.job ? { job: { id: o.job, xp: o.jobXp ?? 6 } } : {}),
     rolls: 1,
     results: o.results ?? [{ weight: 1, label: o.label ?? name, actions: o.actions ?? [] }],
+    ...(o.when ? { when: o.when } : {}),
   };
 }
+/** Réservé à un niveau du bâtiment (amélioration). */
+const atLevel = (building, value) => ({ type: 'buildingLevel', building, op: 'gte', value });
 
 // ---------------------------------------------------------------------------
 // Statistiques, objets, métiers
@@ -73,6 +76,9 @@ const items = [
   { id: 'poisson', name: 'Poisson', emoji: '🐟', category: 'Vivres', consumable: food(10) },
   { id: 'pain', name: 'Pain', emoji: '🍞', category: 'Vivres', consumable: food(25) },
   { id: 'soupe', name: 'Soupe', emoji: '🥣', category: 'Vivres', consumable: food(35) },
+  // Sac limité (Louis, 4 décembre) : de quoi l'agrandir.
+  { id: 'sac', name: 'Sac de cuir', emoji: '🎒', category: 'Outils', description: 'Agrandit ton sac de 40 places.', baseValue: 40, bagBonus: 40 },
+  { id: 'charrette', name: 'Charrette à bras', emoji: '🛒', category: 'Outils', description: 'Agrandit ton sac de 100 places.', baseValue: 150, bagBonus: 100, bulk: 0 },
 ];
 
 const jobs = [
@@ -272,15 +278,24 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
           notice(),
           widget({ kind: 'activity.board', activity: 'travaux', accent: ACCENT }),
           ...(extra.blocks ?? []),
-          buttons([go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'accueil')]),
+          buttons([go('🎒 Mon inventaire', 'inventaire'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
         ],
       },
+      upgradeScreen(ACCENT),
       ...commonScreens(ACCENT),
       ...(extra.screens ?? []),
     ],
     homeScreen: 'accueil',
+    ...(extra.levels ? { levels: extra.levels } : {}),
   };
 }
+/** Écran « Améliorer » : chantier collectif vers le niveau suivant. */
+const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'ameliorer')])] });
+/** Deux niveaux d'amélioration : travaux plus rapides et plus rentables. */
+const workshopLevels = (l2, l3, max) => [
+  { name: 'Agrandi', description: 'Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.', costs: l2, speed: 0.75, yield: 1.25, ...(max ? { max: max(2) } : {}) },
+  { name: 'Renommé', description: 'Le meilleur de la région : encore plus vite, encore plus.', costs: l3, speed: 0.6, yield: 1.5, ...(max ? { max: max(3) } : {}) },
+];
 
 // Camp de bûcherons (demandé par Louis) : seulement couper du bois, en forêt. Peu cher : c'est souvent le premier chantier.
 const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.', [
@@ -293,14 +308,26 @@ const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un
       { weight: 30, label: '5 bûches', actions: [give('buche', 5)] },
     ],
   }),
-]);
+  activity('grand-chene', 'Abattre un grand chêne', '🌳', {
+    duration: 240,
+    costs: [energy(10)],
+    job: 'bucheron',
+    when: atLevel('camp', 2),
+    results: [
+      { weight: 80, label: '10 bûches', actions: [give('buche', 10)] },
+      { weight: 20, label: '10 bûches et un nid de plumes', actions: [give('buche', 10), give('plume', 2)] },
+    ],
+  }),
+], { levels: workshopLevels({ buche: 15, pierre: 8 }, { planche: 15, pierre: 15 }) });
 const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie : ici, les bûches deviennent des planches.', [
   activity('scier', 'Scier des planches', '🪚', { duration: 120, costs: [energy(6), take('buche', 2)], job: 'artisan', actions: [give('planche', 2)], label: '2 planches', description: '2 bûches → 2 planches' }),
-]);
+  activity('serie', 'Scier en série', '🪚', { duration: 240, costs: [energy(8), take('buche', 6)], job: 'artisan', actions: [give('planche', 8)], label: '8 planches', description: '6 bûches → 8 planches', when: atLevel('scierie', 2) }),
+], { levels: workshopLevels({ buche: 20, pierre: 10 }, { planche: 20, pierre: 20, lingot: 2 }) });
 const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent : farine et pain chaud.', [
   activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('gerbe', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
   activity('cuire', 'Cuire du pain', '🍞', { duration: 150, costs: [energy(3), take('farine', 1), take('buche', 1)], job: 'cuisinier', actions: [give('pain', 3)], label: '3 pains', description: '1 farine + 1 bûche → 3 pains' }),
-]);
+  activity('fournee', 'Grande fournée', '🥖', { duration: 300, costs: [energy(6), take('farine', 3), take('buche', 2)], job: 'cuisinier', actions: [give('pain', 12)], label: '12 pains', description: '3 farines + 2 bûches → 12 pains', when: atLevel('moulin', 2) }),
+], { levels: workshopLevels({ planche: 10, pierre: 10 }, { planche: 20, pierre: 20, lingot: 2 }) });
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
   activity('pecher', 'Pêcher depuis le ponton', '🎣', {
     duration: 150,
@@ -312,7 +339,18 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
       { weight: 5, label: 'Une pièce ancienne au bout de l’hameçon !', actions: [give('piece', 1)] },
     ],
   }),
-]);
+  activity('large', 'Pêcher au large', '⛵', {
+    duration: 300,
+    costs: [energy(10)],
+    job: 'pecheur',
+    when: atLevel('port', 2),
+    results: [
+      { weight: 70, label: '8 poissons', actions: [give('poisson', 8)] },
+      { weight: 25, label: '8 poissons et une plume de goéland', actions: [give('poisson', 8), give('plume', 1)] },
+      { weight: 5, label: 'Un coffret remonté dans le filet !', actions: [give('piece', 2), give('gemme', 1)] },
+    ],
+  }),
+], { levels: workshopLevels({ planche: 15, buche: 10 }, { planche: 25, pierre: 15, corde: 2 }) });
 /** Point d'arrivée d'une zone : explorer, inventaire, Livre, quêtes, échange (pas de commerce). */
 function hub(id, name, emoji, intro) {
   return {
@@ -356,7 +394,7 @@ const place = {
   accentColor: ACCENT,
   entrance: { text: 'Le cœur du Royaume : d’ici partent toutes les expéditions.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
   modules: [
-    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', initial: { pain: 30, corde: 4, buche: 20, pierre: 20 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
+    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
       id: 'colporteur',
@@ -367,6 +405,8 @@ const place = {
       offers: [
         { id: 'pain', name: 'Pain', emoji: '🍞', category: 'Vivres', stockItem: 'pain', price: 6, effects: [], takeaway: { item: 'pain', surcharge: 0 } },
         { id: 'corde', name: 'Corde', emoji: '🪢', category: 'Outils', stockItem: 'corde', price: 20, effects: [], takeaway: { item: 'corde', surcharge: 0 } },
+        { id: 'sac', name: 'Sac de cuir (+40 places)', emoji: '🎒', category: 'Outils', stockItem: 'sac', price: 40, effects: [], takeaway: { item: 'sac', surcharge: 0 } },
+        { id: 'charrette', name: 'Charrette à bras (+100 places)', emoji: '🛒', category: 'Outils', stockItem: 'charrette', price: 150, effects: [], takeaway: { item: 'charrette', surcharge: 0 }, when: atLevel('place', 2) },
         { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Matériaux', stockItem: 'buche', price: 4, effects: [], takeaway: { item: 'buche', surcharge: 0 } },
         { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Matériaux', stockItem: 'pierre', price: 4, effects: [], takeaway: { item: 'pierre', surcharge: 0 } },
         { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux', stockItem: 'planche', price: 8, effects: [], takeaway: { item: 'planche', surcharge: 0 } },
@@ -401,9 +441,10 @@ const place = {
         ),
         notice(),
         buttons([go('🧭 Explorer', 'explorer', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('📦 Stock', 'stock'), go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre')]),
-        buttons([go('🛒 Le colporteur', 'colporteur'), go('💰 Vendre au comptoir', 'vendre')]),
+        buttons([go('🛒 Le colporteur', 'colporteur'), go('💰 Vendre au comptoir', 'vendre'), go('🔨 Améliorer la Place', 'ameliorer')]),
       ],
     },
+    upgradeScreen(ACCENT),
     { id: 'explorer', name: 'Explorer', blocks: [notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
     { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
     { id: 'stock', name: 'Stock', blocks: [notice(), widget({ kind: 'inventory.stock', views: [{ label: 'Réserve du village', emoji: '📦', inventory: 'reserve', buyback: 'comptoir' }] }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'stock')])] },
@@ -414,6 +455,11 @@ const place = {
     ...commonScreens(ACCENT),
   ],
   homeScreen: 'accueil',
+  // Améliorer la Place : une réserve plus grande, la charrette chez le colporteur.
+  levels: [
+    { name: 'Place pavée', description: 'Des pavés, un grand entrepôt : la réserve contient bien plus, et le colporteur vend des charrettes.', costs: { pierre: 30, planche: 10 }, max: { reserve: 150 } },
+    { name: 'Grand marché', description: 'Le cœur marchand du Royaume : une réserve immense.', costs: { pierre: 50, planche: 30, lingot: 5 }, max: { reserve: 300 } },
+  ],
 };
 
 // ---------------------------------------------------------------------------
@@ -428,7 +474,21 @@ const CALME = { t: 5, acte: 'veille', phase: 'calme', meteo: 'soleil', monde: 'o
 const betaVariables = beta.variables.map((v) => (v.id in CALME ? { ...v, initial: CALME[v.id] } : v));
 const BETA_LIEUX = ['taverne', 'mine', 'forge', 'foret', 'ferme', 'pont', 'eglise'];
 // Les lieux de la bêta n'acceptent qu'un métier à la fois (« Devenir forgeron »… seulement sans métier) : le monde fait de même.
-const betaBuildings = beta.buildings.filter((b) => BETA_LIEUX.includes(b.id));
+const betaBuildings = beta.buildings
+  .filter((b) => BETA_LIEUX.includes(b.id))
+  .map((b) => {
+    // Stock max : le double de ce que le lieu vise (au moins 60), agrandi par les niveaux.
+    const base = Object.fromEntries(b.modules.filter((m) => m.type === 'inventory').map((m) => [m.id, Math.max(60, 2 * Math.max(0, ...Object.values(m.targets ?? {}), ...Object.values(m.initial ?? {})))]));
+    const home = b.screens.find((s) => s.id === b.homeScreen);
+    const rows = home.blocks.filter((x) => x.type === 'buttons');
+    rows.at(-1).buttons.push(go('🔨 Améliorer', 'ameliorer'));
+    return {
+      ...b,
+      modules: b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)),
+      screens: [...b.screens, { ...upgradeScreen(b.accentColor ?? ACCENT), blocks: [notice(), widget({ kind: 'building.upgrade', accent: b.accentColor ?? ACCENT }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }],
+      levels: workshopLevels({ planche: 12, pierre: 12 }, { planche: 25, pierre: 25, lingot: 3 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
+    };
+  });
 // Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
 const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
 
@@ -527,7 +587,8 @@ const world = {
   id: 'royaume-exploration',
   name: 'Le Royaume — exploration',
   description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
-  settings: { maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
+  settings: {
+    bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
   // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
   stats: [...beta.stats, ...stats.filter((x) => !beta.stats.some((y) => y.id === x.id))],
   items: [...beta.items, ...items.filter((x) => !beta.items.some((y) => y.id === x.id))],

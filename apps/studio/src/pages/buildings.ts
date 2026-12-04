@@ -281,6 +281,7 @@ function generalTab(w: WorldDef, b: BuildingDef, changed: () => void) {
       h('h2', null, 'Écran d’accueil'),
       selectField('Écran affiché à l’ouverture', b.homeScreen, b.screens.map((s) => ({ value: s.id, label: s.name })), (v) => ((b.homeScreen = v), changed())),
     ),
+    levelsEditor(w, b, changed),
   );
   void w;
 }
@@ -381,7 +382,8 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
         'div',
         { class: 'form' },
         h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Symbole' }, changed)),
-        h('p', { class: 'muted' }, 'Le stockage n’a pas de plafond. Les objectifs servent à afficher les priorités et à calculer les prix de rachat.'),
+        h('p', { class: 'muted' }, 'Les objectifs servent à afficher les priorités et à calculer les prix de rachat. Le stock max limite chaque objet (vide : sans limite ; les niveaux du bâtiment peuvent l’agrandir).'),
+        field(m, 'max', { label: 'Stock max par objet', type: 'number', min: 1 }, changed),
         h('div', { class: 'two' }, h('div', null, h('h3', null, 'Stock de départ'), qtyMapEditor(w, m.initial, changed, { qty: 'Quantité', add: '+ Ajouter un objet…' })), h('div', null, h('h3', null, 'Objectifs'), qtyMapEditor(w, m.targets, changed, { qty: 'Objectif', add: '+ Ajouter un objectif…' }))),
       );
     case 'shop': {
@@ -399,6 +401,8 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
                 { class: 'form' },
                 h('div', { class: 'row-fields' }, field(o, 'name', { label: 'Nom' }, changed), field(o, 'emoji', { label: 'Symbole' }, changed), field(o, 'category', { label: 'Catégorie' }, changed), field(o, 'price', { label: 'Prix', type: 'number', min: 0 }, changed)),
                 selectField('Prélevé dans la réserve', o.stockItem, opts.items(w), (v) => ((o.stockItem = v), changed()), { hint: 'Chaque vente retire une unité de cet objet de la réserve.' }),
+                h('h3', null, 'Proposé seulement si…'),
+                conditionEditor(w, b, o.when, (c) => (c ? (o.when = c) : delete o.when, changed())),
                 h('h3', null, 'Effets sur place'),
                 effectsEditor(w, o.effects, changed, sounds),
                 h(
@@ -919,6 +923,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'ranking', label: 'Tableau d’honneur' },
   { kind: 'map', label: 'Exploration (carte du monde, à la boussole)' },
   { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
+  { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
 ];
 
 function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen: ScreenDef): WidgetDef {
@@ -953,6 +958,7 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, trade: mod('trade') };
     case 'map':
     case 'map.book':
+    case 'building.upgrade':
       return { kind };
     case 'combat.arena':
       return { kind, combat: mod('combat') };
@@ -1284,4 +1290,60 @@ function advancedTab(w: WorldDef, b: BuildingDef, changed: () => void) {
   );
   void w;
   void state;
+}
+
+/** Niveaux d'amélioration : matériaux à livrer, stock max, vitesse et rendement des travaux. */
+function levelsEditor(w: WorldDef, b: BuildingDef, changed: () => void): HTMLElement {
+  const box = h('section', { class: 'block' });
+  const invs = b.modules.filter((m) => m.type === 'inventory');
+  const draw = () =>
+    clear(
+      box,
+      h('h2', null, '🔨 Niveaux d’amélioration'),
+      h(
+        'p',
+        { class: 'muted' },
+        'Le bâtiment commence au niveau 1. Chaque niveau se gagne par un chantier collectif : tout le monde livre les matériaux (widget « Améliorer le bâtiment »). Un niveau peut agrandir le stock, accélérer ou rendre plus rentables les travaux ; la condition « Niveau d’un bâtiment » réserve des travaux, articles ou boutons aux niveaux supérieurs.',
+      ),
+      (b.levels ?? []).map((l, i) =>
+        h(
+          'details',
+          { class: 'card', open: i === (b.levels?.length ?? 0) - 1 },
+          h('summary', null, `Niveau ${i + 2}${l.name ? ` · ${l.name}` : ''}`, h('span', { class: 'muted small' }, ` — ${Object.entries(l.costs).map(([it, n]) => `${n} ${w.items.find((x) => x.id === it)?.name ?? it}`).join(', ') || 'aucun matériau'}`)),
+          h(
+            'div',
+            { class: 'form' },
+            h('div', { class: 'row-fields' }, field(l, 'name', { label: 'Nom du niveau', placeholder: 'Atelier agrandi' }, changed), field(l, 'description', { label: 'Description' }, changed)),
+            h('h3', null, 'Matériaux à livrer'),
+            qtyMapEditor(w, l.costs, changed, { qty: 'Quantité', add: '+ Ajouter un matériau…' }),
+            h(
+              'div',
+              { class: 'row-fields' },
+              field(l, 'speed', { label: 'Durée des travaux (0.8 = 20 % plus rapide)', type: 'number', min: 0.05, step: 0.05 }, changed),
+              field(l, 'yield', { label: 'Rendement des travaux (1.25 = +25 %)', type: 'number', min: 0.05, step: 0.05 }, changed),
+            ),
+            invs.length
+              ? h(
+                  'div',
+                  { class: 'row-fields' },
+                  invs.map((m) => {
+                    const holder = { v: l.max?.[m.id] };
+                    return field(holder, 'v', { label: `Stock max : ${m.name}`, type: 'number', min: 1 }, () => {
+                      l.max ??= {};
+                      if (holder.v === undefined) delete l.max[m.id];
+                      else l.max[m.id] = Number(holder.v);
+                      if (!Object.keys(l.max).length) delete l.max;
+                      changed();
+                    });
+                  }),
+                )
+              : null,
+            i === (b.levels?.length ?? 0) - 1 ? h('button', { class: 'btn small danger', onclick: () => (b.levels!.pop(), b.levels!.length || delete b.levels, changed(), draw()) }, 'Supprimer ce niveau') : null,
+          ),
+        ),
+      ),
+      h('button', { class: 'btn small', onclick: () => ((b.levels ??= []).push({ costs: {} }), changed(), draw()) }, `+ Ajouter le niveau ${(b.levels?.length ?? 0) + 2}`),
+    );
+  draw();
+  return box;
 }

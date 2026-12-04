@@ -158,6 +158,23 @@ export class Runtimes {
     }
   }
 
+  /** Studio : fixer le niveau d'un bâtiment. */
+  adminLevel(serverId: string, account: Account, building: string, level: number): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = engine.adminLevel(building, level);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'building.level', r.summary, { building, level });
+    this.platform.logActivity(serverId, null, building, `🛠️ Intervention de ${account.displayName} : ${r.summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return r.summary;
+  }
+
   /** Studio (secours) : replacer un joueur sur une case ; le bot suit s'il change de région. */
   adminPlace(serverId: string, account: Account, playerId: string, x: number, y: number): string {
     const engine = this.require(serverId);

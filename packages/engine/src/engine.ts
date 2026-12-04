@@ -201,6 +201,8 @@ export class Engine {
     return this.transact((draft) => {
       draft.players[playerId] ??= newPlayer(this.world);
       const ctx = this.ctx(draft, { id: '', player: playerId, building: buildingId ?? this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: 0 });
+      // Intervention du Studio : le sac plein ne bloque pas.
+      ctx.overflow = 'ignore';
       for (const a of actions) applyAction(ctx, a);
       return describeChanges(ctx);
     });
@@ -262,6 +264,22 @@ export class Engine {
     });
   }
 
+  /** Studio : fixer le niveau d'un bâtiment (le chantier d'amélioration en cours repart de zéro). */
+  adminLevel(buildingId: Id, level: number): { summary: string; events: EngineEvent[] } {
+    const b = this.world.buildings.find((x) => x.id === buildingId);
+    if (!b) throw new RuleError('Bâtiment inconnu.');
+    const max = (b.levels?.length ?? 0) + 1;
+    if (!Number.isInteger(level) || level < 1 || level > max) throw new RuleError(`Niveau de 1 à ${max}.`);
+    return this.transact((draft) => {
+      (draft.levels ??= {})[b.id] = level;
+      if (level === 1) delete draft.levels[b.id];
+      delete draft.upgrades?.[b.id];
+      const ctx = this.worldCtx(draft);
+      if (this.world.quests?.royal?.length) checkRoyal(ctx);
+      return { summary: `${b.name} : niveau ${level}`, events: ctx.events };
+    });
+  }
+
   /** Studio (secours) : replacer un joueur sur une case. Événement player.zone s'il change de région. */
   adminPlace(playerId: Id, x: number, y: number): { summary: string; events: EngineEvent[] } {
     if (!this.world.map) throw new RuleError('Aucune carte.');
@@ -299,6 +317,8 @@ export class Engine {
       if (!b || !b.modules.some((m) => m.type === 'inventory' && m.id === inventory)) throw new RuleError('Réserve inconnue.');
       if (!Number.isInteger(qty) || qty === 0) throw new RuleError('Quantité invalide.');
       const ctx = this.ctx(draft, { id: '', player: '__studio__', building: b.id, screen: '', ui: {}, createdAt: 0 });
+      // Réassort : jusqu'au stock max du bâtiment (le surplus n'entre pas).
+      ctx.overflow = 'drop';
       if (qty > 0) applyAction(ctx, { type: 'item.give', item, qty, inventory });
       else {
         const have = draft.inventories[`${b.id}/${inventory}`]?.[item] ?? 0;

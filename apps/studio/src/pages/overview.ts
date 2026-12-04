@@ -155,7 +155,31 @@ export async function overviewPage(main: HTMLElement) {
                 h(
                   'article',
                   { class: 'live-building' },
-                  h('h3', null, h('a', { href: `#/batiment/${b.id}` }, `${b.emoji} ${b.name}`), b.channels.voice ? h('span', { class: 'tag ok' }, 'Discord') : h('span', { class: 'tag' }, 'Sans salon')),
+                  h(
+                    'h3',
+                    null,
+                    h('a', { href: `#/batiment/${b.id}` }, `${b.emoji} ${b.name}`),
+                    b.channels.voice ? h('span', { class: 'tag ok' }, 'Discord') : h('span', { class: 'tag' }, 'Sans salon'),
+                    b.levels > 1 ? h('span', { class: 'tag' }, `🔨 niveau ${b.level}/${b.levels}${b.upgrade !== null ? ` · amélioration ${b.upgrade} %` : ''}`) : null,
+                    b.levels > 1 && can('manager')
+                      ? h(
+                          'select',
+                          {
+                            class: 'small',
+                            title: 'Fixer le niveau du bâtiment',
+                            onchange: async (e: Event) => {
+                              try {
+                                toast((await post(`/api/servers/${s.id}/buildings/${b.id}/level`, { level: Number((e.target as HTMLSelectElement).value) })).summary);
+                                await draw();
+                              } catch (err) {
+                                toast((err as Error).message, 'error');
+                              }
+                            },
+                          },
+                          Array.from({ length: b.levels }, (_, i) => h('option', { value: String(i + 1), selected: i + 1 === b.level }, `Niveau ${i + 1}`)),
+                        )
+                      : null,
+                  ),
                   b.stations.map((m: any) =>
                     h(
                       'div',
@@ -185,7 +209,7 @@ export async function overviewPage(main: HTMLElement) {
                     h(
                       'details',
                       { class: 'stock', open: inv.items.some((x: any) => x.urgency === 0) },
-                      h('summary', null, inv.name, ' ', h('span', { class: 'muted' }, `${inv.items.filter((x: any) => x.urgency === 0).length} en alerte`)),
+                      h('summary', null, inv.name, ' ', h('span', { class: 'muted' }, `${inv.items.filter((x: any) => x.urgency === 0).length} en alerte${inv.max ? ` · ${inv.max} max par objet` : ''}`)),
                       h(
                         'ul',
                         { class: can('manager') ? 'bars edit' : 'bars' },

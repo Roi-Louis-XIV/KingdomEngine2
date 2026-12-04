@@ -88,6 +88,12 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'built':
         if (!w.map?.plans?.some((p) => p.building === c.building)) err(where, `${c.building} n’est pas un bâtiment à construire sur la carte`);
         break;
+      case 'buildingLevel': {
+        const bb = w.buildings.find((x) => x.id === c.building);
+        if (!bb) err(where, `bâtiment inconnu : ${c.building}`);
+        else if (c.value > (bb.levels?.length ?? 0) + 1) warn(where, `${bb.name} n’a que ${(bb.levels?.length ?? 0) + 1} niveau(x)`);
+        break;
+      }
       case 'royalQuest':
         if (!w.quests?.royal?.some((q) => q.id === c.quest)) err(where, `quête du Royaume inconnue : ${c.quest}`);
         break;
@@ -330,8 +336,21 @@ export function validateWorld(w: WorldDef): Issue[] {
     checkText(where, ev.announce?.end);
   }
 
+  if (w.settings.bag && !(w.settings.bag.capacity >= 1)) err('Réglages', 'la contenance du sac doit être d’au moins 1 objet');
+  for (const i of w.items) if (i.bulk !== undefined && i.bulk < 0) err(`Objet ${i.id}`, 'encombrement négatif');
   for (const b of w.buildings) {
     const at = `Bâtiment ${b.id}`;
+    (b.levels ?? []).forEach((l, i) => {
+      const where = `${at} › niveau ${i + 2}`;
+      if (!Object.keys(l.costs).length) err(where, 'aucun matériau à livrer');
+      for (const [item, n] of Object.entries(l.costs)) {
+        checkItem(where, item);
+        if (!(n >= 1)) err(where, `quantité invalide pour ${item}`);
+      }
+      for (const inv of Object.keys(l.max ?? {})) if (!b.modules.some((m) => m.id === inv && m.type === 'inventory')) err(where, `inventaire inconnu : ${inv}`);
+      if (l.speed !== undefined && !(l.speed > 0)) err(where, 'la durée des travaux doit rester positive');
+      if (l.yield !== undefined && !(l.yield > 0)) err(where, 'le rendement doit rester positif');
+    });
     const mid = ids(b.modules, `${at} › modules`);
     const sid = ids(b.screens, `${at} › écrans`);
     const modOf = (id: Id, type: string, where: string) => {
@@ -370,6 +389,7 @@ export function validateWorld(w: WorldDef): Issue[] {
             checkItem(`${where} › ${o.id}`, o.stockItem);
             if (o.takeaway) checkItem(`${where} › ${o.id}`, o.takeaway.item);
             o.effects.forEach((a) => checkAction(`${where} › ${o.id}`, a, b));
+            checkCondition(`${where} › ${o.id}`, o.when, b);
           }
           break;
         case 'buyback':
@@ -526,6 +546,9 @@ export function validateWorld(w: WorldDef): Issue[] {
         case 'map':
         case 'map.book':
           if (!w.map) err(where, 'ce monde n’a pas de carte (page Carte)');
+          break;
+        case 'building.upgrade':
+          if (!b?.levels?.length) warn(where, 'ce bâtiment n’a pas de niveaux d’amélioration');
           break;
         case 'combat.arena':
           modOf(wd.combat, 'combat', where);

@@ -28,10 +28,17 @@ import {
   levelEffects,
   levelLine,
   levelTooLow,
+  levelDef,
+  levelSpeed,
+  buildingLevel,
+  bagLoad,
+  bagCapacity,
+  inventoryMax,
 } from './rules.ts';
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
+import { renderUpgrade, handleUpgrade } from './upgrade.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -194,7 +201,10 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
       const out: RTopLevel[] = [];
       // Beaucoup d'objets : une ligne par consommable (plus de détail des effets), et le texte s'arrête avant la limite Discord.
       const compact = owned.length > 8;
-      const lines = [`### ${w.title ?? '🎒 Inventaire'}`, modifierLine(env)]
+      const cap = bagCapacity(ctx.world, p);
+      const load = bagLoad(ctx.world, p);
+      const bagLine = cap === Infinity ? '' : `🎒 **Sac : ${load}/${cap}**${load >= cap ? ' — plein ! Vends, livre ou jette pour faire de la place.' : load >= cap * 0.9 ? ' — presque plein' : ''}`;
+      const lines = [`### ${w.title ?? '🎒 Inventaire'}${bagLine ? `\n${bagLine}` : ''}`, modifierLine(env)]
         .concat(
           owned.length
             ? compact
@@ -229,6 +239,19 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         if (st.selected && (p.items[st.selected] ?? 0) > 0)
           out.push({ type: 'row', items: [button(env.id('consume'), 'Consommer cet objet', 'success', '🍽️')] });
       }
+      // Sac limité : on peut jeter pour faire de la place.
+      const all = Object.entries(p.items).filter(([, q]) => q > 0);
+      if (cap !== Infinity && w.all && all.length)
+        out.push({
+          type: 'row',
+          items: [
+            select(
+              env.id('drop'),
+              '🗑️ Jeter un objet pour faire de la place…',
+              [...all].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([id, q]) => ({ label: findItem(ctx.world, id)?.name ?? id, value: id, emoji: findItem(ctx.world, id)?.emoji, description: `${q} dans ton sac` })),
+            ),
+          ],
+        });
       return out;
     }
 
@@ -243,7 +266,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
       else if (!cats.includes(f.category)) {
         // Par défaut : la première catégorie où il y a quelque chose à acheter.
         const stock = inventoryOf(ctx, shop.inventory);
-        f.category = cats.find((c) => shop.offers.some((o) => (o.category || OTHER) === c && (stock[o.stockItem] ?? 0) > 0)) ?? cats[0]!;
+        f.category = cats.find((c) => offersOf(ctx, shop).some((o) => (o.category || OTHER) === c && (stock[o.stockItem] ?? 0) > 0)) ?? cats[0]!;
       }
       if (w.filters !== false) {
         if (filtering)
@@ -251,7 +274,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
             type: 'row',
             items: [select(env.id('cat'), '📂 Catégorie…', cats.map((c) => ({ label: c, value: c, default: c === f.category })))],
           });
-        const mods = [...new Set(shop.offers.map(offerModifier).filter((m): m is Id => !!m))];
+        const mods = [...new Set(offersOf(ctx, shop).map(offerModifier).filter((m): m is Id => !!m))];
         if (mods.length)
           out.push({
             type: 'row',
@@ -270,7 +293,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
       const inv = inventoryOf(ctx, shop.inventory);
       const lines: string[] = [];
       const options: RSelectOption[] = [];
-      for (const o of shop.offers) {
+      for (const o of offersOf(ctx, shop)) {
         if (f.category !== 'Toutes' && (o.category || OTHER) !== f.category) continue;
         const mod = offerModifier(o);
         if (f.bonus !== 'Tous' && (mod ?? 'aucun') !== f.bonus) continue;
@@ -291,7 +314,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'shop.checkout': {
       const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '' as '' | 'place' | 'takeaway', back: '', qty: 1 }));
       const shop = c.shop ? ctx.building.modules.find((m) => m.id === c.shop && m.type === 'shop') : undefined;
-      const offer = shop?.type === 'shop' ? shop.offers.find((o) => o.id === c.offer) : undefined;
+      const offer = shop?.type === 'shop' ? offersOf(ctx, shop).find((o) => o.id === c.offer) : undefined;
       if (!shop || shop.type !== 'shop' || !offer) return [box('⚠️ Commande expirée.')];
       const cur = shop.currency;
       const out: RTopLevel[] = [
@@ -417,7 +440,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
           .map(([it, q]) => `${(stock[it] ?? 0) >= q ? '✅' : '❌'} ${findItem(ctx.world, it)?.name ?? it} ${stock[it] ?? 0}/${q}`)
           .join(' · ');
         const outs = Object.entries(r.outputs).map(([it, q]) => `${q} ${findItem(ctx.world, it)?.name ?? it}`).join(', ');
-        return `**${r.name}** — niveau ${r.level} · ${r.durationSec}s · ${outs}\n${ok ? '✅ Réalisable' : '❌ Stock insuffisant'}\n${ing}`;
+        return `**${r.name}** — niveau ${r.level} · ${scaled(ctx, r.durationSec)}s · ${outs}\n${ok ? '✅ Réalisable' : '❌ Stock insuffisant'}\n${ing}`;
       });
       out.push(box(lines.join('\n\n') || '*Aucune recette débloquée.*', w.accent ?? 0x4b5263));
       const available = unlocked.filter((r) => feasible(ctx, prod, r));
@@ -432,7 +455,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
                 label: r.name,
                 value: r.id,
                 emoji: r.emoji,
-                description: `Niveau ${r.level} · ${r.durationSec}s`,
+                description: `Niveau ${r.level} · ${scaled(ctx, r.durationSec)}s`,
                 default: r.id === local.recipe,
               })),
             ),
@@ -444,7 +467,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         const xp = chosen.xp ?? prod.xp;
         out.push(
           box(
-            `### 🍳 Confirmer : ${chosen.name}\n**Durée :** ${chosen.durationSec}s · **Production :** ${Object.entries(chosen.outputs)
+            `### 🍳 Confirmer : ${chosen.name}\n**Durée :** ${scaled(ctx, chosen.durationSec)}s · **Production :** ${Object.entries(chosen.outputs)
               .map(([it, q]) => `${q} ${findItem(ctx.world, it)?.name ?? it}`)
               .join(', ')}\n**XP :** ${xp.start} au lancement, ${xp.collect} à la récupération.${chosen.pay?.amount ? `\n**Paie :** ${money(ctx, chosen.pay.stat, chosen.pay.amount)} à la récupération.` : ''}\n*Ingrédients prélevés à la confirmation.*`,
             0x36965e,
@@ -571,7 +594,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
           const dur = p.tools[used];
           reqs.push(`${itemName(ctx.world, used)}${pickTool(ctx, a) ? '' : a.tool.anyOf?.length ? ' ou mieux' : ''} (−${a.tool.wear} durabilité${(p.items[used] ?? 0) > 0 ? ` · état ${dur ?? def?.tool?.maxDurability}/${def?.tool?.maxDurability}` : ''})`);
         }
-        reqs.push(a.durationSec ? `⏱️ ${duration(a.durationSec)}` : '⚡ immédiat');
+        reqs.push(a.durationSec ? `⏱️ ${duration(scaled(ctx, a.durationSec))}` : '⚡ immédiat');
         let status: string;
         let btn: RButton;
         if (pending && ctx.now < pending.endsAt) {
@@ -837,6 +860,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'map.book':
       return renderBook(env, w.accent);
 
+    case 'building.upgrade':
+      return renderUpgrade(env, w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -966,9 +992,14 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
   // Paliers (ivresse…) : rendement du travail de métier.
   const levels = a.job ? activeLevels(ctx.world, p).filter((x) => x.level.yield !== undefined && x.level.yield !== 1) : [];
   const levelFactor = levels.reduce((f, x) => f * x.level.yield!, 1);
-  const factor = (1 + boost) * (mult?.factor ?? 1) * levelFactor;
+  // Niveau du bâtiment : rendement des travaux.
+  const lvl = levelDef(ctx.world, ctx.state, ctx.building.id);
+  const factor = (1 + boost) * (mult?.factor ?? 1) * levelFactor * (lvl?.yield ?? 1);
   const labels: string[] = [];
   const before = ctx.changes.length;
+  // Trouvailles : sac plein, on garde ce qui rentre (le reste est perdu, et dit).
+  const prevOverflow = ctx.overflow;
+  ctx.overflow = prevOverflow ?? 'drop';
   for (const i of results) {
     const r = a.results[i];
     if (!r) continue;
@@ -980,6 +1011,7 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
       } else applyAction(ctx, act);
     }
   }
+  ctx.overflow = prevOverflow;
   if (a.job?.xp) applyAction(ctx, { type: 'job.xp', job: a.job.id, amount: a.job.xp });
   delete p.activities[activityKey(ctx, mod, a)];
   if (a.cooldownSec) p.cooldowns[activityKey(ctx, mod, a)] = ctx.now + a.cooldownSec * 1000;
@@ -988,6 +1020,7 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
   let bonus = active.length ? ` (${active.map((m) => findModifier(ctx.world, m.id)?.emoji ?? '✨').join('')} bonus +${Math.round(boost * 100)} %)` : '';
   if (mult) bonus += ` (${mult.label ?? `rendement ×${mult.factor}`})`;
   for (const { level } of levels) bonus += ` (${level.emoji ?? ''} ${level.name} : ${level.yield! > 1 ? '+' : '−'}${Math.round(Math.abs(level.yield! - 1) * 100)} %)`;
+  if (lvl?.yield && lvl.yield !== 1) bonus += ` (🔨 niveau ${buildingLevel(ctx.state, ctx.building.id)} : ${lvl.yield > 1 ? '+' : '−'}${Math.round(Math.abs(lvl.yield - 1) * 100)} %)`;
   if (fumble) return `💫 **${a.emoji ?? ''} ${a.name}** : ${fumble}, tu t’emmêles les pinceaux… **rien récolté** cette fois.${fx ? ` · ${fx}` : ''}`;
   return `✅ **${a.emoji ?? ''} ${a.name}** : ${labels.join(', ') || 'terminé'}${fx ? ` · ${fx}` : ''}${bonus}`;
 }
@@ -1126,10 +1159,25 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
   const value = values[0] ?? '';
   switch (w.kind) {
     case 'player.consumables': {
-      const st = env.local(() => ({ selected: '' }));
+      const st = env.local(() => ({ selected: '', drop: '' }));
       if (verb === 'pick') {
         st.selected = value;
         return {};
+      }
+      if (verb === 'drop') {
+        const have = p.items[value] ?? 0;
+        if (!have) throw new RuleError('⚠️ Objet absent de ton sac.');
+        st.drop = value;
+        return qtyModal('dropqty', `Jeter combien de ${itemName(ctx.world, value).replace(/\*/g, '')} ?`, have, have);
+      }
+      if (verb === 'dropqty') {
+        const have = p.items[st.drop] ?? 0;
+        if (!have) throw new RuleError('⚠️ Objet absent de ton sac.');
+        const n = readQty(value, have);
+        applyAction(ctx, { type: 'item.take', item: st.drop, qty: n });
+        const name = itemName(ctx.world, st.drop);
+        st.drop = '';
+        return { notice: `🗑️ Tu jettes ${n} × ${name}.` };
       }
       if (verb === 'consume') {
         const item = findItem(ctx.world, st.selected);
@@ -1154,7 +1202,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       else if (verb === 'bonus') f.bonus = value || 'Tous';
       else if (verb === 'buy') {
         const shop = findModule(ctx.building, w.shop, 'shop');
-        if (!shop.offers.some((o) => o.id === value)) throw new RuleError('Article inconnu.');
+        if (!offersOf(ctx, shop).some((o) => o.id === value)) throw new RuleError('Article inconnu.');
         const c = env.ui('checkout', () => ({ shop: '', offer: '', mode: '', back: '', qty: 1 }));
         Object.assign(c, { shop: shop.id, offer: value, mode: '', back: env.screenId, qty: 1 });
         return { goto: w.checkoutScreen };
@@ -1170,7 +1218,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         return { goto: back };
       }
       const shop = findModule(ctx.building, c.shop, 'shop');
-      const offer = shop.offers.find((o) => o.id === c.offer);
+      const offer = offersOf(ctx, shop).find((o) => o.id === c.offer);
       if (!offer) throw new RuleError('Commande introuvable.', back);
       if (verb === 'mode') {
         c.mode = (arg === 'takeaway' && !offer.takeaway) || (arg === 'place' && !offer.effects.length && offer.takeaway) ? '' : arg;
@@ -1271,7 +1319,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
         if (recipe.level > jobLevelFor(ctx, prod) || !feasible(ctx, prod, recipe))
           throw new RuleError('⚠️ Recette devenue indisponible : stocks ou niveau insuffisants.');
         for (const [it, q] of Object.entries(recipe.inputs)) applyAction(ctx, { type: 'item.take', item: it, qty: q, inventory: prod.inputInventory });
-        stations[pick.station] = { recipe: recipe.id, by: ctx.playerId, startedAt: ctx.now, endsAt: ctx.now + recipe.durationSec * 1000 };
+        stations[pick.station] = { recipe: recipe.id, by: ctx.playerId, startedAt: ctx.now, endsAt: ctx.now + scaled(ctx, recipe.durationSec) * 1000 };
         questTag(ctx, `cook:${ctx.building.id}/${recipe.id}`);
         if (prod.startSound) applyAction(ctx, { type: 'audio.play', sound: prod.startSound });
         const xp = (recipe.xp ?? prod.xp).start;
@@ -1374,8 +1422,8 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
           if (!fumble && level.fumble && env.random() < level.fumble) fumble = `${level.emoji ?? ''} ${level.name}`.trim();
         if (fumble) results = [];
         if (!a.durationSec) return { notice: claimActivity(ctx, mod, a, results, fumble) };
-        p.activities[key] = { startedAt: ctx.now, endsAt: ctx.now + a.durationSec * 1000, results, ...(fumble ? { fumble } : {}) };
-        return { notice: `${a.emoji ?? '⏳'} **${a.name}** lancé(e) : retour dans ${duration(a.durationSec)}.` };
+        p.activities[key] = { startedAt: ctx.now, endsAt: ctx.now + scaled(ctx, a.durationSec) * 1000, results, ...(fumble ? { fumble } : {}) };
+        return { notice: `${a.emoji ?? '⏳'} **${a.name}** lancé(e) : retour dans ${duration(scaled(ctx, a.durationSec))}.` };
       }
       if (verb === 'claim') {
         const pending = p.activities[key];
@@ -1461,6 +1509,9 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
     case 'map.book':
       return handleBook(env, verb, arg, values);
 
+    case 'building.upgrade':
+      return handleUpgrade(env, verb, values);
+
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };
       return handleCombat(env, findModule(ctx.building, w.combat, 'combat'), verb, arg, values);
@@ -1494,6 +1545,12 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
   }
   return {};
 }
+
+/** Articles proposés maintenant (condition de l'article : niveau du bâtiment, phase…). */
+const offersOf = (ctx: Ctx, shop: { offers: ShopOffer[] }) => shop.offers.filter((o) => evaluate(ctx, o.when).ok);
+
+/** Durée d'un travail du bâtiment courant selon son niveau. */
+const scaled = (ctx: Ctx, sec: number) => Math.max(1, Math.round(sec * levelSpeed(ctx.world, ctx.state, ctx.building.id)));
 
 /** Quêtes du Royaume : celles en cours (avec l'avancement de leur chantier) et les récompenses à récupérer. */
 function royalBoard(env: WidgetEnv, accent?: number): RTopLevel[] {

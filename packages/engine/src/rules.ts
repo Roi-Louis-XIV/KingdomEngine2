@@ -1,5 +1,5 @@
 /** Conditions expliquées, textes conditionnels, actions transactionnelles. */
-import type { Action, CompareOp, Condition, Id, Text, WorldDef, ModuleDef, BuildingDef, StatDef, StatLevel } from './model.ts';
+import type { Action, CompareOp, Condition, Id, Text, WorldDef, ModuleDef, BuildingDef, StatDef, StatLevel, BuildingLevelDef, InventoryModule } from './model.ts';
 import type { PlayerState, WorldState } from './state.ts';
 import { normalizePlayer, scopeKey } from './state.ts';
 import { compare, questTag } from './quests.ts';
@@ -22,6 +22,11 @@ export interface Ctx {
   random?: () => number;
   /** Messages supplémentaires pour le joueur (quête réussie…), ajoutés au message de retour. */
   notes?: string[];
+  /**
+   * Sac ou stock plein : par défaut l'action est refusée ; « drop » garde ce qui rentre et perd le reste
+   * (trouvailles) ; « ignore » passe outre (interventions du Studio).
+   */
+  overflow?: 'drop' | 'ignore';
 }
 
 export type EngineEvent =
@@ -42,7 +47,9 @@ export type Change =
   | { kind: 'job'; job: Id; joined: boolean }
   | { kind: 'xp'; job: Id; amount: number; levelBefore: number; levelAfter: number }
   | { kind: 'variable'; variable: Id; value: string | number }
-  | { kind: 'tool'; item: Id; before: number; after: number; max: number };
+  | { kind: 'tool'; item: Id; before: number; after: number; max: number }
+  /** Trouvaille perdue faute de place (sac ou stock plein). */
+  | { kind: 'lost'; item: Id; qty: number; inventory?: Id };
 
 /** Refus métier : annule la transaction et affiche un message (avec redirection éventuelle). */
 export class RuleError extends Error {
@@ -60,6 +67,62 @@ export class RuleError extends Error {
 
 export const findStat = (w: WorldDef, id: Id) => w.stats.find((s) => s.id === id);
 export const findItem = (w: WorldDef, id: Id) => w.items.find((i) => i.id === id);
+
+// ---------------------------------------------------------------------------
+// Sac des joueurs, stock des bâtiments, niveaux des bâtiments
+// ---------------------------------------------------------------------------
+
+/** Place occupée dans le sac (somme des quantités × encombrement). */
+export function bagLoad(w: WorldDef, p: PlayerState): number {
+  let n = 0;
+  for (const [id, q] of Object.entries(p.items)) n += q * (findItem(w, id)?.bulk ?? 1);
+  return n;
+}
+/** Contenance du sac : réglage du monde + objets qui l'agrandissent. Infinity sans réglage. */
+export function bagCapacity(w: WorldDef, p: PlayerState): number {
+  const base = w.settings.bag?.capacity;
+  if (base === undefined) return Infinity;
+  return base + w.items.reduce((s, i) => s + (i.bagBonus && (p.items[i.id] ?? 0) > 0 ? i.bagBonus : 0), 0);
+}
+/** Combien d'unités de cet objet rentrent encore dans le sac. */
+export function bagRoom(w: WorldDef, p: PlayerState, item: Id): number {
+  const cap = bagCapacity(w, p);
+  if (cap === Infinity) return Infinity;
+  const def = findItem(w, item);
+  const bulk = def?.bulk ?? 1;
+  if (bulk <= 0) return Infinity;
+  // Un objet qui agrandit le sac fait aussi de la place pour lui-même.
+  const bonus = def?.bagBonus && !(p.items[item] ?? 0) ? def.bagBonus : 0;
+  return Math.max(0, Math.floor((cap + bonus - bagLoad(w, p)) / bulk));
+}
+export function buildingLevel(state: WorldState, building: Id): number {
+  return state.levels?.[building] ?? 1;
+}
+/** Réglages du niveau actuel d'un bâtiment (undefined au niveau 1). */
+export function levelDef(w: WorldDef, state: WorldState, building: Id): BuildingLevelDef | undefined {
+  const lvl = buildingLevel(state, building);
+  return lvl > 1 ? w.buildings.find((b) => b.id === building)?.levels?.[lvl - 2] : undefined;
+}
+/** Stock max par objet d'un inventaire de bâtiment (selon son niveau). Infinity sans réglage. */
+export function inventoryMax(ctx: { world: WorldDef; state: WorldState }, building: Id, inventory: Id): number {
+  const lvl = buildingLevel(ctx.state, building);
+  const b = ctx.world.buildings.find((x) => x.id === building);
+  for (let l = lvl; l >= 2; l--) {
+    const m = b?.levels?.[l - 2]?.max?.[inventory];
+    if (m !== undefined) return m;
+  }
+  const mod = b?.modules.find((m) => m.id === inventory && m.type === 'inventory') as InventoryModule | undefined;
+  return mod?.max ?? Infinity;
+}
+export function stockRoom(ctx: { world: WorldDef; state: WorldState }, building: Id, inventory: Id, item: Id): number {
+  const max = inventoryMax(ctx, building, inventory);
+  if (max === Infinity) return Infinity;
+  return Math.max(0, max - (ctx.state.inventories[`${building}/${inventory}`]?.[item] ?? 0));
+}
+/** Durée des travaux d'un bâtiment selon son niveau. */
+export function levelSpeed(w: WorldDef, state: WorldState, building: Id): number {
+  return levelDef(w, state, building)?.speed ?? 1;
+}
 export const findJob = (w: WorldDef, id: Id) => w.jobs.find((j) => j.id === id);
 export const findModifier = (w: WorldDef, id: Id) => w.modifiers.find((m) => m.id === id);
 export const findVariable = (w: WorldDef, id: Id) => w.variables.find((v) => v.id === id);
@@ -203,6 +266,11 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const status = done ? 'done' : active ? 'active' : 'none';
       const name = w.quests?.quests.find((q) => q.id === c.quest)?.name ?? c.quest;
       return { ok: status === c.status, reason: `quête ${name} : ${status === 'done' ? 'réussie' : status === 'active' ? 'en cours' : 'non commencée'}` };
+    }
+    case 'buildingLevel': {
+      const lvl = buildingLevel(ctx.state, c.building);
+      const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
+      return { ok: compare(c.op, lvl, c.value), reason: `${name} est au niveau ${lvl} (attendu ${OP_LABEL[c.op]} ${c.value})` };
     }
     case 'built': {
       const planned = !!w.map?.plans?.some((x) => x.building === c.building);
@@ -348,10 +416,20 @@ export function applyAction(ctx: Ctx, a: Action): void {
       const def = findItem(w, a.item);
       if (!def) throw new RuleError(`Objet inconnu : ${a.item}`);
       const inv = inventoryOf(ctx, a.inventory);
+      // Place disponible : sac du joueur (total) ou stock du bâtiment (par objet).
+      let qty = a.qty;
+      const room = a.inventory ? stockRoom(ctx, ctx.building.id, a.inventory, a.item) : bagRoom(w, p, a.item);
+      if (qty > room && ctx.overflow !== 'ignore') {
+        const where = a.inventory ? `le stock de ${ctx.building.name} est plein (${inventoryMax(ctx, ctx.building.id, a.inventory)} ${itemName(w, a.item)} au plus)` : `ton sac est plein (${bagLoad(w, p)}/${bagCapacity(w, p)})`;
+        if (ctx.overflow !== 'drop') throw new RuleError(`🎒 Pas assez de place : ${where}. Fais de la place d’abord.`);
+        ctx.changes.push({ kind: 'lost', item: a.item, qty: qty - Math.max(0, room), inventory: a.inventory });
+        qty = Math.max(0, room);
+        if (!qty) return;
+      }
       // Un outil reçu par un joueur qui n'en avait pas arrive neuf.
       if (!a.inventory && def.tool && (inv[a.item] ?? 0) === 0) p.tools[a.item] = def.tool.maxDurability;
-      inv[a.item] = (inv[a.item] ?? 0) + a.qty;
-      ctx.changes.push({ kind: 'item', item: a.item, delta: a.qty, inventory: a.inventory });
+      inv[a.item] = (inv[a.item] ?? 0) + qty;
+      ctx.changes.push({ kind: 'item', item: a.item, delta: qty, inventory: a.inventory });
       return;
     }
     case 'item.take': {
@@ -582,6 +660,9 @@ export function describeChanges(ctx: Ctx, changes: Change[] = ctx.changes): stri
   const parts: string[] = [];
   for (const c of changes) {
     switch (c.kind) {
+      case 'lost':
+        parts.push(`🎒 ${c.inventory ? 'stock plein' : 'sac plein'} : ${c.qty} × ${itemName(ctx.world, c.item)} perdu${c.qty > 1 ? 's' : ''}`);
+        break;
       case 'stat': {
         const def = findStat(ctx.world, c.stat);
         if (def?.kind === 'currency') continue; // la dépense est annoncée séparément

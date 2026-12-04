@@ -117,6 +117,10 @@ export interface WorldState {
   weather?: { value: string; since: number; until: number; auto: boolean };
   /** Quêtes du Royaume accomplies (instant). */
   royal?: Record<Id, number>;
+  /** Niveau des bâtiments améliorés (absent = 1). */
+  levels?: Record<Id, number>;
+  /** Chantiers d'amélioration en cours : matériaux livrés vers le niveau suivant. */
+  upgrades?: Record<Id, { progress: Record<Id, number>; contributors: Record<Id, number> }>;
   /** Répliques répétées (audio.play avec repeat), par personnage ou par lieu (« @lieu »). */
   lines?: Record<string, { sound: Id; until: number; every: number; since: number; building: Id }>;
   /** Musique des lieux : jouée jusqu'à `until` ; `next` = prochain moment de musique au hasard. */

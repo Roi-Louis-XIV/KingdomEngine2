@@ -126,3 +126,36 @@ test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () 
   a.click('Confirmer la vente');
   assert.equal(engine.player('a')!.items.buche, 6);
 });
+
+test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’améliore (réserve plus grande, charrette chez le colporteur)', () => {
+  const w = load();
+  assert.equal(w.settings.bag?.capacity, 60);
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'stat.set', stat: 'ecus', value: 500 }, { type: 'item.give', item: 'pierre', qty: 60 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('🎒 Mon inventaire');
+  assert.match(a.text, /Sac : \d+\/60\*\* — plein/);
+  a.click('↩️ Retour');
+  a.click('🛒 Le colporteur');
+  assert.doesNotMatch(a.text, /Charrette/, 'pas avant la Place pavée');
+  a.choose(/Choisir un article/, 'corde');
+  a.click(/Acheter/);
+  if (a.buttons.some((x) => /Confirmer l’achat/.test(x))) a.click(/Confirmer l’achat/);
+  assert.match(a.text, /Pas assez de place : ton sac est plein/);
+  assert.equal(engine.player('a')!.items.corde ?? 0, 0);
+  // Améliorer la Place : la pierre livrée sort du sac.
+  const p = new Player(engine, 'a', 'place', 'Alice');
+  p.click('🔨 Améliorer la Place');
+  assert.match(p.text, /Place pavée/);
+  p.choose(/Livrer pour l’amélioration/, 'pierre');
+  assert.match(p.text, /Pierre de taille : 30\/30/);
+  assert.match(p.text, /XP \*\*0 → 30\*\*/, 'gains additionnés en un seul message');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'planche', qty: 10 }]);
+  const r = engine.interact('a', p.refresh().selectId(/Livrer pour l’amélioration/), ['planche']);
+  assert.ok(r.events?.some((e) => e.type === 'announce' && /Place du village\*\* passe au niveau 2/.test(e.text)));
+  const c = new Player(engine, 'a', 'place', 'Alice');
+  c.click('🛒 Le colporteur');
+  assert.match(c.text, /Charrette/);
+  assert.equal(engine.adminStock('place', 'reserve', 'buche', 500).match(/réserve : (\d+)/)?.[1], '150');
+});

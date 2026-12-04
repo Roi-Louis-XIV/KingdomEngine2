@@ -3,7 +3,7 @@ export * from './state.ts';
 export * from './components.ts';
 export { Engine, locate, type EngineOptions, type InteractionResult, type View, type EventCommand, type LiveStatus } from './engine.ts';
 export { nextRun, zoned, localToUtc, describeSchedule, rollWeather, DEFAULT_TZ } from './clock.ts';
-export { evaluate, interpolate, pickText, RuleError, type Verdict, type Ctx, type Change, type EngineEvent } from './rules.ts';
+export { evaluate, interpolate, pickText, RuleError, inventoryMax, bagCapacity, bagLoad, buildingLevel, type Verdict, type Ctx, type Change, type EngineEvent } from './rules.ts';
 export { buybackUnitPrice, buybackQuote, urgency, effectsLine } from './widgets.ts';
 export { strike, fighterOf, combatKey, type Fighter, type Blow } from './combat.ts';
 export { diceDuelKey } from './diceduel.ts';

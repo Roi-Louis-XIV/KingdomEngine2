@@ -50,6 +50,8 @@ export type Condition =
   | { type: 'quest'; quest: Id; status: 'done' | 'active' | 'none' }
   /** Bâtiment d'un plan de la carte déjà construit (pour tout le monde). */
   | { type: 'built'; building: Id }
+  /** Niveau d'amélioration d'un bâtiment (1 au départ). */
+  | { type: 'buildingLevel'; building: Id; op: CompareOp; value: number }
   /** Quête du Royaume accomplie (pour tout le monde). */
   | { type: 'royalQuest'; quest: Id };
 
@@ -169,6 +171,10 @@ export interface ItemDef {
   tool?: { maxDurability: number };
   /** Équipement : emplacement, caractéristiques (pour un futur combat) et aide au travail. */
   equipment?: Equipment;
+  /** Place prise dans le sac par unité (défaut 1 ; 0 = ne compte pas : clé, lettre…). */
+  bulk?: number;
+  /** Agrandit le sac de ce nombre d'objets tant qu'on en possède au moins un (sac de cuir, charrette…). */
+  bagBonus?: number;
 }
 
 export interface Equipment {
@@ -215,6 +221,12 @@ export interface WorldDef {
   settings: {
     /** Nombre maximal de métiers exercés simultanément. */
     maxActiveJobs: number;
+    /**
+     * Sac des joueurs : nombre total d'objets transportés (chaque objet compte pour son encombrement, 1 par défaut).
+     * Plein : achats, échanges et récompenses sont refusés ; les trouvailles (fouille, travaux, rencontres) sont
+     * gardées tant qu'il y a de la place, le reste est perdu. Sans réglage : sac illimité.
+     */
+    bag?: { capacity: number };
     /**
      * Il faut avoir pris un métier (action « job.join ») pour faire ses travaux (activités liées à ce métier).
      * Sinon (défaut) : tout le monde peut faire tous les travaux et progresse dans le métier en travaillant.
@@ -688,6 +700,25 @@ export interface BuildingDef {
   modules: ModuleDef[];
   screens: ScreenDef[];
   homeScreen: Id;
+  /**
+   * Améliorations : niveaux 2, 3… (le bâtiment est au niveau 1 au départ). Chaque niveau se gagne par un chantier
+   * collectif (tout le monde livre les matériaux) ; ses effets remplacent ceux du niveau précédent.
+   */
+  levels?: BuildingLevelDef[];
+}
+
+export interface BuildingLevelDef {
+  /** Nom du niveau (« Atelier agrandi »). */
+  name?: string;
+  description?: string;
+  /** Matériaux à livrer pour atteindre ce niveau. */
+  costs: Record<Id, number>;
+  /** Stock max par objet de chaque inventaire du bâtiment, à ce niveau (id de l'inventaire → maximum). */
+  max?: Record<Id, number>;
+  /** Durée des travaux et productions du bâtiment, à ce niveau (0.8 = 20 % plus rapide). */
+  speed?: number;
+  /** Objets obtenus par les travaux du bâtiment, à ce niveau (1.25 = +25 %). */
+  yield?: number;
 }
 
 /** Choix d'un son, éventuellement selon des conditions (phase du scénario…). */
@@ -750,6 +781,8 @@ export interface InventoryModule {
   emoji?: string;
   initial: Record<Id, number>;
   targets: Record<Id, number>;
+  /** Stock max par objet (les niveaux du bâtiment peuvent l'agrandir). Sans réglage : illimité. */
+  max?: number;
 }
 
 export interface ShopOffer {
@@ -766,6 +799,8 @@ export interface ShopOffer {
   takeaway?: { item: Id; surcharge: number };
   /** Modificateur mis en avant (filtres « par bonus »). Déduit des effets si absent. */
   highlightModifier?: Id;
+  /** Article proposé seulement si… (niveau du bâtiment, phase…). */
+  when?: Condition;
 }
 
 export interface ShopModule {
@@ -1071,6 +1106,8 @@ export type WidgetDef =
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */
   | { kind: 'map.book'; accent?: number }
+  /** Améliorer le bâtiment : chantier collectif vers le niveau suivant (BuildingDef.levels). */
+  | { kind: 'building.upgrade'; accent?: number }
   /** Arène : chasse aux créatures et duels entre joueurs (module de combat). */
   | {
       kind: 'combat.arena';

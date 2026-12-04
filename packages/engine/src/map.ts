@@ -314,6 +314,15 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
   const info = tileInfo(ctx, t.x, t.y);
   const before = ctx.changes.length;
   const lines: string[] = [...prefix];
+  // Trouvailles : sac plein, on garde ce qui rentre, le reste est perdu (et dit).
+  const prevOverflow = ctx.overflow;
+  ctx.overflow = prevOverflow ?? 'drop';
+  try {
+    return resolveInner();
+  } finally {
+    ctx.overflow = prevOverflow;
+  }
+  function resolveInner(): string {
   if (kind !== 'investigate') moveTo(ctx, pm, tile);
   if (kind === 'travel') {
     lines.push(`🚶 Te voici : **${info.terrain.emoji} ${placeName(ctx, info)}**.`);
@@ -367,6 +376,7 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
   const text = lines.join('\n');
   pm.last = { text, at: ctx.now };
   return text;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -523,6 +533,16 @@ export const remaining = (plan: PlanDef, progress: Record<Id, number>) =>
     .map(([item, need]) => ({ item, need, have: progress[item] ?? 0 }))
     .filter((x) => x.have < x.need);
 
+/** Applique des actions n fois, en une seule fois quand c'est possible (gains additionnés : un seul message). */
+export function applyTimes(ctx: Ctx, actions: Action[] | undefined, n: number) {
+  if (n <= 0) return;
+  for (const a of actions ?? []) {
+    if (a.type === 'stat.add') applyAction(ctx, { ...a, amount: a.amount * n });
+    else if (a.type === 'item.give') applyAction(ctx, { ...a, qty: a.qty * n });
+    else for (let i = 0; i < n; i++) applyAction(ctx, a);
+  }
+}
+
 /** Réserve commune où l'on peut puiser pour les chantiers (map.reserve). */
 export function reserveStock(ctx: Ctx): Record<Id, number> | undefined {
   const r = ctx.world.map?.reserve;
@@ -552,7 +572,7 @@ export function deliverSite(ctx: Ctx, t: TileRef, item: Id, fromReserve = false)
   site.contributors[ctx.playerId] = (site.contributors[ctx.playerId] ?? 0) + qty;
   questTag(ctx, 'map:deliver', qty);
   // Gains de celui qui livre, par matériau (pas pour ce qui vient de la réserve commune).
-  if (!reserve) for (let i = 0; i < qty; i++) runAll(ctx, m.deliverRewards);
+  if (!reserve) applyTimes(ctx, m.deliverRewards, qty);
   const gains = describeChanges(ctx, ctx.changes.slice(before).filter((c) => !(c.kind === 'item' && c.item === item && c.delta < 0)));
   const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
   if (remaining(plan, site.progress).length) return `📦 ${reserve ? 'Tu puises dans la réserve et livres' : 'Tu livres'} ${qty} × ${itemName(ctx.world, item)} au chantier : **${name}**.${gains ? `\n${gains}` : ''}`;

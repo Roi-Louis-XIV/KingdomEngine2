@@ -304,6 +304,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'objective', label: 'Avancement d’un objectif commun' },
   { value: 'quest', label: 'État d’une quête' },
   { value: 'built', label: 'Bâtiment construit sur la carte' },
+  { value: 'buildingLevel', label: 'Niveau d’un bâtiment' },
   { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
@@ -318,7 +319,7 @@ const OPS: { value: CompareOp; label: string }[] = [
   { value: 'lt', label: '<' },
 ];
 
-function newCondition(type: string, w: WorldDef): Condition {
+function newCondition(type: string, w: WorldDef, b?: BuildingDef): Condition {
   switch (type) {
     case 'hasJob':
       return { type: 'hasJob', job: w.jobs[0]?.id };
@@ -346,6 +347,8 @@ function newCondition(type: string, w: WorldDef): Condition {
       return { type: 'quest', quest: w.quests?.quests[0]?.id ?? '', status: 'done' };
     case 'built':
       return { type: 'built', building: w.map?.plans?.[0]?.building ?? w.buildings[0]?.id ?? '' };
+    case 'buildingLevel':
+      return { type: 'buildingLevel', building: b?.id ?? w.buildings.find((x) => x.levels?.length)?.id ?? w.buildings[0]?.id ?? '', op: 'gte', value: 2 };
     case 'royalQuest':
       return { type: 'royalQuest', quest: w.quests?.royal?.[0]?.id ?? '' };
     case 'compare':
@@ -367,7 +370,7 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
   const emit = () => onChange(c);
   const draw = () => {
     if (!c) {
-      clear(box, selectField(null, '', COND_TYPES, (v) => ((c = newCondition(v, w)), emit(), draw()), { allowEmpty: depth ? 'Choisir…' : 'Toujours (aucune condition)' }));
+      clear(box, selectField(null, '', COND_TYPES, (v) => ((c = newCondition(v, w, b)), emit(), draw()), { allowEmpty: depth ? 'Choisir…' : 'Toujours (aucune condition)' }));
       return;
     }
     const cur = c;
@@ -442,6 +445,13 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
       case 'built':
         fields.push(selectField(null, inner.building, (w.map?.plans ?? []).map((p) => ({ value: p.building, label: w.buildings.find((b) => b.id === p.building)?.name ?? p.building })), (x) => setInner({ type: 'built', building: x })));
         break;
+      case 'buildingLevel':
+        fields.push(
+          selectField(null, inner.building, w.buildings.map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}` })), (x) => setInner({ ...inner, building: x })),
+          selectField(null, inner.op, OPS, (x) => setInner({ ...inner, op: x as CompareOp })),
+          num(inner.value, (n) => setInner({ ...inner, value: n })),
+        );
+        break;
       case 'royalQuest':
         fields.push(selectField(null, inner.quest, (w.quests?.royal ?? []).map((q) => ({ value: q.id, label: `${q.emoji ?? '🏰'} ${q.name}` })), (x) => setInner({ type: 'royalQuest', quest: x })));
         break;
@@ -485,7 +495,7 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
         kind !== 'noJob' && inner.type !== 'all' && inner.type !== 'any'
           ? h('label', { class: 'check small', title: 'Inverser la condition' }, h('input', { type: 'checkbox', checked: negated, onchange: (e: Event) => ((c = (e.target as HTMLInputElement).checked ? { type: 'not', condition: inner } : inner), emit(), draw()) }), 'Ne… pas')
           : null,
-        selectField(null, kind, COND_TYPES, (v) => ((c = newCondition(v, w)), emit(), draw())),
+        selectField(null, kind, COND_TYPES, (v) => ((c = newCondition(v, w, b)), emit(), draw())),
         inner.type === 'all' || inner.type === 'any' ? null : fields,
         h('button', { class: 'icon-btn', 'aria-label': 'Retirer la condition', onclick: () => ((c = undefined), emit(), draw()) }, '✕'),
       ),
