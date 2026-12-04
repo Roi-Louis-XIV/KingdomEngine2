@@ -16,7 +16,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { isUnbuilt, zoneDenied, type ModalRequest } from './map.ts';
+import { buildingZone, isUnbuilt, playerZone, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
@@ -209,6 +209,20 @@ export class Engine {
   /** Zones fermées : refus d'accès à ce bâtiment pour ce joueur (il est dans une autre zone), sinon undefined. */
   accessDenied(playerId: Id, buildingId: Id): string | undefined {
     return zoneDenied(this.world, this.state, playerId, buildingId);
+  }
+
+  /**
+   * Salons par région (déplacement « marche » avec zones) : la région d'un bâtiment (undefined : visible de tous)
+   * et celle où se trouve un joueur. Le bot donne à chacun le rôle de sa région, qui seul montre ses salons.
+   */
+  regionChannels(): boolean {
+    return this.world.map?.movement === 'marche' && !!this.world.map.zones?.length;
+  }
+  zoneOfBuilding(buildingId: Id): Id | undefined {
+    return buildingZone(this.world, this.state, buildingId);
+  }
+  zoneOfPlayer(playerId: Id): Id | undefined {
+    return playerZone(this.world, this.state, playerId);
   }
 
   /** Bâtiment d'un plan de la carte pas encore construit : il n'a ni salons ni interface. */

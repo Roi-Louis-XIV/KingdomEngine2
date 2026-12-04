@@ -3748,7 +3748,6 @@
             "label": "Découvrir un passage caché",
             "tags": [
               "map:passage:col",
-              "map:passage:contrebandiers",
               "map:passage:eboulis"
             ],
             "target": 1
@@ -3818,6 +3817,7 @@
       "x": 7,
       "y": 8
     },
+    "movement": "marche",
     "travelSecPerTile": 5,
     "viewRadius": 4,
     "book": {
@@ -3846,7 +3846,9 @@
         "home": {
           "x": 7,
           "y": 8
-        }
+        },
+        "building": "place",
+        "enterLabel": "Rejoindre la vallée"
       },
       {
         "id": "foret",
@@ -3858,7 +3860,13 @@
             "x": 0,
             "y": 0,
             "w": 4,
-            "h": 11
+            "h": 12
+          },
+          {
+            "x": 4,
+            "y": 6,
+            "w": 1,
+            "h": 5
           }
         ],
         "terrains": {
@@ -3871,7 +3879,10 @@
         "home": {
           "x": 3,
           "y": 8
-        }
+        },
+        "building": "camp-oree",
+        "enterLabel": "Entrer dans la forêt",
+        "exitLabel": "Sortir de la forêt"
       },
       {
         "id": "monts",
@@ -3896,7 +3907,10 @@
         "home": {
           "x": 7,
           "y": 4
-        }
+        },
+        "building": "refuge",
+        "enterLabel": "Monter vers les Monts",
+        "exitLabel": "Redescendre des Monts"
       },
       {
         "id": "marais",
@@ -3921,7 +3935,10 @@
         "home": {
           "x": 11,
           "y": 9
-        }
+        },
+        "building": "cabane",
+        "enterLabel": "Entrer dans le marais",
+        "exitLabel": "Sortir du marais"
       },
       {
         "id": "cote",
@@ -3945,7 +3962,9 @@
         "home": {
           "x": 7,
           "y": 12
-        }
+        },
+        "building": "ponton",
+        "enterLabel": "Descendre vers la côte"
       }
     ],
     "zoneBorder": "montagne",
@@ -4586,31 +4605,6 @@
         "name": "Le temple englouti"
       },
       {
-        "x": 0,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
-        "x": 1,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
-        "x": 2,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
-        "x": 3,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
-        "x": 4,
-        "y": 11,
-        "terrain": "riviere"
-      },
-      {
         "x": 5,
         "y": 11,
         "terrain": "riviere"
@@ -4632,6 +4626,11 @@
       },
       {
         "x": 9,
+        "y": 11,
+        "terrain": "riviere"
+      },
+      {
+        "x": 4,
         "y": 11,
         "terrain": "riviere"
       },
@@ -4682,21 +4681,6 @@
       }
     ],
     "passages": [
-      {
-        "id": "chenes",
-        "name": "Le sentier des chênes",
-        "emoji": "🌳",
-        "from": {
-          "x": 5,
-          "y": 8
-        },
-        "to": {
-          "x": 3,
-          "y": 8
-        },
-        "twoWay": true,
-        "travelSec": 20
-      },
       {
         "id": "col",
         "name": "Le col des Brumes",
@@ -4751,24 +4735,6 @@
         },
         "twoWay": true,
         "travelSec": 20
-      },
-      {
-        "id": "contrebandiers",
-        "name": "Le sentier des contrebandiers",
-        "emoji": "🕳️",
-        "from": {
-          "x": 1,
-          "y": 10
-        },
-        "to": {
-          "x": 1,
-          "y": 12
-        },
-        "twoWay": true,
-        "hidden": true,
-        "chance": 25,
-        "travelSec": 20,
-        "text": "🕳️ **Passage découvert : le sentier des contrebandiers !** Sous les racines du vieux chêne, un tunnel file vers la côte."
       },
       {
         "id": "eboulis",
@@ -5926,7 +5892,7 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "explorer"
     },
     {
       "id": "refuge",
@@ -6234,7 +6200,7 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "explorer"
     },
     {
       "id": "cabane",
@@ -6542,7 +6508,7 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "explorer"
     },
     {
       "id": "ponton",
@@ -6850,7 +6816,7 @@
           ]
         }
       ],
-      "homeScreen": "accueil"
+      "homeScreen": "explorer"
     },
     {
       "id": "camp",

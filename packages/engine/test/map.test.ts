@@ -213,3 +213,89 @@ test('zones fermées : frontière infranchissable, passage avec condition, accè
   c.refresh().click('Arriver');
   assert.equal(engine.accessDenied('a', 'place'), undefined);
 });
+
+/** Marche : trois régions qui se touchent (Vallée ← Bois → Prairie), chacune avec son salon. */
+function marche(): WorldDef {
+  const w = zones();
+  const m = w.map!;
+  m.movement = 'marche';
+  m.width = 7;
+  m.zones = [
+    { id: 'vallee', name: 'La Vallée', emoji: '🌾', areas: [{ x: 0, y: 0, w: 2, h: 3 }], terrains: { plaine: 1 }, home: { x: 0, y: 1 }, building: 'place' },
+    { id: 'bois', name: 'Le Bois', emoji: '🌲', areas: [{ x: 2, y: 0, w: 3, h: 3 }], terrains: { foret: 1 }, home: { x: 3, y: 1 }, building: 'camp', enterLabel: 'Entrer dans le bois', exitLabel: 'Sortir du bois' },
+    { id: 'prairie', name: 'La Prairie', emoji: '🌼', description: 'Des herbes hautes à perte de vue.', areas: [{ x: 5, y: 0, w: 2, h: 3 }], terrains: { plaine: 1 } },
+  ];
+  m.passages = [];
+  m.tiles = [
+    { x: 0, y: 1, terrain: 'plaine', name: 'Place du village', building: 'place' },
+    { x: 3, y: 1, terrain: 'foret', name: 'Camp de l’orée', building: 'camp' },
+    { x: 1, y: 0, terrain: 'montagne' },
+  ];
+  return w;
+}
+
+test('marche : avancer, tourner, reculer sans attendre ; lisière, changement de salon, tourné en rond, fouiller tout de suite', () => {
+  const w = marche();
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  assert.match(a.text, /tu regardes vers le nord/);
+  assert.ok(['Gauche', 'Avancer', 'Droite', 'Reculer'].every((b) => a.buttons.includes(b)));
+  assert.doesNotMatch(a.text, /[A-G][1-3]\b/, 'aucune coordonnée');
+  assert.deepEqual(validateRendered(a.message), []);
+  // Droite : on pivote vers l'est et on avance d'un pas, tout de suite.
+  a.click('Droite');
+  assert.match(a.text, /Découverte/);
+  assert.match(a.text, /tu regardes vers l’est/);
+  assert.doesNotMatch(a.text, /retour dans/);
+  // Devant : la lisière du Bois, et le bouton pour y entrer.
+  assert.match(a.text, /Devant : 🌲 la lisière de \*\*Le Bois\*\*/);
+  a.click('Avancer');
+  assert.match(a.text, /utilise le bouton/);
+  a.click('Entrer dans le bois');
+  assert.deepEqual(a.lastEvents.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'bois', from: 'vallee', building: 'camp' });
+  assert.match(engine.accessDenied('a', 'place') ?? '', /loin d’ici/);
+  // Dans le Bois (même écran, testé depuis le Camp) : fouiller est immédiat, avec son délai.
+  const c = new Player(engine, 'a', 'camp', 'Alice');
+  assert.match(c.text, /^🌲 \*\*Le Bois\*\*/, 'le récit de l’arrivée attend dans le salon de la région');
+  assert.ok(c.buttons.includes('Sortir du bois'));
+  c.click('Fouiller');
+  assert.match(c.text, /Tu fouilles/);
+  assert.equal(engine.state.players.a!.items.buche, 3);
+  assert.ok(c.buttons.some((x) => /^Fouillé \(/.test(x)));
+  // On se promène dans le Bois, puis on ressort côté Vallée : tourné en rond.
+  c.click('Avancer');
+  c.click('Avancer');
+  c.click('Reculer');
+  c.click('Reculer');
+  assert.match(c.text, /Derrière : 🌾 la lisière/);
+  c.click('Sortir du bois');
+  assert.match(c.text, /Tu as tourné en rond/);
+  assert.equal(c.lastEvents.find((e) => e.type === 'player.zone')?.zone, 'vallee');
+  // Retour au Bois, puis traversée jusqu'à la Prairie : un nouvel horizon.
+  const b = new Player(engine, 'a', 'place', 'Alice');
+  b.click('Entrer dans le bois');
+  b.click('Avancer');
+  assert.match(b.lastPrivate ?? '', /loin d’ici/, 'l’interface de la Place ne répond plus dans le Bois');
+  const d = new Player(engine, 'a', 'camp', 'Alice');
+  d.click('Avancer');
+  d.click('Avancer');
+  assert.match(d.text, /lisière de \*\*La Prairie\*\*/);
+  d.click('Sortir du bois');
+  assert.match(d.text, /🌼 \*\*La Prairie\*\*\n\*Des herbes hautes/);
+  assert.doesNotMatch(d.text, /tourné en rond/);
+  assert.match(engine.accessDenied('a', 'camp') ?? '', /loin d’ici/);
+});
+
+test('marche : entrer dans un lieu de sa case déplace dans son salon', () => {
+  const engine = new Engine(marche(), undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('Droite');
+  a.click('Entrer dans le bois');
+  a.click('Avancer');
+  const c = new Player(engine, 'a', 'camp', 'Alice');
+  assert.ok(!c.buttons.some((x) => /Entrer : Camp/.test(x)), 'pas de bouton pour le salon de la région où l’on est déjà');
+});

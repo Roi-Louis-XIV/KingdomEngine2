@@ -602,6 +602,7 @@ export function validateWorld(w: WorldDef): Issue[] {
       checkCondition(where, p.when);
       checkCondition(where, p.requires);
     }
+    if (m.movement && m.movement !== 'boussole' && m.movement !== 'marche') err(W, `déplacement inconnu : ${m.movement}`);
     if (m.zones?.length) {
       ids(m.zones, 'Carte › zones');
       const inZone = (t: { x: number; y: number }) => m.zones!.find((z) => z.areas.some((a) => t.x >= a.x && t.y >= a.y && t.x < a.x + a.w && t.y < a.y + a.h));
@@ -613,6 +614,12 @@ export function validateWorld(w: WorldDef): Issue[] {
         for (const a of z.areas) if (a.w < 1 || a.h < 1 || !inside(a) || !inside({ x: a.x + a.w - 1, y: a.y + a.h - 1 })) err(where, 'rectangle hors de la carte');
         for (const t of Object.keys(z.terrains ?? {})) if (!terrains.has(t)) err(where, `terrain inconnu : ${t}`);
         if (z.home && inZone(z.home)?.id !== z.id) err(where, 'le point d’arrivée n’est pas dans la zone');
+        if (z.building) {
+          if (!w.buildings.some((b) => b.id === z.building)) err(where, `salon de la région inconnu : ${z.building}`);
+          else if (m.plans?.some((p) => p.building === z.building)) err(where, 'le salon de la région ne peut pas être un bâtiment à construire');
+          const at = m.tiles?.find((t) => t.building === z.building);
+          if (at && inZone(at)?.id !== z.id) warn(where, 'le salon de la région est placé dans une autre zone');
+        } else if (m.movement === 'marche') warn(where, 'pas de salon de région : en y entrant, les joueurs ne seront pas déplacés dans un salon vocal');
       }
       for (const p of m.passages ?? []) if (inZone(p.from)?.id === inZone(p.to)?.id) warn(`Carte › passage ${p.name}`, 'relie deux cases de la même zone');
     }

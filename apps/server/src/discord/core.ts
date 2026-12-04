@@ -130,6 +130,9 @@ export class CoreBot implements DiscordBridge {
           if (e.type === 'announce') void this.announce(sig.serverId, e.text).catch((err) => console.warn('Annonce :', err.message));
           // Bâtiment construit sur la carte : création de sa catégorie, de ses salons et de son panneau d'entrée.
           if (e.type === 'building.built') void this.openBuilt(sig.serverId, e.building).catch((err) => console.warn('Bâtiment construit :', err.message));
+          // Changement de région : rôle de la région (ses salons seuls visibles) et déplacement dans son salon vocal.
+          if (e.type === 'player.zone') void this.onRegion(sig.serverId, e.player, e.zone, e.building).catch((err) => console.warn('Changement de région :', err.message));
+          if (e.type === 'player.goto') void this.goto(sig.serverId, e.player, e.building).catch((err) => console.warn('Déplacement vocal :', err.message));
         }
     });
     await c.login(this.token);
@@ -160,7 +163,8 @@ export class CoreBot implements DiscordBridge {
       PermissionFlagsBits.EmbedLinks |
       PermissionFlagsBits.ManageChannels |
       PermissionFlagsBits.ManageRoles |
-      PermissionFlagsBits.Connect;
+      PermissionFlagsBits.Connect |
+      PermissionFlagsBits.MoveMembers;
     const url = new URL('https://discord.com/oauth2/authorize');
     url.searchParams.set('client_id', id);
     url.searchParams.set('scope', 'bot');
@@ -229,6 +233,7 @@ export class CoreBot implements DiscordBridge {
     const role = oathRequired(world.onboarding) ? await this.ensurePlayerRole(g, serverId, world.onboarding.roleName) : null;
     const voiceRole = await this.ensureVoiceRole(g, serverId);
     const gated = this.resolve(g, voiceOverwrites(g.roles.everyone.id, role?.id ?? null, this.client.user!.id, this.voiceBotIds(), voiceRole));
+    const zoneRoles = await this.ensureZoneRoles(g, serverId);
     if (oathRequired(world.onboarding)) {
       // Catégorie d'accueil du monde, avec le salon du serment, visible de tous.
       const welcome = await this.ensureCategory(g, serverId, 'discord.category', `🏰 ${world.name}`, []);
@@ -241,12 +246,13 @@ export class CoreBot implements DiscordBridge {
       // Bâtiment d'un plan de la carte pas encore construit : pas de salons.
       if (engine.isUnbuilt(b.id)) continue;
       // Chaque bâtiment a sa catégorie : son salon texte et son salon vocal se suivent.
-      const cat = await this.ensureCategory(g, serverId, null, categoryName(b), gated, categories[b.id]);
+      const access = this.accessOf(g, serverId, b.id, zoneRoles, role?.id ?? null, voiceRole, gated);
+      const cat = await this.ensureCategory(g, serverId, null, categoryName(b), access.overwrites, categories[b.id]);
       categories[b.id] = cat;
       const label = `${b.emoji ? b.emoji + '・' : ''}${b.name}`.slice(0, 90);
       // Le salon texte naît caché et en lecture seule : seul le salon vocal y donne accès.
       const text = await this.ensureChannel(g, known[b.id]?.text, label, ChannelType.GuildText, cat, this.baseOverwrites(g));
-      const voice = await this.ensureChannel(g, known[b.id]?.voice, label, ChannelType.GuildVoice, cat, gated);
+      const voice = await this.ensureChannel(g, known[b.id]?.voice, label, ChannelType.GuildVoice, cat, access.overwrites);
       out[b.id] = { text, voice };
     }
     this.platform.setSetting(serverId, 'discord.categories', categories);
@@ -279,6 +285,106 @@ export class CoreBot implements DiscordBridge {
       console.warn('Rôle des Voice Workers :', (e as Error).message);
       return null;
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // Régions (déplacement « marche ») : un rôle par région, qui seul montre les salons de la région
+  // -------------------------------------------------------------------------
+
+  /** Rôles de région (« 📍 La Forêt profonde ») : retrouvés ou créés. Vide si le monde n'a pas de salons par région. */
+  private async ensureZoneRoles(g: Guild, serverId: string): Promise<Record<string, string>> {
+    const engine = this.runtimes.require(serverId);
+    if (!engine.regionChannels()) return {};
+    const known = this.platform.setting<Record<string, string>>(serverId, 'discord.zoneRoles', {});
+    const out: Record<string, string> = {};
+    for (const z of engine.world.map?.zones ?? []) {
+      const name = `📍 ${z.name}`.slice(0, 100);
+      const id = known[z.id];
+      let role = (id && (await g.roles.fetch(id).catch(() => null))) || g.roles.cache.find((r) => r.name === name) || null;
+      if (!role) role = await g.roles.create({ name, permissions: [], mentionable: false, hoist: false, reason: 'KingdomEngine : rôle de région (on ne voit que les salons de sa région)' });
+      else if (role.name !== name) await role.setName(name).catch(() => {});
+      out[z.id] = role.id;
+    }
+    this.platform.setSetting(serverId, 'discord.zoneRoles', out);
+    return out;
+  }
+
+  /** Rôles du jeu (habitants, Voice Workers, régions) : aucun ne doit ouvrir un salon texte de bâtiment. */
+  private gameRoles(serverId: string): Set<string> {
+    const ids = [
+      this.platform.setting<string | null>(serverId, 'discord.playerRole', null),
+      this.platform.setting<string | null>(serverId, 'discord.voiceRole', null),
+      ...Object.values(this.platform.setting<Record<string, string>>(serverId, 'discord.zoneRoles', {})),
+    ];
+    return new Set(ids.filter((x): x is string => !!x));
+  }
+
+  /**
+   * Accès au salon vocal et à la catégorie d'un bâtiment : celui d'une région est réservé au rôle de la région
+   * (et plus au rôle des habitants) ; les autres restent ouverts aux habitants. `drop` : rôles à retirer.
+   */
+  private accessOf(g: Guild, serverId: string, buildingId: string, zoneRoles: Record<string, string>, playerRole: string | null, voiceRole: string | null, gated: OverwriteResolvable[]) {
+    const engine = this.runtimes.require(serverId);
+    const zone = engine.zoneOfBuilding(buildingId);
+    const all = Object.values(zoneRoles);
+    // Sans serment, personne n'a encore de rôle à l'arrivée : la région de départ reste visible de tous.
+    const origin = engine.world.map ? engine.zoneOfPlayer('\u0000') : undefined;
+    const zr = zone && !(!oathRequired(engine.world.onboarding) && zone === origin) ? zoneRoles[zone] : undefined;
+    if (!zr) return { overwrites: gated, role: playerRole, drop: all };
+    return {
+      overwrites: this.resolve(g, voiceOverwrites(g.roles.everyone.id, zr, this.client.user!.id, this.voiceBotIds(), voiceRole)),
+      role: zr,
+      drop: [...(playerRole ? [playerRole] : []), ...all.filter((id) => id !== zr)],
+    };
+  }
+
+  /** Donne au membre le rôle de sa région et retire les autres ; `between` s'exécute entre les deux (déplacement). */
+  private async setRegion(g: Guild, serverId: string, memberId: string, zoneId: string | undefined, between?: () => Promise<void>) {
+    const roles = this.platform.setting<Record<string, string>>(serverId, 'discord.zoneRoles', {});
+    if (!Object.keys(roles).length) {
+      await between?.();
+      return;
+    }
+    const member = await g.members.fetch(memberId).catch(() => null);
+    if (!member) return;
+    const want = zoneId ? roles[zoneId] : undefined;
+    if (want && !member.roles.cache.has(want)) await member.roles.add(want, 'KingdomEngine : arrivée dans la région');
+    await between?.();
+    const drop = Object.values(roles).filter((id) => id !== want && member.roles.cache.has(id));
+    if (drop.length) await member.roles.remove(drop, 'KingdomEngine : départ de la région');
+  }
+
+  private guildOf(serverId: string): Guild | undefined {
+    const s = this.platform.server(serverId);
+    return s?.guildId ? this.client.guilds.cache.get(s.guildId) : undefined;
+  }
+
+  /** Changement de région : nouveau rôle, déplacement dans le salon vocal de la région, ancien rôle retiré. */
+  private async onRegion(serverId: string, playerId: string, zone: string, building?: string) {
+    const g = this.guildOf(serverId);
+    if (!g) return;
+    await this.setRegion(g, serverId, playerId, zone, async () => {
+      if (building) await this.moveMember(g, serverId, playerId, building);
+    });
+  }
+
+  /** Entrer dans un lieu depuis la carte : déplacement dans son salon vocal. */
+  private async goto(serverId: string, playerId: string, building: string) {
+    const g = this.guildOf(serverId);
+    if (g) await this.moveMember(g, serverId, playerId, building);
+  }
+
+  /** Déplace un membre connecté en vocal dans le salon vocal d'un bâtiment (droit « Déplacer des membres »). */
+  private async moveMember(g: Guild, serverId: string, memberId: string, building: string) {
+    const voice = this.channelsOf(serverId)[building]?.voice;
+    const vs = g.voiceStates.cache.get(memberId);
+    if (!voice || !vs?.channelId || vs.channelId === voice) return;
+    if (g.members.me && !g.members.me.permissions.has(PermissionFlagsBits.MoveMembers)) {
+      this.lastError = 'Le bot principal n’a pas le droit « Déplacer des membres » : les joueurs ne sont pas emmenés dans le salon de leur région.';
+      console.warn(this.lastError);
+      return;
+    }
+    await vs.setChannel(voice, 'KingdomEngine : déplacement sur la carte');
   }
 
   /** Rôle donné par le serment (retrouvé par son identifiant, sinon par son nom, sinon créé). */
@@ -340,12 +446,21 @@ export class CoreBot implements DiscordBridge {
       const roleId = oathRequired(ob) ? this.platform.setting<string | null>(serverId, 'discord.playerRole', null) : null;
       const voiceRole = await this.ensureVoiceRole(g, serverId);
       const gated = this.resolve(g, voiceOverwrites(g.roles.everyone.id, roleId, this.client.user!.id, this.voiceBotIds(), voiceRole));
+      const zoneRoles = await this.ensureZoneRoles(g, serverId).catch((e) => {
+        console.warn('Rôles de région :', e.message);
+        return {} as Record<string, string>;
+      });
       const categories = this.platform.setting<Record<string, string>>(serverId, 'discord.categories', {});
-      for (const b of engine.world.buildings)
+      for (const b of engine.world.buildings) {
+        const access = this.accessOf(g, serverId, b.id, zoneRoles, roleId, voiceRole, gated);
         for (const id of [categories[b.id], channels[b.id]?.voice]) {
           const ch = id ? await g.channels.fetch(id).catch(() => null) : null;
-          if (ch && (ch.type === ChannelType.GuildCategory || ch.type === ChannelType.GuildVoice)) await this.gate(g, ch, gated, roleId, voiceRole).catch((e) => console.warn(`Permissions de ${b.id} :`, e.message));
+          if (ch && (ch.type === ChannelType.GuildCategory || ch.type === ChannelType.GuildVoice)) await this.gate(g, ch, access.overwrites, access.role, voiceRole, access.drop).catch((e) => console.warn(`Permissions de ${b.id} :`, e.message));
         }
+      }
+      // Chaque joueur connu reçoit le rôle de la région où il se trouve.
+      if (Object.keys(zoneRoles).length)
+        for (const pid of engine.playerIds()) await this.setRegion(g, serverId, pid, engine.zoneOfPlayer(pid)).catch(() => {});
     }
     for (const b of engine.world.buildings) {
       const textId = channels[b.id]?.text;
@@ -357,7 +472,7 @@ export class CoreBot implements DiscordBridge {
       const components = toDiscord(entrancePanel(b));
       const json = JSON.stringify(components);
       if (!force && this.panels.get(textId) === json) continue;
-      await this.lockChannel(g, ch, channels[b.id]?.voice).catch((e) => console.warn(`Permissions de ${b.id} :`, e.message));
+      await this.lockChannel(g, ch, channels[b.id]?.voice, serverId).catch((e) => console.warn(`Permissions de ${b.id} :`, e.message));
       const id = await this.placePanel(ch, b.id, components, panelIds[b.id]);
       if (id && panelIds[b.id] !== id) {
         panelIds[b.id] = id;
@@ -377,17 +492,21 @@ export class CoreBot implements DiscordBridge {
   }
 
   /** Permissions du salon texte : base + joueurs présents dans le salon vocal ; les autres rôles configurés sont conservés. */
-  private async lockChannel(g: Guild, ch: TextChannel, voiceId: string | undefined) {
+  private async lockChannel(g: Guild, ch: TextChannel, voiceId: string | undefined, serverId: string) {
     const me = this.client.user!.id;
     const present = voiceId ? [...g.voiceStates.cache.values()].filter((v) => v.channelId === voiceId && !v.member?.user.bot).map((v) => v.id) : [];
     const current = [...ch.permissionOverwrites.cache.values()];
     const granted = current.filter((o) => o.type === 1 && o.id !== me).map((o) => o.id);
     const everyone = current.find((o) => o.id === g.roles.everyone.id);
     const { grant, revoke } = reconcileAccess({ granted, present, botId: me });
-    const baseOk = !!everyone?.deny.has(PermissionFlagsBits.ViewChannel) && !!everyone?.deny.has(PermissionFlagsBits.SendMessages) && current.some((o) => o.id === me);
+    // Rôles qui ne doivent jamais ouvrir le salon texte : seuls les joueurs présents dans le salon vocal le voient
+    // (une catégorie synchronisée à la main dans Discord y recopie le rôle des habitants : on le retire).
+    const forbidden = this.gameRoles(serverId);
+    const leaked = current.some((o) => o.type === 0 && (forbidden.has(o.id) || (o.id !== g.roles.everyone.id && o.allow.has(PermissionFlagsBits.ViewChannel))));
+    const baseOk = !leaked && !!everyone?.deny.has(PermissionFlagsBits.ViewChannel) && !!everyone?.deny.has(PermissionFlagsBits.SendMessages) && current.some((o) => o.id === me);
     if (baseOk && !grant.length && !revoke.length) return;
     const keep: OverwriteResolvable[] = current
-      .filter((o) => o.type === 0 && o.id !== g.roles.everyone.id)
+      .filter((o) => o.type === 0 && o.id !== g.roles.everyone.id && !forbidden.has(o.id) && !o.allow.has(PermissionFlagsBits.ViewChannel))
       .map((o) => ({ id: o.id, type: 0, allow: o.allow.bitfield, deny: o.deny.bitfield }));
     const players: OverwriteResolvable[] = present.map((id) => ({ id, type: 1, allow: PLAYER_ACCESS.allow, deny: PLAYER_ACCESS.deny }));
     await ch.permissionOverwrites.set([...this.baseOverwrites(g), ...keep, ...players], 'KingdomEngine : accès par le salon vocal');
@@ -432,15 +551,16 @@ export class CoreBot implements DiscordBridge {
   }
 
   /** Applique les permissions « habitants seulement » (ou les retire) à une catégorie ou un salon vocal. */
-  private async gate(g: Guild, ch: CategoryChannel | VoiceChannel, gated: OverwriteResolvable[], roleId: string | null, voiceRole: string | null = null) {
+  private async gate(g: Guild, ch: CategoryChannel | VoiceChannel, gated: OverwriteResolvable[], roleId: string | null, voiceRole: string | null = null, drop: string[] = []) {
     const cur = ch.permissionOverwrites.cache;
     const everyoneHidden = !!cur.get(g.roles.everyone.id)?.deny.has(PermissionFlagsBits.ViewChannel);
     const bots = this.voiceBotIds();
     const workersOk = !voiceRole || !!cur.get(voiceRole)?.allow.has(PermissionFlagsBits.Connect);
-    if (roleId ? everyoneHidden && cur.has(roleId) && workersOk && bots.every((id) => cur.has(id)) : !everyoneHidden && workersOk) return;
+    const dropped = !drop.some((id) => cur.has(id));
+    if (dropped && (roleId ? everyoneHidden && cur.has(roleId) && workersOk && bots.every((id) => cur.has(id)) : !everyoneHidden && workersOk)) return;
     // Les autres permissions (rôles d'administration…) sont conservées ; sans serment, celles de @everyone aussi.
     const keep: OverwriteResolvable[] = [...cur.values()]
-      .filter((o) => (roleId ? o.id !== g.roles.everyone.id : true) && o.id !== roleId && o.id !== voiceRole && o.id !== this.client.user!.id && !bots.includes(o.id))
+      .filter((o) => (roleId ? o.id !== g.roles.everyone.id : true) && o.id !== roleId && o.id !== voiceRole && o.id !== this.client.user!.id && !bots.includes(o.id) && !drop.includes(o.id))
       .map((o) => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
     await ch.permissionOverwrites.set([...gated, ...keep], 'KingdomEngine : accès réservé aux habitants');
   }
@@ -584,6 +704,9 @@ export class CoreBot implements DiscordBridge {
     this.platform.touchPlayer(serverId, player.id, player.name, player.avatarUrl);
     const r = engine.acceptOath(player.id);
     this.runtimes.persist(serverId);
+    // Salons par région : le rôle de la région où il se trouve (la région de départ pour un nouveau venu).
+    await this.ensureZoneRoles(i.guild, serverId).catch(() => {});
+    await this.setRegion(i.guild, serverId, player.id, engine.zoneOfPlayer(player.id)).catch((e) => console.warn('Rôle de région :', (e as Error).message));
     await i.editReply(r.first ? `${r.message}${r.gains ? `\n\n🎁 ${r.gains}` : ''}` : `${r.message}\n\n*Tu as déjà prêté serment : les bâtiments te sont ouverts.*`);
   }
 

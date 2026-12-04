@@ -28,7 +28,7 @@ test('Royaume — exploration : chaque écran de chaque bâtiment respecte les l
   }
 });
 
-test('Royaume — exploration : la Place a ses cinq entrées, on explore et on décrit un lieu', () => {
+test('Royaume — exploration : la Place a ses cinq entrées, on marche et on décrit un lieu', () => {
   const w = load();
   const clock = new Clock();
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
@@ -38,40 +38,52 @@ test('Royaume — exploration : la Place a ses cinq entrées, on explore et on d
   a.click('🧭 Explorer');
   assert.match(a.text, /Place du village/);
   assert.match(a.text, /🌾 La Vallée/);
-  a.click('Explorer : Est');
-  clock.advance(600);
-  a.refresh().click('Rentrer');
-  assert.match(a.text, /Découverte :/);
-  // Quête « Premiers pas » proposée d'office, et l'exploration la fait avancer.
+  a.click('Avancer');
+  assert.match(a.text, /Découverte :/, 'tout de suite, sans attendre');
   const r = engine.interact('a', a.buttonId('Décrire ce lieu'), []);
   assert.ok(r.modal);
-  engine.interact('a', r.modal!.customId, ['Le bois de l’Est', 'Sortir de la Place vers l’est : c’est juste là.']);
+  engine.interact('a', r.modal!.customId, ['Le champ du Nord', 'Sortir de la Place, un pas vers le nord.']);
   assert.equal(engine.snapshot().map!.book!.length, 1);
 });
 
-test('Royaume — exploration : cinq zones fermées, un point d’arrivée chacune ; le gué demande une corde', () => {
+test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa lisière, la côte de l’autre côté ; le gué demande une corde', () => {
   const w = load();
+  assert.equal(w.map!.movement, 'marche');
   assert.deepEqual(w.map!.zones!.map((z) => z.id), ['vallee', 'foret', 'monts', 'marais', 'cote']);
-  for (const z of w.map!.zones!) assert.ok(w.map!.tiles!.some((t) => t.x === z.home!.x && t.y === z.home!.y && t.building), z.id);
+  for (const z of w.map!.zones!) {
+    assert.ok(w.map!.tiles!.some((t) => t.x === z.home!.x && t.y === z.home!.y && t.building === z.building), z.id);
+  }
   assert.deepEqual(w.map!.passages!.find((p) => p.id === 'gue')!.requires, { type: 'item', item: 'corde', op: 'gte', value: 1 });
   assert.ok(w.map!.passages!.find((p) => p.id === 'col')!.hidden);
-  // Dans la Forêt profonde, la Place est fermée et le Camp de l’orée ouvert.
   const clock = new Clock();
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
+  assert.equal(engine.zoneOfPlayer('a'), 'vallee');
+  assert.equal(engine.zoneOfBuilding('camp-oree'), 'foret');
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('🧭 Explorer');
-  for (let i = 0; i < 2; i++) {
-    a.click('Explorer : Ouest');
-    clock.advance(600);
-    a.refresh().click('Rentrer');
-  }
-  a.click('Emprunter : Le sentier des chênes');
-  clock.advance(600);
-  a.refresh().click('Rentrer');
-  assert.match(a.text, /Camp de l’orée/);
+  a.click('Gauche');
+  a.click('Avancer');
+  assert.match(a.text, /Devant : 🌲 la lisière de \*\*La Forêt profonde\*\*/);
+  a.click('Entrer dans la forêt');
+  assert.deepEqual(a.lastEvents.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'foret', from: 'vallee', building: 'camp-oree' });
   assert.match(engine.accessDenied('a', 'place') ?? '', /La Forêt profonde/);
   assert.equal(engine.accessDenied('a', 'camp-oree'), undefined);
+  // Le salon de la forêt s'ouvre directement sur la marche, avec le récit de l'arrivée.
+  const c = new Player(engine, 'a', 'camp-oree', 'Alice');
+  assert.match(c.text, /🌲 \*\*La Forêt profonde\*\*/);
+  assert.ok(c.buttons.includes('Avancer'));
+  // Vers le sud, le long de la lisière (deux sorties possibles : le bouton dit laquelle), puis on ressort de l'autre côté, sur la Côte.
+  c.click('Gauche');
+  c.click('Avancer');
+  assert.ok(c.buttons.includes('Sortir de la forêt'), 'une seule lisière ici : la Vallée, à gauche');
+  c.click('Droite');
+  c.click('Gauche');
+  assert.ok(c.buttons.includes('Sortir de la forêt'));
+  assert.match(c.text, /Devant : 🎣 la lisière de \*\*La Côte du Sud\*\*/);
+  c.click('Sortir de la forêt');
+  assert.equal(engine.zoneOfPlayer('a'), 'cote');
+  assert.equal(c.lastEvents.find((e) => e.type === 'player.zone')?.building, 'ponton');
 });
 
 test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () => {

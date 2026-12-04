@@ -437,7 +437,7 @@ export function registerApi(router: Router, deps: ApiDeps) {
       book: snap.map?.book ?? [],
       players: engine.playerIds().map((id) => {
         const p = engine.player(id)!;
-        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, trip: p.map?.trip ?? null, passages: p.map?.passages ?? [] };
+        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, facing: p.map?.facing ?? 'n', trip: p.map?.trip ?? null, passages: p.map?.passages ?? [] };
       }),
     };
   });

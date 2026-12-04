@@ -249,6 +249,14 @@ export interface PlayerMapState {
   passages?: Id[];
   /** Là où se trouve le joueur (case de départ par défaut). */
   pos?: TileKey;
+  /** Déplacement « marche » : direction du regard (nord par défaut). */
+  facing?: 'n' | 'e' | 's' | 'o';
+  /** Région d'où l'on vient (pour « tu as tourné en rond »). */
+  zoneFrom?: Id;
+  /** Pas faits dans la région actuelle (on n'a « tourné en rond » qu'après s'y être promené). */
+  zoneSteps?: number;
+  /** Récit de l'arrivée dans la région (affiché en haut de l'écran du salon de la région, juste après le passage). */
+  arrival?: { text: string; at: number };
   /** Trajet ou expédition en cours : un seul à la fois. */
   trip?: { kind: 'explore' | 'investigate' | 'travel'; tile: TileKey; startedAt: number; endsAt: number };
   /** Fin du délai avant de réinvestiguer une case. */

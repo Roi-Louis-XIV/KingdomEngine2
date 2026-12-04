@@ -179,19 +179,22 @@ const terrains = [
   { id: 'lac', name: 'Lac', emoji: '🏞️', description: 'Un grand lac aux eaux sombres.', weight: 4, blocked: true },
 ];
 
-// Zones fermées (demandé par Louis le 3 décembre) : on n'en sort que par un passage, et dans une zone on n'a
-// accès qu'à ses lieux. Chaque zone a un rôle et un point d'arrivée (un petit bâtiment pour continuer d'explorer).
-//   Forêt (A1:D11) │ Monts du Nord (F1:O5)
-//                  ├──────────── frontière (ligne 6)
-//                  │ Vallée (F7:J11) │ Marais (L7:O15)
-//   rivière (ligne 12, colonne K)    │
-//   Côte du Sud (A13:J15)            │
+// Régions (Louis, 3 et 4 décembre) : on se déplace pas à pas (avancer, gauche, droite, reculer), sans temps de trajet.
+// Chaque région a son salon : en passant sa lisière (« Entrer dans la forêt »), le joueur est emmené dans le salon
+// vocal de la région et ne voit plus que les salons de celle-ci. Lisières ouvertes : Vallée ↔ Forêt, Forêt ↔ Côte.
+// Les autres régions ne s'atteignent que par un passage : le pont (visible), le gué (une corde), le col (caché),
+// l'éboulis (caché, une pioche).
+//   Forêt (A1:D12 + E7:E11) │ Monts du Nord (F1:O5)
+//                           ├──── montagnes (ligne 6) ────
+//                           │ Vallée (F7:J11) ┊ rivière ┊ Marais (L7:O15)
+//   ── lisière ──  rivière (F12:J12)          ┊ (col. K)┊
+//   Côte du Sud (A13:J15)                     ┊
 const zones = [
-  { id: 'vallee', name: 'La Vallée', emoji: '🌾', description: 'Le berceau du Royaume : des champs, quelques bosquets, et le village.', areas: [{ x: 5, y: 6, w: 5, h: 5 }], terrains: { plaine: 55, foret: 20, berge: 10, colline: 10 }, home: ORIGIN },
-  { id: 'foret', name: 'La Forêt profonde', emoji: '🌲', description: 'Des arbres à perte de vue : du bois, du gibier, et des ruines oubliées.', areas: [{ x: 0, y: 0, w: 4, h: 11 }], terrains: { foret: 70, marais: 8, plaine: 8, ruines: 4, lac: 6 }, home: { x: 3, y: 8 } },
-  { id: 'monts', name: 'Les Monts du Nord', emoji: '⛰️', description: 'Des pentes rocheuses : pierre, minerai… et des sommets infranchissables.', areas: [{ x: 5, y: 0, w: 10, h: 5 }], terrains: { colline: 55, montagne: 14, plaine: 10, foret: 10, ruines: 4 }, home: { x: 7, y: 4 } },
-  { id: 'marais', name: 'Le Marais', emoji: '🐸', description: 'Une eau stagnante, des herbes rares et des trésors engloutis.', areas: [{ x: 11, y: 6, w: 4, h: 9 }], terrains: { marais: 50, berge: 15, lac: 10, foret: 10, ruines: 5 }, home: { x: 11, y: 9 } },
-  { id: 'cote', name: 'La Côte du Sud', emoji: '🎣', description: 'Des berges et des prés salés : la pêche et le commerce par l’eau.', areas: [{ x: 0, y: 12, w: 10, h: 3 }], terrains: { berge: 45, plaine: 30, marais: 5, ruines: 3 }, home: { x: 7, y: 12 } },
+  { id: 'vallee', name: 'La Vallée', emoji: '🌾', description: 'Le berceau du Royaume : des champs, quelques bosquets, et le village.', areas: [{ x: 5, y: 6, w: 5, h: 5 }], terrains: { plaine: 55, foret: 20, berge: 10, colline: 10 }, home: ORIGIN, building: 'place', enterLabel: 'Rejoindre la vallée' },
+  { id: 'foret', name: 'La Forêt profonde', emoji: '🌲', description: 'Des arbres à perte de vue : du bois, du gibier, et des ruines oubliées.', areas: [{ x: 0, y: 0, w: 4, h: 12 }, { x: 4, y: 6, w: 1, h: 5 }], terrains: { foret: 70, marais: 8, plaine: 8, ruines: 4, lac: 6 }, home: { x: 3, y: 8 }, building: 'camp-oree', enterLabel: 'Entrer dans la forêt', exitLabel: 'Sortir de la forêt' },
+  { id: 'monts', name: 'Les Monts du Nord', emoji: '⛰️', description: 'Des pentes rocheuses : pierre, minerai… et des sommets infranchissables.', areas: [{ x: 5, y: 0, w: 10, h: 5 }], terrains: { colline: 55, montagne: 14, plaine: 10, foret: 10, ruines: 4 }, home: { x: 7, y: 4 }, building: 'refuge', enterLabel: 'Monter vers les Monts', exitLabel: 'Redescendre des Monts' },
+  { id: 'marais', name: 'Le Marais', emoji: '🐸', description: 'Une eau stagnante, des herbes rares et des trésors engloutis.', areas: [{ x: 11, y: 6, w: 4, h: 9 }], terrains: { marais: 50, berge: 15, lac: 10, foret: 10, ruines: 5 }, home: { x: 11, y: 9 }, building: 'cabane', enterLabel: 'Entrer dans le marais', exitLabel: 'Sortir du marais' },
+  { id: 'cote', name: 'La Côte du Sud', emoji: '🎣', description: 'Des berges et des prés salés : la pêche et le commerce par l’eau.', areas: [{ x: 0, y: 12, w: 10, h: 3 }], terrains: { berge: 45, plaine: 30, marais: 5, ruines: 3 }, home: { x: 7, y: 12 }, building: 'ponton', enterLabel: 'Descendre vers la côte' },
 ];
 
 const tiles = [
@@ -201,7 +204,7 @@ const tiles = [
   { x: 7, y: 4, terrain: 'colline', name: 'Refuge du col', description: 'Une cabane de pierre adossée à la montagne.', building: 'refuge' },
   { x: 11, y: 9, terrain: 'berge', name: 'Cabane du passeur', description: 'Une cabane sur pilotis, au bord du marais.', building: 'cabane' },
   { x: 7, y: 12, terrain: 'berge', name: 'Le Ponton', description: 'Un ponton de bois où accostent les barques.', building: 'ponton' },
-  // Départs des passages dans la Vallée : praticables.
+  // Lisière de la forêt, départs des passages.
   { x: 5, y: 8, terrain: 'foret', name: 'L’orée des chênes' },
   { x: 7, y: 6, terrain: 'colline', name: 'Le pied des Crocs' },
   { x: 9, y: 9, terrain: 'berge', name: 'Le Gué aux Saules' },
@@ -214,18 +217,17 @@ const tiles = [
   { x: 1, y: 2, terrain: 'ruines', name: 'La tour de guet effondrée' },
   { x: 13, y: 1, terrain: 'ruines', name: 'Le temple des cimes' },
   { x: 13, y: 13, terrain: 'ruines', name: 'Le temple englouti' },
-  // La rivière sépare la Côte du reste.
-  ...Array.from({ length: 10 }, (_, x) => ({ x, y: 11, terrain: 'riviere' })),
+  // La rivière sépare la Côte de la Vallée (sous la forêt, on passe à pied : la lisière).
+  ...Array.from({ length: 5 }, (_, i) => ({ x: 5 + i, y: 11, terrain: 'riviere' })),
+  { x: 4, y: 11, terrain: 'riviere' },
   ...Array.from({ length: 9 }, (_, i) => ({ x: 10, y: 6 + i, terrain: 'riviere' })),
 ];
 
 const PASSAGE_SEC = 60;
 const passages = [
-  { id: 'chenes', name: 'Le sentier des chênes', emoji: '🌳', from: { x: 5, y: 8 }, to: { x: 3, y: 8 }, twoWay: true, travelSec: PASSAGE_SEC },
   { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 7, y: 6 }, to: { x: 7, y: 4 }, twoWay: true, hidden: true, chance: 35, travelSec: PASSAGE_SEC * 2, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres grimpe entre deux pics, vers les Monts du Nord.' },
   { id: 'gue', name: 'Le gué aux Saules', emoji: '🪨', from: { x: 9, y: 9 }, to: { x: 11, y: 9 }, twoWay: true, travelSec: PASSAGE_SEC, requires: { type: 'item', item: 'corde', op: 'gte', value: 1 }, requiresText: 'Le courant est fort : il te faut une corde pour traverser le gué.' },
   { id: 'pont', name: 'Le vieux pont de bois', emoji: '🌉', from: { x: 7, y: 10 }, to: { x: 7, y: 12 }, twoWay: true, travelSec: PASSAGE_SEC },
-  { id: 'contrebandiers', name: 'Le sentier des contrebandiers', emoji: '🕳️', from: { x: 1, y: 10 }, to: { x: 1, y: 12 }, twoWay: true, hidden: true, chance: 25, travelSec: PASSAGE_SEC, text: '🕳️ **Passage découvert : le sentier des contrebandiers !** Sous les racines du vieux chêne, un tunnel file vers la côte.' },
   { id: 'eboulis', name: 'L’éboulis', emoji: '🪨', from: { x: 13, y: 4 }, to: { x: 13, y: 6 }, twoWay: true, hidden: true, chance: 30, travelSec: PASSAGE_SEC, requires: { type: 'tool', item: 'pioche' }, requiresText: 'Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.', text: '🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Marais.' },
 ];
 
@@ -335,7 +337,8 @@ function hub(id, name, emoji, intro) {
       { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Explorer', 'explorer')])] },
       ...commonScreens(ACCENT),
     ],
-    homeScreen: 'accueil',
+    // On arrive dans la région en marchant : l'écran s'ouvre sur la marche (avec le récit de l'arrivée).
+    homeScreen: 'explorer',
   };
 }
 const hubs = [
@@ -473,7 +476,7 @@ const quests = {
     q('q10', 'Les brumes du marais', 'Le Roi', 2, [count('marais', 'Explorer un marais', 'map:explore:marais', 1)]),
     q('q11', 'Le chroniqueur', 'Le Roi', 2, [count('livre', 'Écrire 3 pages dans le Livre du village', 'map:book', 3)]),
     q('q12', 'Chercheur de trésors', 'Le Roi', 3, [count('ruines', 'Fouiller des ruines', 'map:investigate:ruines', 1)], { rewards: [give('gemme')] }),
-    q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:contrebandiers', 'map:passage:eboulis'], 1)]),
+    q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:eboulis'], 1)]),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
 };
@@ -507,7 +510,7 @@ const world = {
     confirmation: '✋ **Serment prêté !** Rejoins le salon vocal de la **Place du village**, puis 🧭 **Explorer** : le Royaume ne demande qu’à grandir.',
     actions: [stat('ecus', 50), give('pain', 3)],
   },
-  map: { width: W, height: H, seed: 2026, origin: ORIGIN, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
+  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
 };
 

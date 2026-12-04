@@ -29,7 +29,11 @@ export type EngineEvent =
   /** Annonce publique (événement, météo) à diffuser dans le salon d'annonces. */
   | { type: 'announce'; text: string; source: string }
   /** Bâtiment construit sur la carte : ses salons doivent être créés. */
-  | { type: 'building.built'; building: Id; x: number; y: number };
+  | { type: 'building.built'; building: Id; x: number; y: number }
+  /** Le joueur change de région : le bot lui donne le rôle de la région et le déplace dans son salon vocal. */
+  | { type: 'player.zone'; player: Id; zone: Id; from?: Id; building?: Id }
+  /** Le joueur entre dans un bâtiment de sa case : le bot le déplace dans son salon vocal. */
+  | { type: 'player.goto'; player: Id; building: Id };
 
 export type Change =
   | { kind: 'stat'; stat: Id; before: number; after: number }

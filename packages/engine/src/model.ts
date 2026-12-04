@@ -307,6 +307,14 @@ export interface MapDef {
   zones?: ZoneDef[];
   /** Terrain des frontières entre zones (défaut : le premier terrain infranchissable). */
   zoneBorder?: Id;
+  /**
+   * Façon de se déplacer :
+   * - « boussole » (défaut) : explorer une case voisine prend du temps (trajet + exploration), fouiller aussi ;
+   * - « marche » : à la première personne (avancer, gauche, droite, reculer), instantané ; fouiller est instantané
+   *   (avec son délai par case) ; on change de région en passant sa lisière (« Entrer dans la forêt »), et le joueur
+   *   est déplacé dans le salon vocal de la région.
+   */
+  movement?: 'boussole' | 'marche';
 }
 
 export interface ZoneDef {
@@ -320,6 +328,12 @@ export interface ZoneDef {
   terrains?: Record<Id, number>;
   /** Point de repère de la zone (son point d'arrivée) : les lieux s'y situent en mots (« 2 au nord du Camp de l'orée »). */
   home?: TileRef;
+  /** Salon de la région : le bâtiment dont le salon vocal accueille ceux qui entrent dans la zone (déplacement « marche »). */
+  building?: Id;
+  /** Bouton pour y entrer depuis une région voisine (« Entrer dans la forêt »). */
+  enterLabel?: string;
+  /** Bouton pour en sortir vers une région voisine (« Sortir de la forêt ») ; sinon le bouton d'entrée de la voisine. */
+  exitLabel?: string;
 }
 
 export interface TerrainDef {

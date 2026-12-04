@@ -19,7 +19,7 @@ type Live = {
   built?: Record<string, { x: number; y: number; by: string; at: number }>;
   sites?: Record<string, { plan: string; progress: Record<string, number>; by: string; startedAt: number }>;
   book?: { id: string; x: number; y: number; title: string; text: string; authorName: string; at: number }[];
-  players?: { id: string; name: string; seen: string[]; pos: string | null; trip: { kind: string; tile: string; endsAt: number } | null }[];
+  players?: { id: string; name: string; seen: string[]; pos: string | null; facing?: 'n' | 'e' | 's' | 'o'; trip: { kind: string; tile: string; endsAt: number } | null }[];
 };
 
 /** « C4 » → {x: 2, y: 3}. */
@@ -50,6 +50,56 @@ function parseAreas(s: string): ZoneDef['areas'] | null {
   }
   return out;
 }
+
+/** Cases d'une zone (« x,y »). */
+function zoneCells(z: ZoneDef): Set<string> {
+  const out = new Set<string>();
+  for (const a of z.areas) for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) out.add(`${x},${y}`);
+  return out;
+}
+/** Cases → rectangles : bandes horizontales, fusionnées avec la ligne du dessous quand elles sont identiques. */
+function toAreas(cells: Set<string>, width: number, height: number): ZoneDef['areas'] {
+  const out: ZoneDef['areas'] = [];
+  let open: ZoneDef['areas'] = [];
+  for (let y = 0; y < height; y++) {
+    const runs: { x: number; w: number }[] = [];
+    for (let x = 0; x < width; x++) {
+      if (!cells.has(`${x},${y}`)) continue;
+      const last = runs.at(-1);
+      if (last && last.x + last.w === x) last.w++;
+      else runs.push({ x, w: 1 });
+    }
+    const next: ZoneDef['areas'] = [];
+    for (const r of runs) {
+      const prev = open.find((a) => a.x === r.x && a.w === r.w);
+      if (prev) {
+        prev.h++;
+        next.push(prev);
+      } else {
+        const a = { x: r.x, y, w: r.w, h: 1 };
+        out.push(a);
+        next.push(a);
+      }
+    }
+    open = next;
+  }
+  return out;
+}
+/** Peindre une case : elle passe dans la zone choisie (ou devient frontière avec null). */
+function paintCell(m: MapDef, zoneId: string | null, x: number, y: number): boolean {
+  const k = `${x},${y}`;
+  const cur = zoneAt(m, x, y)?.id ?? null;
+  if (cur === zoneId) return false;
+  for (const z of m.zones ?? []) {
+    if (z.id !== cur && z.id !== zoneId) continue;
+    const cells = zoneCells(z);
+    if (z.id === zoneId) cells.add(k);
+    else cells.delete(k);
+    z.areas = toAreas(cells, m.width, m.height);
+  }
+  return true;
+}
+const ARROW = { n: '↑', e: '→', s: '↓', o: '←' } as const;
 
 function defaultMap(w: WorldDef): MapDef {
   const home = w.buildings[0]?.id;
@@ -89,7 +139,7 @@ export async function mapPage(main: HTMLElement) {
   const head = h(
     'header',
     { class: 'page-head' },
-    h('div', null, h('h1', null, 'Carte'), h('p', { class: 'muted' }, 'La carte d’exploration du monde. Les joueurs ne la voient jamais : ils avancent à la boussole et s’orientent grâce au Livre du village. Elle n’est affichée qu’ici.')),
+    h('div', null, h('h1', null, 'Carte'), h('p', { class: 'muted' }, 'La carte d’exploration du monde. Les joueurs ne la voient jamais : ils avancent pas à pas (ou à la boussole) et s’orientent grâce au Livre du village. Elle n’est affichée qu’ici, avec les joueurs en direct.')),
   );
   if (!w.map) {
     clear(
@@ -116,6 +166,11 @@ export async function mapPage(main: HTMLElement) {
   }
   let selected: TileRef | null = null;
   let viewer = ''; // joueur dont on montre le brouillard
+  // Pinceau des régions : '' = éteint, '-' = frontière, sinon l'id de la zone.
+  let brush = '';
+  let painting = false;
+  const stopPaint = () => (painting = false);
+  window.addEventListener('mouseup', stopPaint);
   const gridBox = h('div', { class: 'map-grid-wrap' });
   const tileBox = h('div', { class: 'map-tile' });
 
@@ -138,7 +193,14 @@ export async function mapPage(main: HTMLElement) {
   };
   const drawGrid = () => {
     const seen = new Set(live.players?.find((p) => p.id === viewer)?.seen ?? []);
-    const { here, going } = whereabouts();
+    const { going } = whereabouts();
+    const byTile = new Map<string, NonNullable<Live['players']>>();
+    for (const p of live.players ?? []) {
+      const k = p.pos ?? `${m.origin.x},${m.origin.y}`;
+      byTile.set(k, [...(byTile.get(k) ?? []), p]);
+    }
+    const zoneId = (x: number, y: number) => (x < 0 || y < 0 || x >= m.width || y >= m.height ? '#' : (zoneAt(m, x, y)?.id ?? ''));
+    const edge = '#e0b04f';
     const cells: HTMLElement[] = [];
     cells.push(h('div', { class: 'map-head' }));
     for (let x = 0; x < m.width; x++) cells.push(h('div', { class: 'map-head' }, coord(x, 0).replace(/\d+$/, '')));
@@ -154,30 +216,84 @@ export async function mapPage(main: HTMLElement) {
         const fog = viewer && !seen.has(`${x},${y}`);
         const passage = m.passages?.some((p) => (p.from.x === x && p.from.y === y) || (p.to.x === x && p.to.y === y));
         const k = `${x},${y}`;
-        const people = here.get(k) ?? [];
+        const people = byTile.get(k) ?? [];
         const coming = going.get(k) ?? [];
         const zone = m.zones?.length ? zoneAt(m, x, y) : undefined;
+        // Limites des régions : un trait laiton là où la case voisine change de région.
+        const z0 = zoneId(x, y);
+        const shadows = m.zones?.length && z0
+          ? [
+              zoneId(x, y - 1) !== z0 ? `inset 0 2px 0 ${edge}` : '',
+              zoneId(x + 1, y) !== z0 ? `inset -2px 0 0 ${edge}` : '',
+              zoneId(x, y + 1) !== z0 ? `inset 0 -2px 0 ${edge}` : '',
+              zoneId(x - 1, y) !== z0 ? `inset 2px 0 0 ${edge}` : '',
+            ].filter(Boolean)
+          : [];
+        const paint = () => {
+          if (!brush || !editable) return;
+          if (paintCell(m, brush === '-' ? null : brush, x, y)) {
+            changed();
+            drawGrid();
+          }
+        };
         cells.push(
           h(
             'button',
             {
-              class: `map-cell${fixed ? ' fixed' : ''}${isOrigin ? ' origin' : ''}${t.blocked ? ' blocked' : ''}${fog ? ' fog' : ''}${selected?.x === x && selected?.y === y ? ' sel' : ''}${passage ? ' passage' : ''}`,
-              style: zone ? `background:${zoneColor(m, zone.id)}33` : m.zones?.length ? 'background:#050505' : '',
-              title: `${coord(x, y)} · ${zone ? `${zone.name} · ` : ''}${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}${people.length ? `\n🧍 ${people.join(', ')}` : ''}${coming.length ? `\n🧭 en route : ${coming.join(', ')}` : ''}`,
+              class: `map-cell${fixed ? ' fixed' : ''}${isOrigin ? ' origin' : ''}${t.blocked ? ' blocked' : ''}${fog ? ' fog' : ''}${selected?.x === x && selected?.y === y ? ' sel' : ''}${passage ? ' passage' : ''}${brush ? ' painting' : ''}`,
+              style: `${zone ? `background:${zoneColor(m, zone.id)}55;` : m.zones?.length ? 'background:#050505;' : ''}${shadows.length ? `box-shadow:${shadows.join(',')};` : ''}`,
+              title: `${coord(x, y)} · ${zone ? `${zone.name} · ` : m.zones?.length ? 'frontière · ' : ''}${fixed?.name ?? t.name}${b ? ` · ${b.name}` : ''}${site ? ' · chantier' : ''}${people.length ? `\n🧍 ${people.map((p) => p.name).join(', ')}` : ''}${coming.length ? `\n🧭 en route : ${coming.join(', ')}` : ''}`,
+              onmousedown: (e: MouseEvent) => {
+                if (!brush) return;
+                e.preventDefault();
+                painting = true;
+                paint();
+              },
+              onmouseenter: () => painting && paint(),
               onclick: () => {
+                if (brush) return;
                 selected = { x, y };
                 drawGrid();
                 drawTile();
               },
             },
-            b?.emoji ?? (site ? '🏗️' : t.emoji),
-            people.length ? h('span', { class: 'map-pin' }, String(people.length)) : null,
+            h('span', { class: 'map-emoji' }, b?.emoji ?? (site ? '🏗️' : t.emoji)),
+            people.length
+              ? h(
+                  'span',
+                  { class: 'map-pins' },
+                  people.slice(0, 2).map((p) => h('span', { class: 'map-who', title: p.name }, `${p.name.slice(0, 2)}${m.movement === 'marche' ? ARROW[p.facing ?? 'n'] : ''}`)),
+                  people.length > 2 ? h('span', { class: 'map-who more' }, `+${people.length - 2}`) : null,
+                )
+              : null,
             coming.length ? h('span', { class: 'map-pin going' }, '🧭') : null,
           ),
         );
       }
     }
-    clear(gridBox, h('div', { class: 'map-grid', style: `grid-template-columns: 28px repeat(${m.width}, 30px)` }, cells));
+    // Légende des régions : couleur, nom, joueurs présents.
+    const inZone = (zid: string) => (live.players ?? []).filter((p) => {
+      const [px, py] = (p.pos ?? `${m.origin.x},${m.origin.y}`).split(',').map(Number);
+      return zoneAt(m, px!, py!)?.id === zid;
+    });
+    const legend = m.zones?.length
+      ? h(
+          'div',
+          { class: 'map-zones' },
+          m.zones.map((z) => {
+            const who = inZone(z.id);
+            return h(
+              'button',
+              { class: `map-zone-chip${brush === z.id ? ' on' : ''}`, style: `border-color:${zoneColor(m, z.id)};background:${zoneColor(m, z.id)}33`, title: who.map((p) => p.name).join(', ') || 'Personne', onclick: () => editable && ((brush = brush === z.id ? '' : z.id), drawGrid()) },
+              `${z.emoji ?? '🗺️'} ${z.name}`,
+              h('span', { class: 'muted small' }, ` · 🧍 ${who.length}`),
+            );
+          }),
+          editable ? h('button', { class: `map-zone-chip${brush === '-' ? ' on' : ''}`, style: 'border-color:#555;background:#050505', onclick: () => ((brush = brush === '-' ? '' : '-'), drawGrid()) }, '⛰️ Frontière') : null,
+          editable ? h('span', { class: 'muted small' }, brush ? ' 🖌️ Pinceau actif : clique ou glisse sur la carte pour peindre. Reclique sur la région pour arrêter.' : ' Clique une région pour la peindre sur la carte.') : null,
+        )
+      : null;
+    clear(gridBox, legend, h('div', { class: 'map-grid', style: `grid-template-columns: 28px repeat(${m.width}, 40px)` }, cells));
   };
 
   const drawTile = () => {
@@ -292,7 +408,16 @@ export async function mapPage(main: HTMLElement) {
     h(
       'div',
       { class: 'row-fields' },
-      field(m, 'travelSecPerTile', { label: 'Trajet : secondes par case de distance', type: 'number', min: 0 }, changed),
+      selectField(
+        'Déplacement des joueurs',
+        m.movement ?? 'boussole',
+        [
+          { value: 'marche', label: '👣 Marche : avancer, gauche, droite, reculer (instantané, un salon par région)' },
+          { value: 'boussole', label: '🧭 Boussole : explorer une case voisine prend du temps' },
+        ],
+        (v) => ((m.movement = v === 'marche' ? 'marche' : undefined), changed(), redraw()),
+      ),
+      m.movement === 'marche' ? null : field(m, 'travelSecPerTile', { label: 'Trajet : secondes par case de distance', type: 'number', min: 0 }, changed),
       h(
         'label',
         { class: 'check' },
@@ -458,7 +583,7 @@ export async function mapPage(main: HTMLElement) {
   drawPassages();
   drawPlans();
   drawLive();
-  // Positions des joueurs en direct : rafraîchies toutes les 10 secondes (sans toucher à ce que l'on est en train de saisir).
+  // Positions des joueurs en direct : rafraîchies toutes les 3 secondes (sans toucher à ce que l'on est en train de saisir).
   const poll = (activePoll = setInterval(() => {
     if (!live.map || !main.querySelector('.map-page')) return clearInterval(poll);
     void get<Live>(`/api/servers/${s.id}/map`)
@@ -470,7 +595,7 @@ export async function mapPage(main: HTMLElement) {
         if (!editing) drawTile();
       })
       .catch(() => {});
-  }, 10_000));
+  }, 3_000));
   clear(
     main,
     h(
@@ -497,7 +622,9 @@ export async function mapPage(main: HTMLElement) {
         'section',
         { class: 'block' },
         h('h2', null, 'Zones'),
-        h('p', { class: 'muted' }, 'Des régions fermées, chacune avec ses terrains et son rôle. Une case hors de toute zone est une frontière infranchissable. On ne change de zone que par un passage, et dans une zone on n’a accès qu’à ses bâtiments (pense à y placer un point d’arrivée avec un bâtiment pour explorer). Sans zone, toute la carte est ouverte.'),
+        h('p', { class: 'muted' }, m.movement === 'marche'
+          ? 'Les régions de la carte (peins-les directement sur la grille). Deux régions qui se touchent communiquent par leur lisière (« Entrer dans la forêt ») ; une case hors de toute région est une frontière infranchissable. Chaque région a son salon : en y entrant, le joueur y est déplacé et ne voit plus que les salons de la région.'
+          : 'Des régions fermées, chacune avec ses terrains et son rôle. Une case hors de toute zone est une frontière infranchissable. On ne change de zone que par un passage, et dans une zone on n’a accès qu’à ses bâtiments (pense à y placer un point d’arrivée avec un bâtiment pour explorer). Sans zone, toute la carte est ouverte.'),
         zoneBox,
       ),
       h('section', { class: 'block' }, h('h2', null, 'Passages'), h('p', { class: 'muted' }, 'Pont, porte, sentier secret… Un passage caché se découvre en fouillant sa case de départ.'), passBox),
@@ -505,7 +632,7 @@ export async function mapPage(main: HTMLElement) {
       h('section', { class: 'block' }, h('h2', null, 'En direct'), liveBox),
     ),
   );
-  return () => clearInterval(poll);
+  return () => (clearInterval(poll), window.removeEventListener('mouseup', stopPaint));
 }
 
 function terrainEditor(w: WorldDef, m: MapDef, t: TerrainDef, changed: () => void, remove: () => void) {
@@ -686,6 +813,13 @@ function zoneEditor(w: WorldDef, m: MapDef, z: ZoneDef, changed: () => void, rem
             },
           }),
         ),
+      ),
+      h(
+        'div',
+        { class: 'row-fields' },
+        selectField('Salon de la région (on y est emmené en entrant)', z.building ?? '', w.buildings.filter((b) => !m.plans?.some((p) => p.building === b.id)).map((b) => ({ value: b.id, label: `${b.emoji ?? ''} ${b.name}` })), (v) => ((z.building = v || undefined), changed()), { allowEmpty: 'Aucun' }),
+        field(z, 'enterLabel', { label: 'Bouton pour y entrer', placeholder: 'Entrer dans la forêt' }, changed),
+        field(z, 'exitLabel', { label: 'Bouton pour en sortir', placeholder: 'Sortir de la forêt' }, changed),
       ),
       weights,
       h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer cette zone'),
