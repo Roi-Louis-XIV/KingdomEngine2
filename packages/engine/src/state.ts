@@ -263,8 +263,12 @@ export interface StallState {
   builtAt: number;
   /** Objets rangés. */
   storage: Record<Id, number>;
-  /** Objets en vente : prix à l'unité (la quantité est celle rangée). */
+  /** Objets en vente : prix à l'unité. */
   prices: Record<Id, number>;
+  /** Quantité mise en vente de chaque objet (le reste rangé est gardé pour soi ; absent : tout ce qui est rangé). */
+  forSale?: Record<Id, number>;
+  /** Niveau de l'échoppe (absent = 1). */
+  level?: number;
   /** Dernières ventes (les plus récentes d'abord). */
   sales?: { item: Id; qty: number; total: number; buyer: string; at: number }[];
   /** Total gagné. */

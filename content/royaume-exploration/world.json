@@ -4079,12 +4079,12 @@
             "label": "Poser la dernière pierre d’un bâtiment",
             "tags": [
               "map:build:camp",
-              "map:build:foret",
-              "map:build:scierie",
               "map:build:mine",
+              "map:build:foret",
               "map:build:ferme",
-              "map:build:moulin",
+              "map:build:scierie",
               "map:build:forge",
+              "map:build:moulin",
               "map:build:port",
               "map:build:pont",
               "map:build:taverne",
@@ -4154,9 +4154,7 @@
         "id": "r-mine",
         "name": "La mine",
         "emoji": "⛏️",
-        "after": [
-          "r-camp"
-        ],
+        "after": [],
         "description": "Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.",
         "goal": {
           "type": "built",
@@ -4167,12 +4165,12 @@
           {
             "type": "stat.add",
             "stat": "ecus",
-            "amount": 25
+            "amount": 15
           },
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 25
+            "amount": 15
           }
         ],
         "success": "🏰 **Quête du Royaume accomplie : ⛏️ La mine** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
@@ -4236,7 +4234,8 @@
         "name": "La forge",
         "emoji": "🔨",
         "after": [
-          "r-mine"
+          "r-mine",
+          "r-scierie"
         ],
         "description": "Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.",
         "goal": {
@@ -5554,13 +5553,13 @@
         ]
       },
       {
-        "building": "foret",
+        "building": "mine",
         "terrains": [
-          "foret"
+          "colline"
         ],
         "costs": {
-          "buche": 10,
-          "pierre": 4
+          "buche": 8,
+          "pierre": 3
         },
         "onBuilt": [
           {
@@ -5571,36 +5570,19 @@
         ]
       },
       {
-        "building": "scierie",
+        "building": "foret",
         "terrains": [
           "foret"
         ],
         "costs": {
-          "buche": 15,
-          "pierre": 5
+          "buche": 30,
+          "pierre": 12
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 20
-          }
-        ]
-      },
-      {
-        "building": "mine",
-        "terrains": [
-          "colline"
-        ],
-        "costs": {
-          "buche": 15,
-          "pierre": 8
-        },
-        "onBuilt": [
-          {
-            "type": "stat.add",
-            "stat": "xp",
-            "amount": 20
+            "amount": 25
           }
         ]
       },
@@ -5610,27 +5592,9 @@
           "plaine"
         ],
         "costs": {
-          "buche": 12,
-          "pierre": 6,
-          "gerbe": 5
-        },
-        "onBuilt": [
-          {
-            "type": "stat.add",
-            "stat": "xp",
-            "amount": 20
-          }
-        ]
-      },
-      {
-        "building": "moulin",
-        "terrains": [
-          "plaine"
-        ],
-        "costs": {
-          "planche": 10,
+          "buche": 30,
           "pierre": 15,
-          "gerbe": 6
+          "gerbe": 10
         },
         "onBuilt": [
           {
@@ -5638,11 +5602,24 @@
             "stat": "xp",
             "amount": 25
           }
+        ]
+      },
+      {
+        "building": "scierie",
+        "terrains": [
+          "foret"
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-moulin"
-        }
+        "costs": {
+          "buche": 40,
+          "pierre": 20
+        },
+        "onBuilt": [
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 30
+          }
+        ]
       },
       {
         "building": "forge",
@@ -5651,15 +5628,15 @@
           "plaine"
         ],
         "costs": {
-          "pierre": 20,
-          "buche": 12,
-          "minerai": 5
+          "pierre": 80,
+          "buche": 50,
+          "minerai": 20
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 25
+            "amount": 50
           }
         ],
         "when": {
@@ -5668,20 +5645,42 @@
         }
       },
       {
-        "building": "port",
+        "building": "moulin",
         "terrains": [
-          "berge"
+          "plaine"
         ],
         "costs": {
-          "planche": 10,
-          "buche": 12,
-          "corde": 1
+          "planche": 60,
+          "pierre": 80,
+          "gerbe": 30
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 25
+            "amount": 50
+          }
+        ],
+        "when": {
+          "type": "knows",
+          "knowledge": "plan-moulin"
+        }
+      },
+      {
+        "building": "port",
+        "terrains": [
+          "berge"
+        ],
+        "costs": {
+          "planche": 70,
+          "buche": 60,
+          "corde": 3
+        },
+        "onBuilt": [
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 50
           }
         ],
         "when": {
@@ -5695,15 +5694,15 @@
           "berge"
         ],
         "costs": {
-          "planche": 12,
-          "pierre": 12,
-          "corde": 1
+          "planche": 80,
+          "pierre": 100,
+          "corde": 4
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 25
+            "amount": 60
           }
         ],
         "when": {
@@ -5718,15 +5717,15 @@
           "foret"
         ],
         "costs": {
-          "planche": 15,
-          "pierre": 12,
-          "buche": 12
+          "planche": 100,
+          "pierre": 80,
+          "buche": 60
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 30
+            "amount": 60
           }
         ],
         "when": {
@@ -5741,15 +5740,16 @@
           "colline"
         ],
         "costs": {
-          "pierre": 30,
-          "planche": 15,
-          "gemme": 1
+          "pierre": 300,
+          "planche": 200,
+          "lingot": 20,
+          "gemme": 3
         },
         "onBuilt": [
           {
             "type": "stat.add",
             "stat": "xp",
-            "amount": 40
+            "amount": 150
           }
         ],
         "when": {
@@ -5974,10 +5974,44 @@
           },
           "buildPrice": 20,
           "capacity": 100,
-          "maxListings": 10,
+          "maxListings": 3,
           "taxPercent": 5,
           "excludeCategories": [
             "Titres"
+          ],
+          "levels": [
+            {
+              "name": "Étal couvert",
+              "costs": {
+                "planche": 15,
+                "pierre": 15
+              },
+              "price": 60,
+              "capacity": 200,
+              "maxListings": 6
+            },
+            {
+              "name": "Boutique",
+              "costs": {
+                "planche": 50,
+                "pierre": 50,
+                "lingot": 5
+              },
+              "price": 200,
+              "capacity": 400,
+              "maxListings": 10
+            },
+            {
+              "name": "Comptoir de marchand",
+              "costs": {
+                "planche": 150,
+                "pierre": 150,
+                "lingot": 20
+              },
+              "price": 600,
+              "capacity": 800,
+              "maxListings": 15
+            }
           ]
         }
       ],
@@ -6593,8 +6627,8 @@
           "name": "Place pavée",
           "description": "Des pavés, un grand entrepôt : la réserve contient bien plus, et le colporteur vend des charrettes.",
           "costs": {
-            "pierre": 30,
-            "planche": 10
+            "pierre": 150,
+            "planche": 60
           },
           "max": {
             "reserve": 150
@@ -6604,9 +6638,9 @@
           "name": "Grand marché",
           "description": "Le cœur marchand du Royaume : une réserve immense.",
           "costs": {
-            "pierre": 50,
-            "planche": 30,
-            "lingot": 5
+            "pierre": 500,
+            "planche": 300,
+            "lingot": 30
           },
           "max": {
             "reserve": 300
@@ -8403,8 +8437,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "buche": 15,
-            "pierre": 8
+            "buche": 40,
+            "pierre": 20
           },
           "speed": 0.75,
           "yield": 1.25
@@ -8413,8 +8447,8 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 15,
-            "pierre": 15
+            "planche": 100,
+            "pierre": 100
           },
           "speed": 0.6,
           "yield": 1.5
@@ -8783,8 +8817,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "buche": 20,
-            "pierre": 10
+            "buche": 100,
+            "pierre": 50
           },
           "speed": 0.75,
           "yield": 1.25
@@ -8793,9 +8827,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 20,
-            "pierre": 20,
-            "lingot": 2
+            "planche": 250,
+            "pierre": 200,
+            "lingot": 10
           },
           "speed": 0.6,
           "yield": 1.5
@@ -9264,8 +9298,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 10,
-            "pierre": 10
+            "planche": 150,
+            "pierre": 150
           },
           "speed": 0.75,
           "yield": 1.25
@@ -9274,9 +9308,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 20,
-            "pierre": 20,
-            "lingot": 2
+            "planche": 400,
+            "pierre": 400,
+            "lingot": 20
           },
           "speed": 0.6,
           "yield": 1.5
@@ -9734,8 +9768,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 15,
-            "buche": 10
+            "planche": 150,
+            "buche": 100
           },
           "speed": 0.75,
           "yield": 1.25
@@ -9744,9 +9778,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 15,
-            "corde": 2
+            "planche": 400,
+            "pierre": 250,
+            "corde": 10
           },
           "speed": 0.6,
           "yield": 1.5
@@ -13580,8 +13614,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -13595,9 +13629,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -16522,8 +16556,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -16535,9 +16569,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -22452,8 +22486,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -22465,9 +22499,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -24766,8 +24800,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -24779,9 +24813,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -26926,8 +26960,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -26939,9 +26973,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -28581,8 +28615,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -28594,9 +28628,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,
@@ -29845,8 +29879,8 @@
           "name": "Agrandi",
           "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
           "costs": {
-            "planche": 12,
-            "pierre": 12
+            "planche": 60,
+            "pierre": 60
           },
           "speed": 0.75,
           "yield": 1.25,
@@ -29858,9 +29892,9 @@
           "name": "Renommé",
           "description": "Le meilleur de la région : encore plus vite, encore plus.",
           "costs": {
-            "planche": 25,
-            "pierre": 25,
-            "lingot": 3
+            "planche": 200,
+            "pierre": 200,
+            "lingot": 15
           },
           "speed": 0.6,
           "yield": 1.5,

@@ -418,6 +418,10 @@ export function validateWorld(w: WorldDef): Issue[] {
           Object.keys(m.buildCost).forEach((i) => checkItem(where, i));
           if (m.capacity !== undefined && m.capacity < 1) err(where, 'contenance d’au moins 1 objet');
           if (m.taxPercent !== undefined && (m.taxPercent < 0 || m.taxPercent > 100)) err(where, 'taxe de 0 à 100 %');
+          (m.levels ?? []).forEach((l, i) => {
+            Object.keys(l.costs).forEach((it) => checkItem(`${where} › niveau ${i + 2}`, it));
+            if (!(l.capacity >= 1) || !(l.maxListings >= 1) || l.maxListings > 25) err(`${where} › niveau ${i + 2}`, 'contenance et objets en vente (1 à 25) à régler');
+          });
           break;
         case 'buyback':
           modOf(m.inventory, 'inventory', where);

@@ -149,9 +149,10 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   p.click('🔨 Améliorer la Place');
   assert.match(p.text, /Place pavée/);
   p.choose(/Livrer pour l’amélioration/, 'pierre');
-  assert.match(p.text, /Pierre de taille : 30\/30/);
-  assert.match(p.text, /XP \*\*0 → 30\*\*/, 'gains additionnés en un seul message');
-  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'planche', qty: 10 }]);
+  assert.match(p.text, /Pierre de taille : 60\/150/);
+  assert.match(p.text, /XP \*\*0 → 60\*\*/, 'gains additionnés en un seul message');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pierre', qty: 90 }, { type: 'item.give', item: 'planche', qty: 60 }]);
+  engine.interact('a', p.refresh().selectId(/Livrer pour l’amélioration/), ['pierre']);
   const r = engine.interact('a', p.refresh().selectId(/Livrer pour l’amélioration/), ['planche']);
   assert.ok(r.events?.some((e) => e.type === 'announce' && /Place du village\*\* passe au niveau 2/.test(e.text)));
   const c = new Player(engine, 'a', 'place', 'Alice');

@@ -119,7 +119,7 @@ function defaultModule(type: ModuleDef['type'], b: BuildingDef, w: WorldDef): Mo
     case 'trade':
       return { type, id, name: 'Échange', emoji: '🤝', currency: cur, expireSec: 60 };
     case 'stalls':
-      return { type, id, name: 'Échoppes', emoji: '🏪', currency: cur, buildCost: {}, buildPrice: 20, capacity: 100, maxListings: 10 };
+      return { type, id, name: 'Échoppes', emoji: '🏪', currency: cur, buildCost: {}, buildPrice: 20, capacity: 100, maxListings: 3 };
     case 'activity':
       return { type, id, name: 'Activités', activities: [newActivity(w, [])] };
     case 'combat': {
@@ -691,9 +691,10 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
           { class: 'row-fields' },
           field(m, 'buildPrice', { label: 'Prix', type: 'number', min: 0 }, changed),
           field(m, 'capacity', { label: 'Objets rangés au plus', type: 'number', min: 1 }, changed),
-          field(m, 'maxListings', { label: 'Objets différents en vente au plus', type: 'number', min: 1, max: 25 }, changed),
+          field(m, 'maxListings', { label: 'Objets différents en vente au plus (défaut 3)', type: 'number', min: 1, max: 25 }, changed),
           field(m, 'taxPercent', { label: 'Taxe du marché (%)', type: 'number', min: 0, max: 100 }, changed),
         ),
+        stallLevelsEditor(w, m, changed),
       );
     case 'trade':
       return h(
@@ -1370,6 +1371,46 @@ function levelsEditor(w: WorldDef, b: BuildingDef, changed: () => void): HTMLEle
         ),
       ),
       h('button', { class: 'btn small', onclick: () => ((b.levels ??= []).push({ costs: {} }), changed(), draw()) }, `+ Ajouter le niveau ${(b.levels?.length ?? 0) + 2}`),
+    );
+  draw();
+  return box;
+}
+
+/** Agrandir son échoppe : chaque niveau (payé par le marchand) donne plus de place et plus d'objets en vente. */
+function stallLevelsEditor(w: WorldDef, m: Extract<ModuleDef, { type: 'stalls' }>, changed: () => void): HTMLElement {
+  const box = h('div');
+  const draw = () =>
+    clear(
+      box,
+      h('h3', null, '🔨 Agrandir son échoppe'),
+      h('p', { class: 'muted small' }, 'Chaque marchand agrandit la sienne en payant lui-même (matériaux de son sac et prix). Pense à des coûts qui montent vite.'),
+      (m.levels ?? []).map((l, i) =>
+        h(
+          'details',
+          { class: 'card', open: i === (m.levels?.length ?? 0) - 1 },
+          h('summary', null, `Niveau ${i + 2}${l.name ? ` · ${l.name}` : ''}`, h('span', { class: 'muted small' }, ` — ${l.maxListings} en vente, ${l.capacity} rangés`)),
+          h(
+            'div',
+            { class: 'form' },
+            h('div', { class: 'row-fields' }, field(l, 'name', { label: 'Nom' }, changed), field(l, 'price', { label: 'Prix', type: 'number', min: 0 }, changed), field(l, 'capacity', { label: 'Objets rangés au plus', type: 'number', min: 1 }, changed), field(l, 'maxListings', { label: 'Objets différents en vente au plus', type: 'number', min: 1, max: 25 }, changed)),
+            qtyMapEditor(w, l.costs, changed, { qty: 'Quantité', add: '+ Ajouter un matériau…' }),
+            i === (m.levels?.length ?? 0) - 1 ? h('button', { class: 'btn small danger', onclick: () => (m.levels!.pop(), m.levels!.length || delete m.levels, changed(), draw()) }, 'Supprimer ce niveau') : null,
+          ),
+        ),
+      ),
+      h(
+        'button',
+        {
+          class: 'btn small',
+          onclick: () => {
+            const last = m.levels?.at(-1);
+            (m.levels ??= []).push({ costs: {}, capacity: (last?.capacity ?? m.capacity ?? 100) * 2, maxListings: (last?.maxListings ?? m.maxListings ?? 3) + 3 });
+            changed();
+            draw();
+          },
+        },
+        `+ Ajouter le niveau ${(m.levels?.length ?? 0) + 2}`,
+      ),
     );
   draw();
   return box;

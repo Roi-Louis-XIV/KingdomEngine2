@@ -26,7 +26,14 @@ function stallsOf(ctx: Ctx, m: StallsModule): Record<Id, StallState> {
   return ((ctx.state.stalls ??= {})[key(ctx, m)] ??= {});
 }
 const readStalls = (ctx: Ctx, m: StallsModule): Record<Id, StallState> => ctx.state.stalls?.[key(ctx, m)] ?? {};
-const capacity = (m: StallsModule) => m.capacity ?? 100;
+/** Réglages du niveau de l'échoppe : contenance et nombre d'objets différents en vente. */
+function tier(m: StallsModule, s: StallState | undefined) {
+  const lvl = s?.level ?? 1;
+  const l = lvl > 1 ? m.levels?.[lvl - 2] : undefined;
+  return { level: lvl, capacity: l?.capacity ?? m.capacity ?? 100, maxListings: l?.maxListings ?? m.maxListings ?? 3, next: m.levels?.[lvl - 1] };
+}
+/** Quantité en vente d'un objet : la part mise en vente, dans la limite de ce qui est rangé. */
+const onSale = (s: StallState, item: Id) => (s.prices[item] === undefined ? 0 : Math.min(s.storage[item] ?? 0, s.forSale?.[item] ?? s.storage[item] ?? 0));
 const load = (s: StallState) => Object.values(s.storage).reduce((a, b) => a + b, 0);
 const curName = (ctx: Ctx, m: StallsModule) => ctx.world.stats.find((s) => s.id === m.currency)?.name.toLowerCase() ?? m.currency;
 const money = (ctx: Ctx, m: StallsModule, n: number) => `${n} ${curName(ctx, m)}`;
@@ -78,7 +85,7 @@ function renderMine(env: StallsEnv, m: StallsModule, s: StallState | undefined, 
   if (!s) {
     const cost = [...Object.entries(m.buildCost).map(([i, q]) => `${(p.items[i] ?? 0) >= q ? '✅' : '▫️'} ${q} ${itemName(ctx.world, i)} (tu en as ${p.items[i] ?? 0})`), ...(m.buildPrice ? [`${(p.stats[m.currency] ?? 0) >= m.buildPrice ? '✅' : '▫️'} ${money(ctx, m, m.buildPrice)}`] : [])];
     return [
-      { type: 'container', accent, children: [{ type: 'text', content: `### ${m.emoji ?? '🏪'} Bâtir ton échoppe\nTon étal à toi, sur la ${ctx.building.name} : tu y ranges jusqu’à **${capacity(m)} objets** (en plus de ton sac) et tu mets en vente ce que tu veux, au prix que tu veux. Les autres t’achètent même quand tu n’es pas là.\n\n**Il faut :**\n${cost.join('\n') || 'rien'}` }] },
+      { type: 'container', accent, children: [{ type: 'text', content: `### ${m.emoji ?? '🏪'} Bâtir ton échoppe\nTon étal à toi, sur la ${ctx.building.name} : tu y ranges jusqu’à **${tier(m, s).capacity} objets** (en plus de ton sac) et tu mets en vente ce que tu veux, au prix que tu veux. Les autres t’achètent même quand tu n’es pas là.\n\n**Il faut :**\n${cost.join('\n') || 'rien'}` }] },
       { type: 'row', items: [button(env.id('build'), 'Construire maintenant', 'success', '🔨')] },
     ];
   }
@@ -86,19 +93,26 @@ function renderMine(env: StallsEnv, m: StallsModule, s: StallState | undefined, 
   const listed = items.filter(([i]) => s.prices[i] !== undefined);
   const lines = [
     `### ${m.emoji ?? '🏪'} ${s.name}`,
-    `-# Rangé : **${load(s)}/${capacity(m)}** · en vente : ${listed.length}/${m.maxListings ?? 10}${s.earned ? ` · gagné en tout : ${money(ctx, m, s.earned)}` : ''}${m.taxPercent ? ` · taxe du marché : ${m.taxPercent} %` : ''}`,
+    `-# Niveau ${tier(m, s).level} · rangé : **${load(s)}/${tier(m, s).capacity}** · objets en vente : ${listed.length}/${tier(m, s).maxListings}${s.earned ? ` · gagné en tout : ${money(ctx, m, s.earned)}` : ''}${m.taxPercent ? ` · taxe du marché : ${m.taxPercent} %` : ''}`,
     '',
-    ...(items.length ? items.map(([i, q]) => `${itemName(ctx.world, i)} ×${q}${s.prices[i] !== undefined ? ` — 💰 **${money(ctx, m, s.prices[i]!)}** l’unité` : ' — *pas en vente*'}`) : ['*Ton échoppe est vide : range-y des objets de ton sac.*']),
+    ...(items.length ? items.map(([i, q]) => `${itemName(ctx.world, i)} ×${q}${s.prices[i] !== undefined ? ` — 💰 **${onSale(s, i)} en vente** à **${money(ctx, m, s.prices[i]!)}** l’unité${onSale(s, i) < q ? ` (${q - onSale(s, i)} gardé${q - onSale(s, i) > 1 ? 's' : ''} pour toi)` : ''}` : ' — *gardé pour toi*'}`) : ['*Ton échoppe est vide : range-y des objets de ton sac.*']),
   ];
   if (s.sales?.length) lines.push('', '**Dernières ventes**', ...s.sales.slice(0, 5).map((x) => `-# ${x.buyer} a acheté ${x.qty} × ${itemName(ctx.world, x.item)} pour ${money(ctx, m, x.total)}`));
   const out: RTopLevel[] = [{ type: 'container', accent, children: [{ type: 'text', content: lines.join('\n').slice(0, 3500) }] }];
   const bag = Object.entries(p.items).filter(([i, q]) => q > 0 && sellable(ctx, m, i));
-  if (bag.length && load(s) < capacity(m)) out.push(select(env.id('deposit'), '📥 Ranger un objet de ton sac…', [...bag].sort((a, b) => b[1] - a[1]).map(([i, q]) => ({ label: findItem(ctx.world, i)!.name, value: i, emoji: findItem(ctx.world, i)!.emoji, description: `${q} dans ton sac` }))));
+  if (bag.length && load(s) < tier(m, s).capacity) out.push(select(env.id('deposit'), '📥 Ranger un objet de ton sac…', [...bag].sort((a, b) => b[1] - a[1]).map(([i, q]) => ({ label: findItem(ctx.world, i)!.name, value: i, emoji: findItem(ctx.world, i)!.emoji, description: `${q} dans ton sac` }))));
   if (items.length) {
     out.push(select(env.id('withdraw'), '📤 Reprendre dans ton sac…', items.map(([i, q]) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, description: `${q} rangé(s)` }))));
     out.push(select(env.id('price'), '💰 Mettre en vente ou changer le prix…', items.map(([i]) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, description: s.prices[i] !== undefined ? `en vente à ${money(ctx, m, s.prices[i]!)}` : 'pas en vente' }))));
   }
   const actions: RButton[] = [button(env.id('rename'), 'Renommer mon échoppe', 'secondary', '✏️')];
+  const t = tier(m, s);
+  if (t.next) {
+    const cost = [...Object.entries(t.next.costs).map(([i, q]) => `${q} ${itemName(ctx.world, i)}`), ...(t.next.price ? [money(ctx, m, t.next.price)] : [])].join(', ');
+    lines.push('', `🔨 **Agrandir au niveau ${t.level + 1}${t.next.name ? ` (${t.next.name})` : ''}** : ${t.next.maxListings} objets différents en vente, ${t.next.capacity} rangés. Il faut : ${cost}.`);
+    out[0] = { type: 'container', accent, children: [{ type: 'text', content: lines.join('\n').slice(0, 3500) }] };
+    actions.unshift(button(env.id('upgrade'), `Agrandir (niveau ${t.level + 1})`, 'success', '🔨'));
+  }
   if (listed.length) out.push(select(env.id('unlist'), '🚫 Retirer de la vente…', listed.map(([i]) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji }))));
   out.push({ type: 'row', items: actions });
   return out;
@@ -110,7 +124,7 @@ function offers(ctx: Ctx, m: StallsModule) {
   for (const [owner, s] of Object.entries(readStalls(ctx, m))) {
     if (owner === ctx.playerId) continue;
     for (const [item, price] of Object.entries(s.prices)) {
-      const qty = s.storage[item] ?? 0;
+      const qty = onSale(s, item);
       if (qty > 0) out.push({ owner, stall: s, item, qty, price });
     }
   }
@@ -178,16 +192,16 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       const s = mine();
       if (!sellable(ctx, m, value)) throw new RuleError('Cet objet ne va pas en échoppe.');
       const have = p.items[value] ?? 0;
-      const room = capacity(m) - load(s);
+      const room = tier(m, s).capacity - load(s);
       if (!have) throw new RuleError('⚠️ Objet absent de ton sac.');
-      if (room <= 0) throw new RuleError(`Ton échoppe est pleine (${capacity(m)} objets).`);
+      if (room <= 0) throw new RuleError(`Ton échoppe est pleine (${tier(m, s).capacity} objets).`);
       st.pick = value;
       return number('depositqty', `Ranger combien de ${findItem(ctx.world, value)?.name ?? value} ?`, `Quantité (de 1 à ${Math.min(have, room)})`, Math.min(have, room), Math.min(have, room));
     }
     case 'depositqty': {
       const s = mine();
       const have = p.items[st.pick] ?? 0;
-      const n = readNumber(value, Math.min(have, capacity(m) - load(s)));
+      const n = readNumber(value, Math.min(have, tier(m, s).capacity - load(s)));
       applyAction(ctx, { type: 'item.take', item: st.pick, qty: n });
       s.storage[st.pick] = (s.storage[st.pick] ?? 0) + n;
       return { notice: `📥 Tu ranges ${n} × ${itemName(ctx.world, st.pick)} dans ton échoppe.` };
@@ -205,25 +219,54 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       applyAction(ctx, { type: 'item.give', item: st.pick, qty: n });
       s.storage[st.pick] = (s.storage[st.pick] ?? 0) - n;
       if (!s.storage[st.pick]) delete s.storage[st.pick];
+      if (s.forSale?.[st.pick] !== undefined) s.forSale[st.pick] = Math.min(s.forSale[st.pick]!, s.storage[st.pick] ?? 0);
       return { notice: `📤 Tu reprends ${n} × ${itemName(ctx.world, st.pick)}.` };
     }
     case 'price': {
       const s = mine();
       if (!s.storage[value]) throw new RuleError('Range d’abord cet objet dans ton échoppe.');
-      if (s.prices[value] === undefined && Object.keys(s.prices).length >= (m.maxListings ?? 10)) throw new RuleError(`${m.maxListings ?? 10} objets différents en vente au plus : retires-en un d’abord.`);
+      if (s.prices[value] === undefined && Object.keys(s.prices).length >= tier(m, s).maxListings) throw new RuleError(`${tier(m, s).maxListings} objets différents en vente au plus : retires-en un d’abord.`);
       st.pick = value;
       const base = findItem(ctx.world, value)?.baseValue;
-      return number('priceset', `Prix d’un(e) ${findItem(ctx.world, value)?.name ?? value}`, `Prix à l’unité, en ${curName(ctx, m)}${base ? ` (valeur ≈ ${base})` : ''}`, 99999, s.prices[value] ?? base ?? 5);
+      const stored = s.storage[value] ?? 0;
+      return {
+        modal: {
+          verb: 'priceset',
+          title: `Vendre : ${findItem(ctx.world, value)?.name ?? value}`.slice(0, 45),
+          fields: [
+            { id: 'quantite', label: `Combien en vente ? (de 1 à ${stored})`.slice(0, 45), style: 'short', min: 1, max: String(stored).length, required: true, value: String(onSale(s, value) || stored) },
+            { id: 'prix', label: `Prix à l’unité, en ${curName(ctx, m)}${base ? ` (valeur ≈ ${base})` : ''}`.slice(0, 45), style: 'short', min: 1, max: 5, required: true, value: String(s.prices[value] ?? base ?? 5) },
+          ],
+        },
+      };
     }
     case 'priceset': {
       const s = mine();
-      const n = readNumber(value, 99999);
-      s.prices[st.pick] = n;
-      return { notice: `💰 ${itemName(ctx.world, st.pick)} en vente à ${money(ctx, m, n)} l’unité.` };
+      const stored = s.storage[st.pick] ?? 0;
+      if (!stored) throw new RuleError('Range d’abord cet objet dans ton échoppe.');
+      const qty = readNumber(values[0], stored);
+      const price = readNumber(values[1], 99999);
+      s.prices[st.pick] = price;
+      (s.forSale ??= {})[st.pick] = qty;
+      return { notice: `💰 ${qty} × ${itemName(ctx.world, st.pick)} en vente à ${money(ctx, m, price)} l’unité${qty < stored ? ` (tu en gardes ${stored - qty})` : ''}.` };
+    }
+    case 'upgrade': {
+      const s = mine();
+      const t = tier(m, s);
+      if (!t.next) throw new RuleError('Ton échoppe est déjà au plus grand.');
+      for (const [i, q] of Object.entries(t.next.costs)) applyAction(ctx, { type: 'item.take', item: i, qty: q });
+      if (t.next.price) {
+        if ((p.stats[m.currency] ?? 0) < t.next.price) throw new RuleError(`Il te faut ${money(ctx, m, t.next.price)}.`);
+        applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -t.next.price });
+      }
+      s.level = t.level + 1;
+      questTag(ctx, 'stall:upgrade');
+      return { notice: `🔨 Ton échoppe passe au niveau ${s.level} : ${t.next.maxListings} objets différents en vente, ${t.next.capacity} rangés.` };
     }
     case 'unlist': {
       const s = mine();
       delete s.prices[value];
+      delete s.forSale?.[value];
       return { notice: `🚫 ${itemName(ctx.world, value)} n’est plus en vente (il reste rangé).` };
     }
     case 'rename': {
@@ -241,7 +284,7 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       const [owner, item] = value.split('|');
       const s = readStalls(ctx, m)[owner ?? ''];
       const price = s?.prices[item ?? ''];
-      const stock = s?.storage[item ?? ''] ?? 0;
+      const stock = s ? onSale(s, item ?? '') : 0;
       if (!s || price === undefined || !stock) throw new RuleError('Cette offre n’est plus disponible.');
       if (owner === ctx.playerId) throw new RuleError('C’est ta propre échoppe.');
       const purse = p.stats[m.currency] ?? 0;
@@ -256,13 +299,14 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       const s = stalls[owner];
       const price = s?.prices[item];
       if (!s || price === undefined) throw new RuleError('Cette offre n’est plus disponible.');
-      const n = readNumber(value, s.storage[item] ?? 0);
+      const n = readNumber(value, onSale(s, item));
       const total = n * price;
       if ((p.stats[m.currency] ?? 0) < total) throw new RuleError(`Il te faut ${money(ctx, m, total)}.`);
       applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -total });
       applyAction(ctx, { type: 'item.give', item, qty: n }); // refusé si le sac est plein
       s.storage[item] = (s.storage[item] ?? 0) - n;
       if (!s.storage[item]) delete s.storage[item];
+      if (s.forSale?.[item] !== undefined) s.forSale[item] = Math.max(0, s.forSale[item]! - n);
       // Le marchand est payé tout de suite, même absent (moins la taxe du marché).
       const net = total - Math.floor((total * (m.taxPercent ?? 0)) / 100);
       const seller = ctx.state.players[owner];

@@ -24,7 +24,7 @@ function world(): WorldDef {
         id: 'place',
         name: 'Place du village',
         emoji: '⛲',
-        modules: [{ type: 'stalls', id: 'echoppes', name: 'Échoppes', currency: 'ecus', buildCost: { buche: 2 }, buildPrice: 10, capacity: 20, maxListings: 2, taxPercent: 10 }],
+        modules: [{ type: 'stalls', id: 'echoppes', name: 'Échoppes', currency: 'ecus', buildCost: { buche: 2 }, buildPrice: 10, capacity: 20, maxListings: 1, taxPercent: 10, levels: [{ name: 'Grand étal', costs: { buche: 2 }, price: 5, capacity: 40, maxListings: 3 }] }],
         screens: [{ id: 'accueil', name: 'Accueil', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'stalls.market', stalls: 'echoppes' } }] }],
         homeScreen: 'accueil',
       },
@@ -53,27 +53,41 @@ test('échoppes : bâtir, ranger, mettre en vente ; un autre achète (même abse
   assert.equal(engine.player('a')!.items.buche, undefined);
   a.refresh();
   r = engine.interact('a', a.selectId(/Mettre en vente/), ['buche']);
-  engine.interact('a', r.modal!.customId, ['3']);
-  assert.match(a.refresh().text, /Bûche ×10 — 💰 \*\*3 écus\*\* l’unité/);
+  assert.deepEqual(r.modal!.fields.map((f) => f.value), ['10', '5']);
+  r = engine.interact('a', r.modal!.customId, ['6', '3']);
+  assert.match(r.notice ?? '', /6 × 🪵 Bûche en vente à 3 écus l’unité \(tu en gardes 4\)/);
+  assert.match(a.refresh().text, /Bûche ×10 — 💰 \*\*6 en vente\*\* à \*\*3 écus\*\* l’unité \(4 gardés pour toi\)/);
   assert.deepEqual(validateRendered(a.message), []);
   // Bob achète 4 bûches au marché, Alice n'est pas là.
   const b = new Player(engine, 'b', 'place', 'Bob');
-  assert.match(b.text, /Bûche ×10 — \*\*3 écus\*\* l’unité · L’échoppe d’Alice/);
+  assert.match(b.text, /Bûche ×6 — \*\*3 écus\*\* l’unité · L’échoppe d’Alice/);
   r = engine.interact('b', b.selectId(/Acheter/), ['a|buche']);
-  assert.match(r.modal!.fields[0]!.label, /de 1 à 10/);
+  assert.match(r.modal!.fields[0]!.label, /de 1 à 6/, 'seulement la part mise en vente');
   r = engine.interact('b', r.modal!.customId, ['4']);
   assert.match(r.notice ?? '', /Tu achètes 4 × 🪵 Bûche/);
   assert.equal(engine.player('b')!.items.buche, 4);
   assert.equal(engine.player('b')!.stats.ecus, 88);
   assert.equal(engine.player('a')!.stats.ecus, 5 + 11, '12 écus moins 10 % de taxe');
   assert.match(a.refresh().text, /Bob a acheté 4 × 🪵 Bûche pour 11 écus/);
-  // On n'achète pas à sa propre échoppe ; on reprend ce qui reste.
-  assert.ok(!a.goto('accueil').text.includes('Le marché') || true);
-  r = engine.interact('a', a.selectId(/Reprendre dans ton sac/), ['buche']);
-  engine.interact('a', r.modal!.customId, ['6']);
-  assert.equal(engine.player('a')!.items.buche, 6);
-  // Capacité : 20 objets rangés au plus.
-  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 20 }]);
+  assert.match(a.text, /Bûche ×6 — 💰 \*\*2 en vente\*\*/, '6 rangées, dont 2 encore en vente');
+  // Un seul objet différent en vente au niveau 1 ; agrandir l'échoppe en permet 3.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
   r = engine.interact('a', a.refresh().selectId(/Ranger un objet/), ['pain']);
-  assert.match(r.modal!.fields[0]!.label, /de 1 à 20/);
+  engine.interact('a', r.modal!.customId, ['2']);
+  r = engine.interact('a', a.refresh().selectId(/Mettre en vente/), ['pain']);
+  assert.match(r.notice ?? '', /1 objets différents en vente au plus/);
+  assert.match(a.refresh().text, /Agrandir au niveau 2 \(Grand étal\)\*\* : 3 objets différents en vente, 40 rangés/);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 2 }]);
+  r = engine.interact('a', a.buttonId(/Agrandir/), []);
+  assert.match(r.notice ?? '', /niveau 2/);
+  r = engine.interact('a', a.refresh().selectId(/Mettre en vente/), ['pain']);
+  assert.ok(r.modal);
+  // On reprend des bûches : la part en vente suit.
+  r = engine.interact('a', a.refresh().selectId(/Reprendre dans ton sac/), ['buche']);
+  engine.interact('a', r.modal!.customId, ['5']);
+  assert.match(a.refresh().text, /Bûche ×1 — 💰 \*\*1 en vente\*\*/);
+  // Capacité au niveau 2 : 40 objets rangés au plus (3 déjà rangés).
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 25 }]);
+  r = engine.interact('a', a.refresh().selectId(/Ranger un objet/), ['pain']);
+  assert.match(r.modal!.fields[0]!.label, /de 1 à 30/, '30 pains dans le sac, 37 places libres');
 });

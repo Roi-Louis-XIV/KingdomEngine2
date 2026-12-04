@@ -802,6 +802,16 @@ export type ModuleDef =
  * mettre des objets en vente à son prix. Les autres achètent même quand le marchand est absent ; l'argent va
  * directement dans sa bourse.
  */
+export interface StallLevelDef {
+  name?: string;
+  costs: Record<Id, number>;
+  price?: number;
+  /** Objets rangés au plus à ce niveau. */
+  capacity: number;
+  /** Objets différents en vente au plus à ce niveau. */
+  maxListings: number;
+}
+
 export interface StallsModule {
   type: 'stalls';
   id: Id;
@@ -814,8 +824,10 @@ export interface StallsModule {
   buildPrice?: number;
   /** Objets rangés au plus dans une échoppe (défaut 100). */
   capacity?: number;
-  /** Objets différents en vente au plus (défaut 10). */
+  /** Objets différents en vente au plus (défaut 3). */
   maxListings?: number;
+  /** Agrandir son échoppe : niveaux 2, 3… payés par le marchand (matériaux de son sac et prix). */
+  levels?: StallLevelDef[];
   /** Part prélevée sur chaque vente, en % (taxe du marché ; défaut 0). */
   taxPercent?: number;
   /** Catégories d'objets qui ne se vendent pas (ex. « Titres »). */

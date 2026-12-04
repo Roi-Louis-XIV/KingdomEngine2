@@ -336,17 +336,17 @@ const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un
       { weight: 20, label: '10 bûches et un nid de plumes', actions: [give('buche', 10), give('plume', 2)] },
     ],
   }),
-], { levels: workshopLevels({ buche: 15, pierre: 8 }, { planche: 15, pierre: 15 }) });
+], { levels: workshopLevels({ buche: 40, pierre: 20 }, { planche: 100, pierre: 100 }) });
 const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie : ici, les bûches deviennent des planches.', [
   activity('scier', 'Scier des planches', '🪚', { duration: 120, costs: [energy(6), take('buche', 2)], job: 'artisan', actions: [give('planche', 2)], label: '2 planches', description: '2 bûches → 2 planches' }),
   activity('serie', 'Scier en série', '🪚', { duration: 240, costs: [energy(8), take('buche', 6)], job: 'artisan', actions: [give('planche', 8)], label: '8 planches', description: '6 bûches → 8 planches', when: atLevel('scierie', 2) }),
-], { levels: workshopLevels({ buche: 20, pierre: 10 }, { planche: 20, pierre: 20, lingot: 2 }) });
+], { levels: workshopLevels({ buche: 100, pierre: 50 }, { planche: 250, pierre: 200, lingot: 10 }) });
 const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent : farine et pain chaud.', [
   activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('gerbe', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
   activity('cuire', 'Cuire du pain', '🍞', { duration: 150, costs: [energy(3), take('farine', 1), take('buche', 1)], job: 'cuisinier', actions: [give('pain', 3)], label: '3 pains', description: '1 farine + 1 bûche → 3 pains' }),
   activity('soupe', 'Cuire une soupe du marais', '🥣', { duration: 120, costs: [energy(3), take('herbes', 2), take('champignon', 2), take('poisson', 1)], job: 'cuisinier', actions: [give('soupe', 2)], label: '2 soupes', description: '2 herbes + 2 champignons + 1 poisson → 2 soupes', when: knows('rec-soupe') }),
   activity('fournee', 'Grande fournée', '🥖', { duration: 300, costs: [energy(6), take('farine', 3), take('buche', 2)], job: 'cuisinier', actions: [give('pain', 12)], label: '12 pains', description: '3 farines + 2 bûches → 12 pains', when: atLevel('moulin', 2) }),
-], { levels: workshopLevels({ planche: 10, pierre: 10 }, { planche: 20, pierre: 20, lingot: 2 }) });
+], { levels: workshopLevels({ planche: 150, pierre: 150 }, { planche: 400, pierre: 400, lingot: 20 }) });
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
   activity('pecher', 'Pêcher depuis le ponton', '🎣', {
     duration: 150,
@@ -370,7 +370,7 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
       { weight: 5, label: 'Un coffret remonté dans le filet !', actions: [give('piece', 2), give('gemme', 1)] },
     ],
   }),
-], { levels: workshopLevels({ planche: 15, buche: 10 }, { planche: 25, pierre: 15, corde: 2 }) });
+], { levels: workshopLevels({ planche: 150, buche: 100 }, { planche: 400, pierre: 250, corde: 10 }) });
 /** Point d'arrivée d'une zone : explorer, inventaire, Livre, quêtes, échange (pas de commerce). */
 function hub(id, name, emoji, intro) {
   return {
@@ -445,7 +445,13 @@ const place = {
       quantities: [1, 5, 10],
     },
     tradeModule(),
-    { type: 'stalls', id: 'echoppes', name: 'Les échoppes', emoji: '🏪', currency: 'ecus', buildCost: { buche: 10, pierre: 5 }, buildPrice: 20, capacity: 100, maxListings: 10, taxPercent: 5, excludeCategories: ['Titres'] },
+    { type: 'stalls', id: 'echoppes', name: 'Les échoppes', emoji: '🏪', currency: 'ecus', buildCost: { buche: 10, pierre: 5 }, buildPrice: 20, capacity: 100, maxListings: 3, taxPercent: 5, excludeCategories: ['Titres'],
+      // Agrandir son échoppe : plus d'objets en vente, plus de place ; chaque niveau coûte bien plus que le précédent.
+      levels: [
+        { name: 'Étal couvert', costs: { planche: 15, pierre: 15 }, price: 60, capacity: 200, maxListings: 6 },
+        { name: 'Boutique', costs: { planche: 50, pierre: 50, lingot: 5 }, price: 200, capacity: 400, maxListings: 10 },
+        { name: 'Comptoir de marchand', costs: { planche: 150, pierre: 150, lingot: 20 }, price: 600, capacity: 800, maxListings: 15 },
+      ] },
   ],
   screens: [
     {
@@ -480,8 +486,8 @@ const place = {
   homeScreen: 'accueil',
   // Améliorer la Place : une réserve plus grande, la charrette chez le colporteur.
   levels: [
-    { name: 'Place pavée', description: 'Des pavés, un grand entrepôt : la réserve contient bien plus, et le colporteur vend des charrettes.', costs: { pierre: 30, planche: 10 }, max: { reserve: 150 } },
-    { name: 'Grand marché', description: 'Le cœur marchand du Royaume : une réserve immense.', costs: { pierre: 50, planche: 30, lingot: 5 }, max: { reserve: 300 } },
+    { name: 'Place pavée', description: 'Des pavés, un grand entrepôt : la réserve contient bien plus, et le colporteur vend des charrettes.', costs: { pierre: 150, planche: 60 }, max: { reserve: 150 } },
+    { name: 'Grand marché', description: 'Le cœur marchand du Royaume : une réserve immense.', costs: { pierre: 500, planche: 300, lingot: 30 }, max: { reserve: 300 } },
   ],
 };
 
@@ -509,29 +515,30 @@ const betaBuildings = beta.buildings
       ...b,
       modules: b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)),
       screens: [...b.screens, { ...upgradeScreen(b.accentColor ?? ACCENT), blocks: [notice(), widget({ kind: 'building.upgrade', accent: b.accentColor ?? ACCENT }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }],
-      levels: workshopLevels({ planche: 12, pierre: 12 }, { planche: 25, pierre: 25, lingot: 3 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
+      levels: workshopLevels({ planche: 60, pierre: 60 }, { planche: 200, pierre: 200, lingot: 15 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
     };
   });
 // Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
 const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
 
-// Coûts allégés (Louis, 4 décembre : « les premiers bâtiments sont très durs à construire »). Les premiers se
-// bâtissent à deux ou trois en une soirée ; chaque palier ouvre de quoi bâtir le suivant plus vite.
+// Coûts (Louis, 4 décembre) : seuls le camp de bûcherons et la mine sont bon marché (ils donnent les matières
+// premières) ; ensuite, chaque palier de construction et d'amélioration coûte bien plus que le précédent.
 const plans = [
-  // Premiers bâtiments : bois et pierre de la Vallée et de la Forêt.
+  // Bon marché : les matières premières.
   { building: 'camp', terrains: ['foret'], costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)] },
-  { building: 'foret', terrains: ['foret'], costs: { buche: 10, pierre: 4 }, onBuilt: [xp(15)] },
-  { building: 'scierie', terrains: ['foret'], costs: { buche: 15, pierre: 5 }, onBuilt: [xp(20)] },
-  { building: 'mine', terrains: ['colline'], costs: { buche: 15, pierre: 8 }, onBuilt: [xp(20)] },
-  { building: 'ferme', terrains: ['plaine'], costs: { buche: 12, pierre: 6, gerbe: 5 }, onBuilt: [xp(20)] },
-  // Deuxième palier : il faut la scierie (planches) ou la mine (minerai).
-  { building: 'moulin', terrains: ['plaine'], costs: { planche: 10, pierre: 15, gerbe: 6 }, onBuilt: [xp(25)], when: knows('plan-moulin') },
-  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 20, buche: 12, minerai: 5 }, onBuilt: [xp(25)], when: knows('plan-forge') },
-  { building: 'port', terrains: ['berge'], costs: { planche: 10, buche: 12, corde: 1 }, onBuilt: [xp(25)], when: knows('plan-port') },
-  { building: 'pont', terrains: ['berge'], costs: { planche: 12, pierre: 12, corde: 1 }, onBuilt: [xp(25)], when: knows('plan-pont') },
-  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 15, pierre: 12, buche: 12 }, onBuilt: [xp(30)], when: knows('plan-taverne') },
+  { building: 'mine', terrains: ['colline'], costs: { buche: 8, pierre: 3 }, onBuilt: [xp(15)] },
+  // Premier palier : quelques dizaines de matériaux.
+  { building: 'foret', terrains: ['foret'], costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)] },
+  { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)] },
+  { building: 'scierie', terrains: ['foret'], costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)] },
+  // Deuxième palier : planches, minerai, et le plan à trouver.
+  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], when: knows('plan-forge') },
+  { building: 'moulin', terrains: ['plaine'], costs: { planche: 60, pierre: 80, gerbe: 30 }, onBuilt: [xp(50)], when: knows('plan-moulin') },
+  { building: 'port', terrains: ['berge'], costs: { planche: 70, buche: 60, corde: 3 }, onBuilt: [xp(50)], when: knows('plan-port') },
+  { building: 'pont', terrains: ['berge'], costs: { planche: 80, pierre: 100, corde: 4 }, onBuilt: [xp(60)], when: knows('plan-pont') },
+  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 100, pierre: 80, buche: 60 }, onBuilt: [xp(60)], when: knows('plan-taverne') },
   // Le grand œuvre.
-  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 30, planche: 15, gemme: 1 }, onBuilt: [xp(40)], when: knows('plan-eglise') },
+  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 300, planche: 200, lingot: 20, gemme: 3 }, onBuilt: [xp(150)], when: knows('plan-eglise') },
 ];
 
 // ---------------------------------------------------------------------------
@@ -592,10 +599,10 @@ const quests = {
   royal: [
     royal('r-camp', 'Le camp de bûcherons', '🪓', 'camp', [], 'Marchez vers l’ouest jusqu’à la forêt, ouvrez un chantier sur une case de forêt (🏗️) et livrez-y bûches et pierres. Fouillez pour ramasser branchages et cailloux ; la réserve de la Place peut aussi aider.'),
     royal('r-foret', 'La Forêt de Sylvain', '🌳', 'foret', ['r-camp'], 'Un vrai domaine forestier : un chantier en forêt, encore du bois et de la pierre.'),
-    royal('r-mine', 'La mine', '⛏️', 'mine', ['r-camp'], 'Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.'),
+    royal('r-mine', 'La mine', '⛏️', 'mine', [], 'Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.'),
     royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'Dans la plaine : du bois, de la pierre et quelques gerbes, ramassées en fouillant les champs.'),
     royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'En forêt : avec elle, les bûches deviennent des planches.'),
-    royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine'], 'Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.'),
+    royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine', 'r-scierie'], 'Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.'),
     royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Il faut d’abord trouver le plan du moulin (dans des ruines). Puis planches de la scierie, pierre et gerbes de la ferme.'),
     royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Il faut d’abord trouver le plan de la taverne (dans des ruines). Un toit pour se retrouver : planches, pierre et bois.'),
     royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Il faut d’abord trouver le plan du port (ruines, berges). Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.'),
