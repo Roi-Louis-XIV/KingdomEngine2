@@ -269,6 +269,8 @@ export interface StallState {
   forSale?: Record<Id, number>;
   /** Niveau de l'échoppe (absent = 1). */
   level?: number;
+  /** Être prévenu par message privé à chaque vente (non par défaut). */
+  notify?: boolean;
   /** Dernières ventes (les plus récentes d'abord). */
   sales?: { item: Id; qty: number; total: number; buyer: string; at: number }[];
   /** Total gagné. */

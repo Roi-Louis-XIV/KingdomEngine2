@@ -133,6 +133,8 @@ export class CoreBot implements DiscordBridge {
           // Changement de région : rôle de la région (ses salons seuls visibles) et déplacement dans son salon vocal.
           if (e.type === 'player.zone') void this.onRegion(sig.serverId, e.player, e.zone, e.building).catch((err) => console.warn('Changement de région :', err.message));
           if (e.type === 'player.goto') void this.goto(sig.serverId, e.player, e.building).catch((err) => console.warn('Déplacement vocal :', err.message));
+          // Message privé demandé par le joueur (vente dans son échoppe…) : jamais bloquant, MP fermés = tant pis.
+          if (e.type === 'player.dm') void this.dm(sig.serverId, e.player, e.text).catch((err) => console.warn('Message privé :', err.message));
         }
     });
     await c.login(this.token);
@@ -366,6 +368,14 @@ export class CoreBot implements DiscordBridge {
     await this.setRegion(g, serverId, playerId, zone, async () => {
       if (building) await this.moveMember(g, serverId, playerId, building);
     });
+  }
+
+  /** Message privé à un joueur, signé du nom du monde. */
+  private async dm(serverId: string, playerId: string, text: string) {
+    if (!this.client.isReady()) return;
+    const world = this.runtimes.engine(serverId)?.world.name ?? 'KingdomEngine';
+    const user = await this.client.users.fetch(playerId);
+    await user.send({ content: `${this.links(serverId, text)}\n-# ${world}`.slice(0, 2000), allowedMentions: { parse: [] } });
   }
 
   /** Entrer dans un lieu depuis la carte : déplacement dans son salon vocal. */

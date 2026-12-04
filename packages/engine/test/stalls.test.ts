@@ -91,3 +91,36 @@ test('échoppes : bâtir, ranger, mettre en vente ; un autre achète (même abse
   r = engine.interact('a', a.refresh().selectId(/Ranger un objet/), ['pain']);
   assert.match(r.modal!.fields[0]!.label, /de 1 à 30/, '30 pains dans le sac, 37 places libres');
 });
+
+test('échoppes : visiter celle d’un habitant et y acheter ; message privé au marchand seulement s’il l’a demandé (non par défaut)', () => {
+  const engine = new Engine(world(), undefined, { now: new Clock().now, random: seeded() });
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 12 }, { type: 'item.give', item: 'pain', qty: 3 }, { type: 'stat.set', stat: 'ecus', value: 15 }]);
+  engine.adminApply('b', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('Bâtir mon échoppe').click('Construire maintenant');
+  let r = engine.interact('a', a.selectId(/Ranger un objet/), ['pain']);
+  engine.interact('a', r.modal!.customId, ['3']);
+  r = engine.interact('a', a.refresh().selectId(/Mettre en vente/), ['pain']);
+  engine.interact('a', r.modal!.customId, ['3', '7']);
+  assert.ok(a.refresh().buttons.includes('Me prévenir des ventes en MP : non'), 'non par défaut');
+  // Bob visite l'échoppe d'Alice et achète un pain : pas de message privé.
+  const b = new Player(engine, 'b', 'place', 'Bob');
+  assert.deepEqual(b.options(/Visiter l’échoppe/).map((o) => o.value), ['a']);
+  b.choose(/Visiter l’échoppe/, 'a');
+  assert.match(b.text, /🏪 L’échoppe d’Alice[\s\S]*Tenue par \*\*Alice\*\*[\s\S]*Pain ×3 — \*\*7 écus\*\* l’unité/);
+  assert.deepEqual(validateRendered(b.message), []);
+  r = engine.interact('b', b.selectId(/Acheter ici/), ['a|pain']);
+  r = engine.interact('b', r.modal!.customId, ['1']);
+  assert.ok(!r.events?.some((e) => e.type === 'player.dm'));
+  // Alice demande à être prévenue : le prochain achat lui envoie un message privé.
+  a.click('Me prévenir des ventes en MP : non');
+  assert.ok(a.buttons.includes('Me prévenir des ventes en MP : oui'));
+  r = engine.interact('b', b.refresh().selectId(/Acheter ici/), ['a|pain']);
+  r = engine.interact('b', r.modal!.customId, ['2']);
+  const dm = r.events?.find((e) => e.type === 'player.dm');
+  assert.equal(dm?.type === 'player.dm' && dm.player, 'a');
+  assert.match(dm?.type === 'player.dm' ? dm.text : '', /Bob\*\* a acheté 2 × 🍞 Pain dans L’échoppe d’Alice pour 14 écus \(13 écus pour toi après la taxe\)\. Il ne t’en reste plus/);
+  assert.match(b.refresh().text, /Rien en vente pour l’instant/);
+  b.click('Retour au marché');
+  assert.match(b.text, /Le marché/);
+});

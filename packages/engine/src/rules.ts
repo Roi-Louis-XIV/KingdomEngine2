@@ -38,7 +38,9 @@ export type EngineEvent =
   /** Le joueur change de région : le bot lui donne le rôle de la région et le déplace dans son salon vocal. */
   | { type: 'player.zone'; player: Id; zone: Id; from?: Id; building?: Id }
   /** Le joueur entre dans un bâtiment de sa case : le bot le déplace dans son salon vocal. */
-  | { type: 'player.goto'; player: Id; building: Id };
+  | { type: 'player.goto'; player: Id; building: Id }
+  /** Message privé à un joueur (vente dans son échoppe…), s'il l'a demandé. */
+  | { type: 'player.dm'; player: Id; text: string };
 
 export type Change =
   | { kind: 'stat'; stat: Id; before: number; after: number }

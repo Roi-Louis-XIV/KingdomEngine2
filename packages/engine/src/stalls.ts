@@ -18,8 +18,8 @@ export interface StallsEnv {
   local<T extends object>(init: () => T): T;
 }
 
-type View = 'mine' | 'market';
-const ui = (env: StallsEnv) => env.local(() => ({ view: 'market' as View, pick: '', filter: '' }));
+type View = 'mine' | 'market' | 'visit';
+const ui = (env: StallsEnv) => env.local(() => ({ view: 'market' as View, pick: '', filter: '', visit: '' }));
 
 const key = (ctx: Ctx, m: StallsModule) => `${ctx.building.id}/${m.id}`;
 function stallsOf(ctx: Ctx, m: StallsModule): Record<Id, StallState> {
@@ -78,6 +78,7 @@ export function renderStalls(env: StallsEnv, m: StallsModule, accent?: number): 
     },
   ];
   if (st.view === 'mine') out.push(...renderMine(env, m, mine, accent));
+  else if (st.view === 'visit' && readStalls(ctx, m)[st.visit]) out.push(...renderVisit(env, m, st.visit, accent));
   else out.push(...renderMarket(env, m, accent));
   return out;
 }
@@ -108,7 +109,10 @@ function renderMine(env: StallsEnv, m: StallsModule, s: StallState | undefined, 
     out.push(select(env.id('withdraw'), '📤 Reprendre dans ton sac…', items.map(([i, q]) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, description: `${q} rangé(s)` }))));
     out.push(select(env.id('price'), '💰 Mettre en vente ou changer le prix…', items.map(([i]) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, description: s.prices[i] !== undefined ? `en vente à ${money(ctx, m, s.prices[i]!)}` : 'pas en vente' }))));
   }
-  const actions: RButton[] = [button(env.id('rename'), 'Renommer mon échoppe', 'secondary', '✏️')];
+  const actions: RButton[] = [
+    button(env.id('rename'), 'Renommer mon échoppe', 'secondary', '✏️'),
+    button(env.id('notify'), `Me prévenir des ventes en MP : ${s.notify ? 'oui' : 'non'}`, s.notify ? 'success' : 'secondary', s.notify ? '🔔' : '🔕'),
+  ];
   const t = tier(m, s);
   if (t.next) {
     const cost = [...Object.entries(t.next.costs).map(([i, q]) => `${q} ${itemName(ctx.world, i)}`), ...(t.next.price ? [money(ctx, m, t.next.price)] : [])].join(', ');
@@ -149,6 +153,13 @@ function renderMarket(env: StallsEnv, m: StallsModule, accent?: number): RTopLev
   const out: RTopLevel[] = [{ type: 'container', accent, children: [{ type: 'text', content: lines.join('\n').slice(0, 3500) }] }];
   if (kinds.length > 1)
     out.push(select(env.id('filter'), '🔎 Voir un seul objet…', [{ label: 'Tous les objets', value: '*', default: !st.filter }, ...kinds.map((i) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, default: st.filter === i }))]));
+  // Visiter l'échoppe d'un habitant : les plus fournies d'abord.
+  const others = Object.entries(readStalls(ctx, m))
+    .filter(([owner]) => owner !== ctx.playerId)
+    .map(([owner, s]) => ({ owner, s, n: Object.keys(s.prices).filter((i) => onSale(s, i) > 0).length }))
+    .sort((a, b) => b.n - a.n || a.s.name.localeCompare(b.s.name));
+  if (others.length)
+    out.push(select(env.id('visit'), '🏪 Visiter l’échoppe d’un habitant…', others.slice(0, 25).map((o) => ({ label: o.s.name.slice(0, 100), value: o.owner, emoji: '🏪', description: `${o.s.ownerName} · ${o.n} objet${o.n > 1 ? 's' : ''} en vente`.slice(0, 100) }))));
   if (shown.length)
     out.push(
       select(
@@ -157,6 +168,24 @@ function renderMarket(env: StallsEnv, m: StallsModule, accent?: number): RTopLev
         shown.slice(0, 25).map((o) => ({ label: `${findItem(ctx.world, o.item)?.name ?? o.item} — ${money(ctx, m, o.price)}`.slice(0, 100), value: `${o.owner}|${o.item}`, emoji: findItem(ctx.world, o.item)?.emoji, description: `${o.qty} en stock · ${o.stall.name}`.slice(0, 100) })),
       ),
     );
+  return out;
+}
+
+/** L'échoppe d'un habitant : ce qu'il vend, et acheter chez lui. */
+function renderVisit(env: StallsEnv, m: StallsModule, owner: Id, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const s = readStalls(ctx, m)[owner]!;
+  const listed = Object.keys(s.prices).filter((i) => onSale(s, i) > 0);
+  const lines = [
+    `### 🏪 ${s.name}`,
+    `-# Tenue par **${s.ownerName}** · niveau ${tier(m, s).level}${s.sales?.length ? ` · ${s.sales.length >= 10 ? '10+' : s.sales.length} vente${s.sales.length > 1 ? 's' : ''} récente${s.sales.length > 1 ? 's' : ''}` : ''}`,
+    '',
+    ...(listed.length ? listed.map((i) => `${itemName(ctx.world, i)} ×${onSale(s, i)} — **${money(ctx, m, s.prices[i]!)}** l’unité`) : ['*Rien en vente pour l’instant.*']),
+  ];
+  const out: RTopLevel[] = [{ type: 'container', accent, children: [{ type: 'text', content: lines.join('\n').slice(0, 3500) }] }];
+  if (owner !== ctx.playerId && listed.length)
+    out.push(select(env.id('buy'), '💰 Acheter ici…', listed.slice(0, 25).map((i) => ({ label: `${findItem(ctx.world, i)?.name ?? i} — ${money(ctx, m, s.prices[i]!)}`.slice(0, 100), value: `${owner}|${i}`, emoji: findItem(ctx.world, i)?.emoji, description: `${onSale(s, i)} en stock` }))));
+  out.push({ type: 'row', items: [button(env.id('back'), 'Retour au marché', 'secondary', '↩️')] });
   return out;
 }
 
@@ -174,6 +203,19 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
     case 'view':
       st.view = arg === 'mine' ? 'mine' : 'market';
       return {};
+    case 'back':
+      st.view = 'market';
+      return {};
+    case 'visit':
+      if (!readStalls(ctx, m)[value]) throw new RuleError('Cette échoppe n’existe plus.');
+      st.view = 'visit';
+      st.visit = value;
+      return {};
+    case 'notify': {
+      const s = mine();
+      s.notify = !s.notify;
+      return { notice: s.notify ? '🔔 Tu recevras un message privé à chaque vente.' : '🔕 Plus de message privé pour les ventes.' };
+    }
     case 'filter':
       st.filter = value === '*' ? '' : value;
       return {};
@@ -318,6 +360,7 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
         questTag({ ...ctx, playerId: owner, player: seller }, 'stall:sell', n);
       }
       s.earned = (s.earned ?? 0) + net;
+      if (s.notify) ctx.events.push({ type: 'player.dm', player: owner, text: `🏪 **${playerName(ctx)}** a acheté ${n} × ${itemName(ctx.world, item)} dans ${s.name} pour ${money(ctx, m, total)}${net !== total ? ` (${money(ctx, m, net)} pour toi après la taxe)` : ''}.${(s.storage[item] ?? 0) ? '' : ' Il ne t’en reste plus.'}` });
       s.sales = [{ item, qty: n, total: net, buyer: playerName(ctx), at: ctx.now }, ...(s.sales ?? [])].slice(0, 10);
       questTag(ctx, 'stall:buy', n);
       return { notice: `🛍️ Tu achètes ${n} × ${itemName(ctx.world, item)} à ${s.name} pour ${money(ctx, m, total)}.` };
