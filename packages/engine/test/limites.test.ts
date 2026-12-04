@@ -60,7 +60,7 @@ test('limites Discord : chaque écran de chaque lieu, joueur riche et Royaume pl
       if (s.blocks.some((x) => x.type === 'widget' && x.widget.kind === 'stalls.market')) {
         p.click('Mon échoppe');
         for (const issue of validateRendered(p.message)) problems.push(`${b.id}/${s.id} (mon échoppe) : ${issue}`);
-        p.click('Le marché').choose(/Visiter l’échoppe/, 'marchand7');
+        p.click('Le marché').choose(/Visiter l’échoppe/, 'marchand1');
         for (const issue of validateRendered(p.message)) problems.push(`${b.id}/${s.id} (visite) : ${issue}`);
       }
     }
