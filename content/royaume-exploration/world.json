@@ -4011,7 +4011,7 @@
           "loot": [
             {
               "item": "gerbe",
-              "chance": 45,
+              "chance": 50,
               "min": 1,
               "max": 3
             },
@@ -4023,9 +4023,15 @@
             },
             {
               "item": "pierre",
-              "chance": 15,
+              "chance": 55,
               "min": 1,
-              "max": 1
+              "max": 3
+            },
+            {
+              "item": "buche",
+              "chance": 30,
+              "min": 1,
+              "max": 2
             }
           ]
         },
@@ -4105,9 +4111,15 @@
           "loot": [
             {
               "item": "buche",
-              "chance": 85,
-              "min": 2,
-              "max": 4
+              "chance": 95,
+              "min": 3,
+              "max": 5
+            },
+            {
+              "item": "pierre",
+              "chance": 40,
+              "min": 1,
+              "max": 2
             },
             {
               "item": "champignon",
@@ -4210,13 +4222,13 @@
           "loot": [
             {
               "item": "pierre",
-              "chance": 80,
-              "min": 2,
-              "max": 4
+              "chance": 95,
+              "min": 3,
+              "max": 5
             },
             {
               "item": "minerai",
-              "chance": 40,
+              "chance": 45,
               "min": 1,
               "max": 2
             },
@@ -4767,8 +4779,8 @@
           "foret"
         ],
         "costs": {
-          "buche": 10,
-          "pierre": 5
+          "buche": 6,
+          "pierre": 2
         },
         "onBuilt": [
           {
@@ -4784,8 +4796,8 @@
           "foret"
         ],
         "costs": {
-          "buche": 20,
-          "pierre": 10
+          "buche": 10,
+          "pierre": 4
         },
         "onBuilt": [
           {
@@ -4801,8 +4813,8 @@
           "foret"
         ],
         "costs": {
-          "buche": 40,
-          "pierre": 10
+          "buche": 15,
+          "pierre": 5
         },
         "onBuilt": [
           {
@@ -4818,8 +4830,8 @@
           "colline"
         ],
         "costs": {
-          "buche": 30,
-          "pierre": 20
+          "buche": 15,
+          "pierre": 8
         },
         "onBuilt": [
           {
@@ -4835,9 +4847,9 @@
           "plaine"
         ],
         "costs": {
-          "buche": 30,
-          "pierre": 15,
-          "gerbe": 10
+          "buche": 12,
+          "pierre": 6,
+          "gerbe": 5
         },
         "onBuilt": [
           {
@@ -4853,9 +4865,9 @@
           "plaine"
         ],
         "costs": {
-          "planche": 20,
-          "pierre": 30,
-          "gerbe": 10
+          "planche": 10,
+          "pierre": 15,
+          "gerbe": 6
         },
         "onBuilt": [
           {
@@ -4872,9 +4884,9 @@
           "plaine"
         ],
         "costs": {
-          "pierre": 40,
-          "buche": 20,
-          "minerai": 10
+          "pierre": 20,
+          "buche": 12,
+          "minerai": 5
         },
         "onBuilt": [
           {
@@ -4890,9 +4902,9 @@
           "berge"
         ],
         "costs": {
-          "planche": 20,
-          "buche": 20,
-          "corde": 2
+          "planche": 10,
+          "buche": 12,
+          "corde": 1
         },
         "onBuilt": [
           {
@@ -4908,9 +4920,9 @@
           "berge"
         ],
         "costs": {
-          "planche": 25,
-          "pierre": 25,
-          "corde": 2
+          "planche": 12,
+          "pierre": 12,
+          "corde": 1
         },
         "onBuilt": [
           {
@@ -4927,9 +4939,9 @@
           "foret"
         ],
         "costs": {
-          "planche": 30,
-          "pierre": 20,
-          "buche": 20
+          "planche": 15,
+          "pierre": 12,
+          "buche": 12
         },
         "onBuilt": [
           {
@@ -4946,8 +4958,8 @@
           "colline"
         ],
         "costs": {
-          "pierre": 50,
-          "planche": 20,
+          "pierre": 30,
+          "planche": 15,
           "gemme": 1
         },
         "onBuilt": [

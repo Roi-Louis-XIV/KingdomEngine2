@@ -102,7 +102,7 @@ const terrains = [
     exploreSec: 120,
     exploreCosts: [energy(4)],
     exploreActions: [xp(3)],
-    investigate: { durationSec: 240, cooldownSec: 1800, costs: [energy(5)], actions: [xp(2)], loot: [loot('gerbe', 45, 1, 3), loot('herbes', 35, 1, 2), loot('pierre', 15, 1)] },
+    investigate: { durationSec: 240, cooldownSec: 1800, costs: [energy(5)], actions: [xp(2)], loot: [loot('gerbe', 50, 1, 3), loot('herbes', 35, 1, 2), loot('pierre', 55, 1, 3), loot('buche', 30, 1, 2)] },
     encounters: [
       { id: 'voyageur', name: 'Un voyageur', emoji: '🧳', on: 'investigate', chance: 8, text: 'Un voyageur égaré te paie pour le remettre sur la route.', actions: [stat('ecus', 10)] },
       { id: 'piece-plaine', name: 'Une pièce dans l’herbe', emoji: '🪙', on: 'investigate', chance: 6, once: true, text: 'Quelque chose brille entre deux touffes d’herbe.', actions: [give('piece')] },
@@ -118,7 +118,7 @@ const terrains = [
     exploreSec: 180,
     exploreCosts: [energy(5)],
     exploreActions: [xp(3)],
-    investigate: { durationSec: 300, cooldownSec: 1800, costs: [energy(6)], actions: [xp(2)], loot: [loot('buche', 85, 2, 4), loot('champignon', 35, 1, 3), loot('baies', 30, 1, 3), loot('plume', 12, 1)] },
+    investigate: { durationSec: 300, cooldownSec: 1800, costs: [energy(6)], actions: [xp(2)], loot: [loot('buche', 95, 3, 5), loot('pierre', 40, 1, 2), loot('champignon', 35, 1, 3), loot('baies', 30, 1, 3), loot('plume', 12, 1)] },
     encounters: [
       { id: 'loup', name: 'Un loup', emoji: '🐺', on: 'explore', chance: 10, text: 'Un loup te prend en chasse : tu t’en sors, épuisé·e.', actions: [energy(10)] },
       { id: 'coffre-foret', name: 'Un coffre sous les racines', emoji: '🧰', on: 'investigate', chance: 6, once: true, text: 'Entre les racines d’un vieux chêne, un coffre moussu.', actions: [give('piece', 2), stat('ecus', 15)] },
@@ -134,7 +134,7 @@ const terrains = [
     exploreSec: 240,
     exploreCosts: [energy(6)],
     exploreActions: [xp(4)],
-    investigate: { durationSec: 360, cooldownSec: 2400, costs: [energy(8)], actions: [xp(3)], loot: [loot('pierre', 80, 2, 4), loot('minerai', 40, 1, 2), loot('gemme', 3, 1)] },
+    investigate: { durationSec: 360, cooldownSec: 2400, costs: [energy(8)], actions: [xp(3)], loot: [loot('pierre', 95, 3, 5), loot('minerai', 45, 1, 2), loot('gemme', 3, 1)] },
     encounters: [{ id: 'eboulis', name: 'Un éboulis', emoji: '🪨', on: 'explore', chance: 8, text: 'Des pierres dévalent la pente : tu t’abrites de justesse.', actions: [energy(8)] }],
   },
   {
@@ -432,18 +432,23 @@ const betaBuildings = beta.buildings.filter((b) => BETA_LIEUX.includes(b.id));
 // Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
 const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
 
+// Coûts allégés (Louis, 4 décembre : « les premiers bâtiments sont très durs à construire »). Les premiers se
+// bâtissent à deux ou trois en une soirée ; chaque palier ouvre de quoi bâtir le suivant plus vite.
 const plans = [
-  { building: 'camp', terrains: ['foret'], costs: { buche: 10, pierre: 5 }, onBuilt: [xp(15)] },
-  { building: 'foret', terrains: ['foret'], costs: { buche: 20, pierre: 10 }, onBuilt: [xp(15)] },
-  { building: 'scierie', terrains: ['foret'], costs: { buche: 40, pierre: 10 }, onBuilt: [xp(20)] },
-  { building: 'mine', terrains: ['colline'], costs: { buche: 30, pierre: 20 }, onBuilt: [xp(20)] },
-  { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(20)] },
-  { building: 'moulin', terrains: ['plaine'], costs: { planche: 20, pierre: 30, gerbe: 10 }, onBuilt: [xp(25)] },
-  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 40, buche: 20, minerai: 10 }, onBuilt: [xp(25)] },
-  { building: 'port', terrains: ['berge'], costs: { planche: 20, buche: 20, corde: 2 }, onBuilt: [xp(25)] },
-  { building: 'pont', terrains: ['berge'], costs: { planche: 25, pierre: 25, corde: 2 }, onBuilt: [xp(25)] },
-  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 30, pierre: 20, buche: 20 }, onBuilt: [xp(30)] },
-  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 50, planche: 20, gemme: 1 }, onBuilt: [xp(40)] },
+  // Premiers bâtiments : bois et pierre de la Vallée et de la Forêt.
+  { building: 'camp', terrains: ['foret'], costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)] },
+  { building: 'foret', terrains: ['foret'], costs: { buche: 10, pierre: 4 }, onBuilt: [xp(15)] },
+  { building: 'scierie', terrains: ['foret'], costs: { buche: 15, pierre: 5 }, onBuilt: [xp(20)] },
+  { building: 'mine', terrains: ['colline'], costs: { buche: 15, pierre: 8 }, onBuilt: [xp(20)] },
+  { building: 'ferme', terrains: ['plaine'], costs: { buche: 12, pierre: 6, gerbe: 5 }, onBuilt: [xp(20)] },
+  // Deuxième palier : il faut la scierie (planches) ou la mine (minerai).
+  { building: 'moulin', terrains: ['plaine'], costs: { planche: 10, pierre: 15, gerbe: 6 }, onBuilt: [xp(25)] },
+  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 20, buche: 12, minerai: 5 }, onBuilt: [xp(25)] },
+  { building: 'port', terrains: ['berge'], costs: { planche: 10, buche: 12, corde: 1 }, onBuilt: [xp(25)] },
+  { building: 'pont', terrains: ['berge'], costs: { planche: 12, pierre: 12, corde: 1 }, onBuilt: [xp(25)] },
+  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 15, pierre: 12, buche: 12 }, onBuilt: [xp(30)] },
+  // Le grand œuvre.
+  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 30, planche: 15, gemme: 1 }, onBuilt: [xp(40)] },
 ];
 
 // ---------------------------------------------------------------------------
