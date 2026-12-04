@@ -105,7 +105,7 @@ test('carte : pas de grille, on avance à la boussole ; explorer, revenir, fouil
   a.choose(/Ouvrir un chantier/, 'scierie');
   assert.match(a.text, /Chantier : Scierie/);
   const before = engine.revision;
-  a.choose(/Livrer au chantier/, 'buche');
+  a.choose(/Livrer au chantier/, 'sac:buche');
   assert.ok(engine.revision > before);
   assert.equal(engine.isUnbuilt('scierie'), false);
   assert.equal(engine.player('a')!.items.buche ?? 0, 0);
@@ -241,19 +241,18 @@ test('marche : avancer, tourner, reculer sans attendre ; lisière, changement de
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
   const a = new Player(engine, 'a', 'place', 'Alice');
-  assert.match(a.text, /tu regardes vers le nord/);
-  assert.ok(['Gauche', 'Avancer', 'Droite', 'Reculer'].every((b) => a.buttons.includes(b)));
+  assert.match(a.text, /face au nord/);
+  assert.ok(['Tourner à gauche', 'Avancer', 'Tourner à droite', 'Reculer'].every((b) => a.buttons.includes(b)));
   assert.doesNotMatch(a.text, /[A-G][1-3]\b/, 'aucune coordonnée');
   assert.deepEqual(validateRendered(a.message), []);
   // Droite : on pivote vers l'est et on avance d'un pas, tout de suite.
-  a.click('Droite');
+  a.click('Tourner à droite');
   assert.match(a.text, /Découverte/);
-  assert.match(a.text, /tu regardes vers l’est/);
+  assert.match(a.text, /face à l’est/);
   assert.doesNotMatch(a.text, /retour dans/);
   // Devant : la lisière du Bois, et le bouton pour y entrer.
-  assert.match(a.text, /Devant : 🌲 la lisière de \*\*Le Bois\*\*/);
-  a.click('Avancer');
-  assert.match(a.text, /utilise le bouton/);
+  assert.match(a.text, /\*\*Devant\*\* · 🌲 la lisière de \*\*Le Bois\*\*/);
+  assert.ok(!a.buttons.includes('Avancer'), 'devant, le bouton de la lisière remplace « Avancer »');
   a.click('Entrer dans le bois');
   assert.deepEqual(a.lastEvents.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'bois', from: 'vallee', building: 'camp' });
   assert.match(engine.accessDenied('a', 'place') ?? '', /loin d’ici/);
@@ -261,16 +260,16 @@ test('marche : avancer, tourner, reculer sans attendre ; lisière, changement de
   const c = new Player(engine, 'a', 'camp', 'Alice');
   assert.match(c.text, /^🌲 \*\*Le Bois\*\*/, 'le récit de l’arrivée attend dans le salon de la région');
   assert.ok(c.buttons.includes('Sortir du bois'));
-  c.click('Fouiller');
+  c.click('Fouiller les environs');
   assert.match(c.text, /Tu fouilles/);
   assert.equal(engine.state.players.a!.items.buche, 3);
-  assert.ok(c.buttons.some((x) => /^Fouillé \(/.test(x)));
+  assert.ok(c.buttons.some((x) => /^Fouillé · encore/.test(x)));
   // On se promène dans le Bois, puis on ressort côté Vallée : tourné en rond.
   c.click('Avancer');
   c.click('Avancer');
   c.click('Reculer');
   c.click('Reculer');
-  assert.match(c.text, /Derrière : 🌾 la lisière/);
+  assert.match(c.text, /\*\*Derrière\*\* · 🌾 la lisière/);
   c.click('Sortir du bois');
   assert.match(c.text, /Tu as tourné en rond/);
   assert.equal(c.lastEvents.find((e) => e.type === 'player.zone')?.zone, 'vallee');
@@ -293,7 +292,7 @@ test('marche : entrer dans un lieu de sa case déplace dans son salon', () => {
   const engine = new Engine(marche(), undefined, { now: new Clock().now, random: seeded() });
   engine.acceptOath('a');
   const a = new Player(engine, 'a', 'place', 'Alice');
-  a.click('Droite');
+  a.click('Tourner à droite');
   a.click('Entrer dans le bois');
   a.click('Avancer');
   const c = new Player(engine, 'a', 'camp', 'Alice');
@@ -337,10 +336,10 @@ test('quêtes du Royaume : en parcours, accomplies pour tous à la construction,
   a.refresh().click('Arriver');
   a.choose(/Ouvrir un chantier/, 'scierie');
   assert.match(b.refresh().text, /Chantier ouvert : 🪵 Bûche 0\/3/);
-  a.choose(/Livrer depuis la réserve/, 'buche');
+  a.choose(/Livrer au chantier/, 'reserve:buche');
   assert.match(a.text, /puises dans la réserve/);
   assert.equal(engine.player('a')!.stats.ecus, 0, 'rien gagné sur la réserve commune');
-  const r = engine.interact('a', a.selectId(/Livrer au chantier/), ['buche']);
+  const r = engine.interact('a', a.selectId(/Livrer au chantier/), ['sac:buche']);
   assert.equal(engine.player('a')!.stats.ecus, 4, '2 écus par bûche livrée de son sac');
   // Accomplie pour tous, en chaîne (r2 suit r1), annonce publique.
   assert.ok(r.events?.some((e) => e.type === 'announce' && /Quête du Royaume accomplie : 🪚 La scierie/.test(e.text)));

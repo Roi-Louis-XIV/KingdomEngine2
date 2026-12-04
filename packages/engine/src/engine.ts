@@ -8,7 +8,7 @@
  */
 import type { Action, Block, ButtonDef, CharacterDef, Id, Rule, ScreenDef, SoundCase, WorldDef, BuildingDef } from './model.ts';
 import type { RButton, RContainer, RenderedMessage, RTopLevel } from './components.ts';
-import { DISCORD_LIMITS, countComponents } from './components.ts';
+import { DISCORD_LIMITS, countComponents, sanitizeRendered } from './components.ts';
 import { createInitialState, newPlayer, syncStructure, type SessionState, type WorldState } from './state.ts';
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
@@ -77,6 +77,8 @@ export interface View {
 const SEP = '|';
 
 export class Engine {
+  /** Corrections faites par le filet de sécurité Discord (les tests vérifient qu'il n'y en a aucune). */
+  static discordFixes: string[] = [];
   readonly world: WorldDef;
   private state: WorldState;
   private readonly now: () => number;
@@ -925,8 +927,12 @@ export class Engine {
       });
     }
     if (session.notice && !noticeShown) components.splice(Math.min(1, components.length), 0, text(session.notice));
-    fitDiscord(components, banners);
-    return { message: { components }, wakeAt };
+    // Filet de sécurité : rien ne doit dépasser les limites de Discord (sinon le message entier est refusé).
+    const msg = { components };
+    const fixes = sanitizeRendered(msg);
+    if (fixes.length) Engine.discordFixes.push(...fixes.map((f) => `${b.id}/${session.screen} : ${f}`));
+    fitDiscord(msg.components, banners);
+    return { message: msg, wakeAt };
   }
 
   private renderButton(ctx: Ctx, bd: ButtonDef, customId: string): RButton {
@@ -993,7 +999,7 @@ export class Engine {
           const r = handleWidget(env, block.widget, verb, arg, values);
           if (r.goto) this.enter(s, r.goto);
           if (r.notice) s.notice = r.notice;
-          if (r.modal) modal = { customId: env.id(r.modal.verb, r.modal.arg), title: r.modal.title.slice(0, 45), fields: r.modal.fields };
+          if (r.modal) modal = fitModal({ customId: env.id(r.modal.verb, r.modal.arg), title: r.modal.title, fields: r.modal.fields });
         } else throw new RuleError('Interaction inconnue.');
         if (ctx.notes?.length) s.notice = [s.notice, ...ctx.notes].filter(Boolean).join('\n\n');
         return ctx.events;
@@ -1068,6 +1074,18 @@ function isInternal(id: Id): boolean {
  * D'abord, les bannières en tête (défi, échange) deviennent une simple ligne de texte ;
  * ensuite, les séparateurs disparaissent. Le contenu lui-même n'est jamais coupé.
  */
+/** Fenêtre de saisie dans les limites de Discord (titre et libellés de 45 caractères, 5 champs, valeur ≤ longueur max). */
+function fitModal<T extends { title: string; fields: { label: string; placeholder?: string; value?: string; min?: number; max?: number }[] }>(m: T): T {
+  const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  m.title = clip(m.title, 45) || 'Saisie';
+  m.fields = m.fields.slice(0, 5).map((f) => {
+    const max = Math.min(4000, Math.max(f.max ?? 4000, 1));
+    const min = Math.min(f.min ?? 0, max);
+    return { ...f, label: clip(f.label, 45), placeholder: f.placeholder ? clip(f.placeholder, 100) : undefined, max, min, value: f.value !== undefined ? f.value.slice(0, max) : undefined };
+  });
+  return m;
+}
+
 function fitDiscord(components: RTopLevel[], banners: number) {
   const max = DISCORD_LIMITS.totalComponents;
   const count = () => countComponents({ components });

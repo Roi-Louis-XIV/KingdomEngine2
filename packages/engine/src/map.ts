@@ -333,7 +333,8 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
   if (kind === 'explore') {
     if (!pm.seen.includes(tile)) pm.seen.push(tile);
     runAll(ctx, info.terrain.exploreActions);
-    lines.push(`🧭 **Découverte : ${info.terrain.emoji} ${info.name ?? info.terrain.name}**${m.movement === 'marche' ? '' : ` (${relative(ctx, t)})`}.${info.terrain.description ? `\n*${info.terrain.description}*` : ''}`);
+    // À la marche, l'écran décrit déjà le lieu juste en dessous : pas de description en double.
+    lines.push(`🧭 **Découverte : ${info.terrain.emoji} ${info.name ?? info.terrain.name}**${m.movement === 'marche' ? '' : ` (${relative(ctx, t)})`}.${info.terrain.description && m.movement !== 'marche' ? `\n*${info.terrain.description}*` : ''}`);
     if (info.building) lines.push(`🏠 On y trouve : **${ctx.world.buildings.find((b) => b.id === info.building)?.name ?? info.building}**.`);
     if (info.site) lines.push('🏗️ Un chantier est ouvert ici.');
     questTag(ctx, 'map:explore');
@@ -493,6 +494,19 @@ export function crossBorder(ctx: Ctx, zoneId: Id, random: () => number): string 
   if (!b) throw new RuleError('Cette région n’est pas à côté d’ici.');
   pm.facing = b.dir;
   return arrive(ctx, pm, b.to, random);
+}
+
+/** Passer la lisière dans une direction (relative au regard). */
+export function crossToward(ctx: Ctx, s: Step, random: () => number): string {
+  const m = ctx.world.map!;
+  const pm = playerMap(ctx);
+  if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  const d = stepDir(pm.facing ?? 'n', s);
+  const here = position(ctx, pm);
+  const t = { x: here.x + DIRS[d].dx, y: here.y + DIRS[d].dy };
+  if (!inside(m, t.x, t.y) || isBlocked(m, t.x, t.y) || sameZone(m, here, t) || !zoneAt(m, t.x, t.y)) throw new RuleError('Il n’y a pas de lisière par là.');
+  pm.facing = d;
+  return arrive(ctx, pm, t, random);
 }
 
 /** Fouiller tout de suite (déplacement « marche »). */
@@ -796,42 +810,23 @@ function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined): RTop
   if (info.site && plan) {
     const all = remaining(plan, info.site.progress);
     const reserve = ctx.world.map?.reserve ? (ctx.state.inventories[scopeKey(ctx.world.map.reserve.building, ctx.world.map.reserve.inventory)] ?? {}) : undefined;
-    const fromReserve = reserve ? all.filter((x) => (reserve[x.item] ?? 0) > 0) : [];
-    if (fromReserve.length)
-      out.push({
-        type: 'row',
-        items: [
-          {
-            type: 'select',
-            customId: env.id('reserve', info.key),
-            placeholder: '🏛️ Livrer depuis la réserve du village…',
-            options: fromReserve.slice(0, 25).map((x) => ({ label: `${itemName(ctx.world, x.item)} (réserve : ${reserve![x.item]}, il en manque ${x.need - x.have})`.slice(0, 100), value: x.item })),
-          },
-        ],
-      });
-    const left = all.filter((x) => (ctx.player.items[x.item] ?? 0) > 0);
-    if (left.length)
-      out.push({
-        type: 'row',
-        items: [
-          {
-            type: 'select',
-            customId: env.id('deliver', info.key),
-            placeholder: '📦 Livrer au chantier…',
-            options: left.slice(0, 25).map((x) => ({ label: `${itemName(ctx.world, x.item)} (tu en as ${ctx.player.items[x.item]}, il en manque ${x.need - x.have})`.slice(0, 100), value: x.item })),
-          },
-        ],
-      });
+    // Un seul menu : de son sac (🎒) ou de la réserve du village (🏛️).
+    const options: RSelectOption[] = [
+      ...all.filter((x) => (ctx.player.items[x.item] ?? 0) > 0).map((x) => ({ label: `${itemName(ctx.world, x.item)} · de ton sac (${ctx.player.items[x.item]})`.slice(0, 100), value: `sac:${x.item}`, emoji: '🎒', description: `il en manque ${x.need - x.have}` })),
+      ...(reserve ? all.filter((x) => (reserve[x.item] ?? 0) > 0).map((x) => ({ label: `${itemName(ctx.world, x.item)} · de la réserve (${reserve[x.item]})`.slice(0, 100), value: `reserve:${x.item}`, emoji: '🏛️', description: `il en manque ${x.need - x.have} · sans gain` })) : []),
+    ];
+    if (options.length) out.push({ type: 'row', items: [{ type: 'select', customId: env.id('deliver', info.key), placeholder: '📦 Livrer au chantier…', options: options.slice(0, 25) }] });
   }
   return out;
 }
 
-const LOOK: { s: Step; label: string; emoji: string }[] = [
-  { s: 'avant', label: 'Devant', emoji: '⬆️' },
-  { s: 'gauche', label: 'À gauche', emoji: '⬅️' },
-  { s: 'droite', label: 'À droite', emoji: '➡️' },
-  { s: 'arriere', label: 'Derrière', emoji: '⬇️' },
+const LOOK: { s: Step; label: string; emoji: string; button: string }[] = [
+  { s: 'avant', label: 'Devant', emoji: '⬆️', button: 'Avancer' },
+  { s: 'gauche', label: 'À gauche', emoji: '⬅️', button: 'Tourner à gauche' },
+  { s: 'droite', label: 'À droite', emoji: '➡️', button: 'Tourner à droite' },
+  { s: 'arriere', label: 'Derrière', emoji: '⬇️', button: 'Reculer' },
 ];
+const CARDINAL_TO: Record<'n' | 'e' | 's' | 'o', string> = { n: 'au nord', e: 'à l’est', s: 'au sud', o: 'à l’ouest' };
 
 /** Écran du déplacement « marche » : ce que l'on voit autour de soi, sans carte ni coordonnées. */
 function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
@@ -843,62 +838,75 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   const facing = pm.facing ?? 'n';
   const zone = zoneAt(m, here.x, here.y);
   const bHere = info.building ? ctx.world.buildings.find((b) => b.id === info.building) : undefined;
-  const lines = [`### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`, `-# ${zone ? `${zone.emoji ?? '🗺️'} ${zone.name} · ` : ''}🧭 tu regardes vers ${CARDINAL[facing]} · tu connais ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''}`];
+  const out: RTopLevel[] = [];
+  // Juste arrivé dans la région (l'interface d'avant s'est fermée avec le changement de salon) : le récit.
+  if (pm.arrival && ctx.now - pm.arrival.at < 120_000) out.push({ type: 'container', accent, children: [text(pm.arrival.text.slice(0, 1200))] });
+
+  // 1. Où je suis : le lieu, la région, ce qu'il y a ici (lieu où entrer, passage, chantier).
+  const head = [
+    `### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`,
+    `-# ${zone ? `${zone.emoji ?? '🗺️'} ${zone.name} · ` : ''}🧭 face ${CARDINAL_TO[facing]} · ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''} découvert${pm.seen.length > 1 ? 's' : ''}`,
+  ];
   const desc = info.description ?? info.terrain.description;
-  if (desc) lines.push(`*${desc}*`);
-  if (bHere && bHere.name !== placeName(ctx, info)) lines.push(`🏠 **${bHere.name}** se trouve ici.`);
+  if (desc) head.push(`*${desc}*`);
+  const here_: RContainer = { type: 'container', accent, children: [text(head.join('\n'))] };
+  if (bHere && bHere.name !== placeName(ctx, info) && (bHere.id === zone?.building || isUnbuilt(ctx.world, ctx.state, bHere.id))) here_.children.push(text(`🏠 **${bHere.name}** se trouve ici.`));
+  if (bHere && bHere.id !== zone?.building && !isUnbuilt(ctx.world, ctx.state, bHere.id))
+    here_.children.push({ type: 'section', texts: [text(`🏠 **${bHere.name}** se trouve ici.`)], accessory: button(env.id('enter', bHere.id), 'Entrer', 'success', bHere.emoji ?? '🚪') });
   const passages = knownPassages(ctx, pm).filter((p) => p.from.x === here.x && p.from.y === here.y);
-  for (const p of passages) lines.push(`${p.def.emoji ?? '🚪'} **${p.def.name}** part d’ici.`);
-  lines.push('');
-  const can: Record<Step, boolean> = { avant: false, gauche: false, droite: false, arriere: false };
-  for (const l of LOOK) {
-    const d = stepDir(facing, l.s);
-    const nx = here.x + DIRS[d].dx;
-    const ny = here.y + DIRS[d].dy;
-    if (!inside(m, nx, ny)) {
-      lines.push(`${l.emoji} ${l.label} : 🌫️ le bout du Royaume`);
-      continue;
-    }
-    const t = tileInfo(ctx, nx, ny);
-    const z = zoneAt(m, nx, ny);
-    if (isBlocked(m, nx, ny)) lines.push(`${l.emoji} ${l.label} : ${t.terrain.emoji} ${t.terrain.name}, infranchissable`);
-    else if (!sameZone(m, here, { x: nx, y: ny })) lines.push(`${l.emoji} ${l.label} : ${z?.emoji ?? '🗺️'} la lisière de **${z?.name ?? 'une autre région'}**`);
-    else {
-      can[l.s] = true;
-      lines.push(`${l.emoji} ${l.label} : ${pm.seen.includes(t.key) ? `${t.terrain.emoji} ${placeName(ctx, t)}` : `${t.terrain.emoji} ${t.terrain.name} · ❔ à découvrir`}`);
-    }
+  for (const p of passages.slice(0, 2)) {
+    const dest = zoneAt(m, p.to.x, p.to.y);
+    here_.children.push({ type: 'section', texts: [text(`${p.def.emoji ?? '🚪'} **${p.def.name}**${dest && dest.id !== zone?.id ? ` mène vers ${dest.emoji ?? ''} ${dest.name}`.replace('  ', ' ') : ' part d’ici'}.`)], accessory: button(env.id('passage', p.def.id), 'Emprunter', 'secondary', p.def.emoji ?? '🚪') });
   }
   const plan = info.site ? m.plans?.find((p) => p.building === info.site!.plan) : undefined;
   if (info.site && plan) {
     const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
-    lines.push('', `🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`));
+    here_.children.push(text([`🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`)].join('\n')));
   }
-  const out: RTopLevel[] = [];
-  // Juste arrivé dans la région (l'interface d'avant s'est fermée avec le changement de salon) : le récit.
-  if (pm.arrival && ctx.now - pm.arrival.at < 120_000) out.push({ type: 'container', accent, children: [text(pm.arrival.text.slice(0, 1500))] });
-  out.push({ type: 'container', accent, children: [text(lines.join('\n'))] });
-  out.push({
-    type: 'row',
-    items: [
-      button(env.id('step', 'gauche'), 'Gauche', 'secondary', '⬅️', !can.gauche),
-      button(env.id('step', 'avant'), 'Avancer', 'primary', '⬆️', !can.avant),
-      button(env.id('step', 'droite'), 'Droite', 'secondary', '➡️', !can.droite),
-      button(env.id('step', 'arriere'), 'Reculer', 'secondary', '⬇️', !can.arriere),
-    ],
-  });
+  out.push(here_);
+
+  // 2. Autour de moi : chaque direction avec ce qu'on y voit, et le bouton pour y aller.
+  const around: RContainer = { type: 'container', accent, children: [] };
+  for (const l of LOOK) {
+    const d = stepDir(facing, l.s);
+    const nx = here.x + DIRS[d].dx;
+    const ny = here.y + DIRS[d].dy;
+    const go = (disabled: boolean, style: RButton['style']) => button(env.id('step', l.s), l.button, style, l.emoji, disabled);
+    let line: string;
+    let acc: RButton;
+    if (!inside(m, nx, ny)) {
+      line = '🌫️ le bout du Royaume';
+      acc = go(true, 'secondary');
+    } else {
+      const t = tileInfo(ctx, nx, ny);
+      const z = zoneAt(m, nx, ny);
+      if (isBlocked(m, nx, ny)) {
+        line = `${t.terrain.emoji} ${t.terrain.name} — *infranchissable*`;
+        acc = go(true, 'secondary');
+      } else if (!sameZone(m, here, { x: nx, y: ny })) {
+        line = `${z?.emoji ?? '🗺️'} la lisière de **${z?.name ?? 'une autre région'}**`;
+        acc = button(env.id('cross', `${z?.id ?? ''}:${l.s}`), borderLabel(m, zone, z!), 'success', z?.emoji ?? '🗺️');
+      } else if (pm.seen.includes(t.key)) {
+        line = `${t.terrain.emoji} ${placeName(ctx, t)}`;
+        acc = go(false, l.s === 'avant' ? 'primary' : 'secondary');
+      } else {
+        line = `${t.terrain.emoji} ${t.terrain.name} — ❔ *à découvrir*`;
+        acc = go(false, 'primary');
+      }
+    }
+    if (around.children.length) around.children.push({ type: 'separator' });
+    around.children.push({ type: 'section', texts: [text(`${l.emoji} **${l.label}** · ${line}`)], accessory: acc });
+  }
+  out.push(around);
+
+  // 3. Actions sur place.
   const inv = info.terrain.investigate;
   const until = pm.cooldowns?.[info.key] ?? 0;
   if (until > ctx.now) env.wake(until);
   const actions: RButton[] = [];
-  if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé (${fmt((until - ctx.now) / 1000)})` : 'Fouiller', 'primary', '🔎', until > ctx.now));
-  // Plusieurs lisières ici : le bouton dit vers où il mène.
-  const near = borders(ctx, pm).slice(0, 2);
-  for (const b of near) actions.push(button(env.id('cross', b.zone.id), near.length > 1 ? `${borderLabel(m, zone, b.zone)} : ${b.zone.name}`.slice(0, 80) : borderLabel(m, zone, b.zone), 'success', b.zone.emoji ?? '🗺️'));
-  for (const p of passages.slice(0, 2)) actions.push(button(env.id('passage', p.def.id), `Emprunter : ${p.def.name}`.slice(0, 80), 'secondary', p.def.emoji ?? '🚪'));
-  // Un lieu sur cette case (autre que le salon de la région où l'on est) : y entrer.
-  if (bHere && bHere.id !== zone?.building && !isUnbuilt(ctx.world, ctx.state, bHere.id)) actions.push(button(env.id('enter', bHere.id), `Entrer : ${bHere.name}`.slice(0, 80), 'success', bHere.emoji ?? '🚪'));
+  if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé · encore ${fmt((until - ctx.now) / 1000)}` : 'Fouiller les environs', 'primary', '🔎', until > ctx.now));
   if (m.book) actions.push(button(env.id('write', info.key), 'Décrire ce lieu', 'secondary', '✍️'));
-  for (let i = 0; i < actions.length && i < 10; i += 5) out.push({ type: 'row', items: actions.slice(i, i + 5) });
+  if (actions.length) out.push({ type: 'row', items: actions });
   // Retourner à un lieu connu de la région.
   const known = pm.seen
     .map(parseKey)
@@ -912,7 +920,7 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
         {
           type: 'select',
           customId: env.id('travel'),
-          placeholder: '👣 Retourner à un lieu connu…',
+          placeholder: '👣 Retourner à un lieu connu de la région…',
           options: known.map((t): RSelectOption => {
             const ti = tileInfo(ctx, t.x, t.y);
             return { label: placeName(ctx, ti).slice(0, 100), value: ti.key, emoji: ti.terrain.emoji, description: relative(ctx, t).slice(0, 100) };
@@ -934,8 +942,11 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
   switch (verb) {
     case 'step':
       return { notice: walk(ctx, arg as Step, env.random) };
-    case 'cross':
-      return { notice: crossBorder(ctx, arg, env.random) };
+    case 'cross': {
+      // « zone:direction » (bouton d'une direction) ou « zone » (anciens messages).
+      const [zid, dir] = arg.split(':');
+      return { notice: dir ? crossToward(ctx, dir as Step, env.random) : crossBorder(ctx, zid ?? '', env.random) };
+    }
     case 'enter': {
       const info = tileInfo(ctx, here.x, here.y);
       const b = ctx.world.buildings.find((x) => x.id === arg);
@@ -976,8 +987,10 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       return { notice: finishTrip(ctx, env.random) };
     case 'site':
       return { notice: openSite(ctx, parseKey(arg), values[0] ?? '') };
-    case 'deliver':
-      return { notice: deliverSite(ctx, parseKey(arg), values[0] ?? '') };
+    case 'deliver': {
+      const [from, item] = (values[0] ?? '').includes(':') ? (values[0] ?? '').split(':') : ['sac', values[0] ?? ''];
+      return { notice: deliverSite(ctx, parseKey(arg), item ?? '', from === 'reserve') };
+    }
     case 'reserve':
       return { notice: deliverSite(ctx, parseKey(arg), values[0] ?? '', true) };
     case 'write': {

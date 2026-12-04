@@ -119,8 +119,13 @@ export function validateRendered(msg: RenderedMessage): string[] {
           if (i.type === 'button') checkButton(i);
           else {
             if (i.customId.length > L.customIdLength) issues.push(`customId trop long : ${i.customId}`);
+            if (i.placeholder.length > L.placeholder) issues.push(`texte du menu trop long : ${i.placeholder}`);
             if (i.options.length < 1 || i.options.length > L.selectOptions)
               issues.push(`menu « ${i.placeholder} » : ${i.options.length} options (1 à 25)`);
+            const values = i.options.map((o) => o.value);
+            if (new Set(values).size !== values.length) issues.push(`menu « ${i.placeholder} » : deux options ont la même valeur`);
+            if (i.options.filter((o) => o.default).length > 1) issues.push(`menu « ${i.placeholder} » : plusieurs options par défaut`);
+            for (const o of i.options) if (!o.label.trim() || !o.value || o.value.length > 100) issues.push(`option invalide : « ${o.label} » / ${o.value}`);
             for (const o of i.options) {
               if (o.label.length > L.optionLabel) issues.push(`option trop longue : ${o.label}`);
               if ((o.description?.length ?? 0) > L.optionDescription) issues.push(`description trop longue : ${o.label}`);
@@ -150,4 +155,98 @@ export function validateRendered(msg: RenderedMessage): string[] {
   };
   msg.components.forEach(collect);
   return issues;
+}
+
+/**
+ * Filet de sécurité avant l'envoi à Discord : ce qui dépasserait ses limites est raccourci plutôt que de faire
+ * échouer tout le message (« Invalid Form Body »). Renvoie la liste des corrections (vide si tout allait bien).
+ */
+export function sanitizeRendered(msg: RenderedMessage): string[] {
+  const L = DISCORD_LIMITS;
+  const fixes: string[] = [];
+  const clip = (s: string, n: number, what: string) => {
+    if (s.length <= n) return s;
+    fixes.push(`${what} raccourci`);
+    return s.slice(0, n - 1) + '…';
+  };
+  const fixButton = (b: RButton) => {
+    b.label = clip(b.label, L.buttonLabel, 'libellé de bouton');
+    if (!b.label.trim() && !b.emoji) {
+      b.label = '…';
+      fixes.push('bouton sans libellé');
+    }
+  };
+  const fixSelect = (sel: RSelect) => {
+    sel.placeholder = clip(sel.placeholder, L.placeholder, 'texte de menu');
+    const seen = new Set<string>();
+    let defaults = 0;
+    sel.options = sel.options.filter((o) => {
+      if (!o.value || seen.has(o.value)) {
+        fixes.push('option vide ou en double retirée');
+        return false;
+      }
+      seen.add(o.value);
+      return true;
+    });
+    if (sel.options.length > L.selectOptions) {
+      fixes.push('menu limité à 25 options');
+      sel.options = sel.options.slice(0, L.selectOptions);
+    }
+    for (const o of sel.options) {
+      o.label = clip(o.label.trim() || o.value, L.optionLabel, 'option');
+      if (o.description !== undefined) o.description = clip(o.description, L.optionDescription, 'description d’option');
+      if (o.default && ++defaults > 1) {
+        o.default = false;
+        fixes.push('une seule option par défaut');
+      }
+    }
+  };
+  const fixRow = (r: RTopLevel & { type: 'row' }): RTopLevel[] => {
+    const items = r.items as (RButton | RSelect)[];
+    items.forEach((i) => (i.type === 'button' ? fixButton(i) : fixSelect(i)));
+    const selects = items.filter((i) => i.type === 'select' && i.options.length) as RSelect[];
+    const buttons = items.filter((i) => i.type === 'button') as RButton[];
+    if (selects.length === items.length && selects.length === 1) return [r];
+    if (selects.length + buttons.length !== items.length || selects.length > 1 || buttons.length > L.buttonsPerRow || (selects.length && buttons.length)) fixes.push('rangée réorganisée');
+    const rows: RTopLevel[] = selects.map((x) => ({ type: 'row', items: [x] }) as RTopLevel);
+    for (let i = 0; i < buttons.length; i += L.buttonsPerRow) rows.push({ type: 'row', items: buttons.slice(i, i + L.buttonsPerRow) } as RTopLevel);
+    return rows;
+  };
+  const fixChildren = (list: (RTopLevel | RText)[]): (RTopLevel | RText)[] =>
+    list.flatMap((c): (RTopLevel | RText)[] => {
+      switch (c.type) {
+        case 'text':
+          return c.content.trim() ? [c] : (fixes.push('texte vide retiré'), []);
+        case 'section':
+          fixButton(c.accessory);
+          c.texts = c.texts.filter((t) => t.content.trim()).slice(0, L.sectionTexts);
+          return c.texts.length ? [c] : [];
+        case 'container':
+          c.children = fixChildren(c.children) as typeof c.children;
+          return c.children.length ? [c] : [];
+        case 'row':
+          return fixRow(c);
+        default:
+          return [c];
+      }
+    });
+  msg.components = fixChildren(msg.components) as RTopLevel[];
+  // Texte total : on raccourcit les plus longs textes jusqu'à passer sous la limite.
+  const texts: RText[] = [];
+  const collect = (c: RTopLevel | RText): void => {
+    if (c.type === 'text') texts.push(c);
+    else if (c.type === 'container') c.children.forEach(collect);
+    else if (c.type === 'section') c.texts.forEach(collect);
+  };
+  msg.components.forEach(collect);
+  let total = texts.reduce((n, t) => n + t.content.length, 0);
+  while (total > L.totalTextLength) {
+    const longest = texts.reduce((a, b) => (b.content.length > a.content.length ? b : a));
+    const cut = Math.max(20, longest.content.length - (total - L.totalTextLength) - 40);
+    total -= longest.content.length - cut - 2;
+    longest.content = `${longest.content.slice(0, cut)}\n…`;
+    fixes.push('texte raccourci (limite de 4 000 caractères)');
+    if (cut === 20) break;
+  }
+  return fixes;
 }

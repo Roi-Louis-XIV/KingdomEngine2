@@ -148,7 +148,7 @@ function renderMarket(env: StallsEnv, m: StallsModule, accent?: number): RTopLev
   if (shown.length > 30) lines.push(`-# … et ${shown.length - 30} autre(s) : filtre par objet.`);
   const out: RTopLevel[] = [{ type: 'container', accent, children: [{ type: 'text', content: lines.join('\n').slice(0, 3500) }] }];
   if (kinds.length > 1)
-    out.push(select(env.id('filter'), '🔎 Voir un seul objet…', [{ label: 'Tous les objets', value: '', default: !st.filter }, ...kinds.map((i) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, default: st.filter === i }))]));
+    out.push(select(env.id('filter'), '🔎 Voir un seul objet…', [{ label: 'Tous les objets', value: '*', default: !st.filter }, ...kinds.map((i) => ({ label: findItem(ctx.world, i)?.name ?? i, value: i, emoji: findItem(ctx.world, i)?.emoji, default: st.filter === i }))]));
   if (shown.length)
     out.push(
       select(
@@ -175,7 +175,7 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       st.view = arg === 'mine' ? 'mine' : 'market';
       return {};
     case 'filter':
-      st.filter = value;
+      st.filter = value === '*' ? '' : value;
       return {};
     case 'build': {
       if (stallsOf(ctx, m)[ctx.playerId]) throw new RuleError('Tu as déjà ton échoppe.');

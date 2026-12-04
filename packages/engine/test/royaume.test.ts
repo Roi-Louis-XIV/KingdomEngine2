@@ -71,9 +71,9 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.equal(engine.zoneOfBuilding('camp-oree'), 'foret');
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('Explorer');
-  a.click('Gauche');
+  a.click('Tourner à gauche');
   a.click('Avancer');
-  assert.match(a.text, /Devant : 🌲 la lisière de \*\*La Forêt profonde\*\*/);
+  assert.match(a.text, /\*\*Devant\*\* · 🌲 la lisière de \*\*La Forêt profonde\*\*/);
   a.click('Entrer dans la forêt');
   assert.deepEqual(a.lastEvents.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'foret', from: 'vallee', building: 'camp-oree' });
   assert.match(engine.accessDenied('a', 'place') ?? '', /La Forêt profonde/);
@@ -83,13 +83,13 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.match(c.text, /🌲 \*\*La Forêt profonde\*\*/);
   assert.ok(c.buttons.includes('Avancer'));
   // Vers le sud, le long de la lisière (deux sorties possibles : le bouton dit laquelle), puis on ressort de l'autre côté, sur la Côte.
-  c.click('Gauche');
+  c.click('Tourner à gauche');
   c.click('Avancer');
   assert.ok(c.buttons.includes('Sortir de la forêt'), 'une seule lisière ici : la Vallée, à gauche');
-  c.click('Droite');
-  c.click('Gauche');
+  c.click('Tourner à droite');
+  c.click('Tourner à gauche');
   assert.ok(c.buttons.includes('Sortir de la forêt'));
-  assert.match(c.text, /Devant : 🎣 la lisière de \*\*La Côte du Sud\*\*/);
+  assert.match(c.text, /\*\*Devant\*\* · 🎣 la lisière de \*\*La Côte du Sud\*\*/);
   c.click('Sortir de la forêt');
   assert.equal(engine.zoneOfPlayer('a'), 'cote');
   assert.equal(c.lastEvents.find((e) => e.type === 'player.zone')?.building, 'ponton');

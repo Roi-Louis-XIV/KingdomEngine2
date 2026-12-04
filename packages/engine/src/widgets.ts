@@ -498,18 +498,31 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
       const buy = view.buyback ? findModule(ctx.building, view.buyback, 'buyback') : undefined;
       const items = [...new Set([...Object.keys(mod.targets), ...Object.keys(inv)])];
       const groups: string[][] = [[], [], []];
+      // Beaucoup d'objets : une ligne par objet (le message entier doit rester sous 4 000 caractères).
+      const compact = items.length > 12;
       for (const it of items) {
         const qty = inv[it] ?? 0;
         const target = mod.targets[it] ?? 0;
-        let entry = `**${itemName(ctx.world, it)}** — ${qty} en stock${target ? ` / objectif ${target}` : ''}`;
-        if (buy && buy.prices[it] !== undefined)
-          entry += `\n💰 Rachat actuel : **${money(ctx, buy.currency, buybackUnitPrice(buy, buy.prices[it]!, qty, target))}/u**`;
+        const price = buy && buy.prices[it] !== undefined ? money(ctx, buy.currency, buybackUnitPrice(buy, buy.prices[it]!, qty, target)) : undefined;
+        const entry = compact
+          ? `**${itemName(ctx.world, it)}** ${qty}${target ? `/${target}` : ''}${price ? ` · 💰 ${price}/u` : ''}`
+          : `**${itemName(ctx.world, it)}** — ${qty} en stock${target ? ` / objectif ${target}` : ''}${price ? `\n💰 Rachat actuel : **${price}/u**` : ''}`;
         groups[target ? urgency(qty, target) : 2]!.push(entry);
       }
       const titles = ['🔴 Prioritaires', '🟠 Réserves faibles', '🟢 Réserves suffisantes'];
       const colours = [0xa84a4a, 0xb88039, 0x526d52];
+      const budget = Math.floor(3300 / Math.max(1, groups.filter((g) => g.length).length));
       groups.forEach((g, i) => {
-        if (g.length) out.push(box(`### ${titles[i]}\n\n${g.join('\n\n')}`, colours[i]));
+        if (!g.length) return;
+        let body = '';
+        let shown = 0;
+        for (const e of g) {
+          if (body.length + e.length + 2 > budget) break;
+          body += (body ? (compact ? '\n' : '\n\n') : '') + e;
+          shown++;
+        }
+        if (shown < g.length) body += `\n-# … et ${g.length - shown} autre(s).`;
+        out.push(box(`### ${titles[i]}\n\n${body}`, colours[i]));
       });
       if (!out.length) out.push(box('*Inventaire vide.*'));
       if (w.views.length > 1)
