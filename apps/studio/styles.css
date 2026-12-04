@@ -732,3 +732,8 @@ body.mobile .btn.block { width: 100%; margin-top: 8px; }
 .eco-bar.in i { background: #34c27d; }
 .eco-bar.out i { background: #e0b04f; }
 .eco-table td { vertical-align: top; }
+.king-block { display: flex; gap: 18px; align-items: flex-start; border: 1px solid #e0b04f55; border-radius: 14px; padding: 18px; background: linear-gradient(135deg, #e0b04f14, transparent 60%); }
+.king-crest { font-size: 2.6rem; line-height: 1; }
+.king-block h2 { font-family: Georgia, serif; color: #e0b04f; margin: 0 0 6px; }
+b.gold { color: #e0b04f; }
+.small-input { width: 110px; }

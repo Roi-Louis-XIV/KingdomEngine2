@@ -61,6 +61,9 @@ function richWorld() {
   };
   st.lords = Object.fromEntries(w.buildings.filter((b) => b.modules.some((x) => x.type === 'lordship') && b.id !== 'place').map((b) => [b.id, { player: 'riche', name: long, since: 0, nextTaxAt: 9e15, earned: 9999999, paid: 9999999, missed: 1 }]));
   for (let n = 0; n < 30; n++) st.players[`marchand${n}`] ??= structuredClone(p);
+  // Le joueur riche est le Roi : la salle du trône à pleine charge (décrets partout, 16 domaines).
+  st.king = { player: 'riche', name: long, since: 0 };
+  st.decrees = { rates: { wealthPercent: 50, wealthAbove: 99999999, ownerTaxPercent: 500, upkeepPercent: 500, marketTaxPercent: 50, mintPerActive: 999999, titlePricePercent: 1000 }, history: [] };
   return { w, state: st };
 }
 

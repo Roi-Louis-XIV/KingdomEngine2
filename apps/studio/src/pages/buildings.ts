@@ -1043,6 +1043,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
   { kind: 'player.properties', label: 'Mes bâtiments (ceux que possède le joueur)' },
   { kind: 'economy.mint', label: 'Monnaie royale (Trésor, métal, presse à réparer)' },
+  { kind: 'crown.throne', label: 'Salle du trône (réservée au Roi : décrets, Trésor, domaines)' },
   { kind: 'recipes.book', label: 'Carnet de recettes (recettes et plans connus)' },
 ];
 
@@ -1089,6 +1090,7 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
     case 'building.upgrade':
     case 'player.properties':
     case 'economy.mint':
+    case 'crown.throne':
     case 'recipes.book':
       return { kind };
     case 'combat.arena':

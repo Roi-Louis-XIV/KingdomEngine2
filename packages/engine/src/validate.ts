@@ -100,6 +100,8 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'royalQuest':
         if (!w.quests?.royal?.some((q) => q.id === c.quest)) err(where, `quête du Royaume inconnue : ${c.quest}`);
         break;
+      case 'king':
+        break;
       case 'lord':
         if (c.building && !w.buildings.some((b) => b.id === c.building)) err(where, `bâtiment inconnu : ${c.building}`);
         break;

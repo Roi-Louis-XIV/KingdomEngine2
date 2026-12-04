@@ -42,14 +42,15 @@ export function renderUpgrade(env: UpgradeEnv, accent?: number): RTopLevel[] {
   const lvl = buildingLevel(ctx.state, b.id);
   const current = lvl > 1 ? levels[lvl - 2] : undefined;
   const next = levels[lvl - 1];
-  const lines = [`### 🔨 Améliorer : ${b.emoji ? b.emoji + ' ' : ''}${b.name}`, `-# Niveau **${lvl}**${current?.name ? ` · ${current.name}` : ''} sur ${levels.length + 1}. Tout le monde peut livrer : le bâtiment monte d’un niveau à la dernière livraison.`];
+  const lines = [`### 🔨 Améliorer : ${b.emoji ? b.emoji + ' ' : ''}${b.name}`, `-# Niveau **${lvl}**${current?.name ? ` · ${current.name}` : ''}. Tout le monde peut livrer : le bâtiment monte d’un niveau à la dernière livraison.`];
   if (current) {
     const fx = levelEffects(b, current);
     if (fx.length) lines.push(`**Aujourd’hui :** ${fx.join(' · ')}`);
   }
   if (!levels.length) return [{ type: 'container', accent, children: [{ type: 'text', content: `${lines[0]}\n*Ce bâtiment ne s’améliore pas.*` }] }];
   if (!next) {
-    lines.push('', '🏆 **Niveau maximal atteint.**');
+    // On ne dit jamais aux joueurs jusqu'où un bâtiment peut monter (sensation d'infini, demandé par Louis).
+    lines.push('', '🏗️ *Les maîtres d’œuvre du Roi réfléchissent encore au prochain agrandissement…*');
     return [{ type: 'container', accent, children: [{ type: 'text', content: lines.join('\n') }] }];
   }
   const progress = ctx.state.upgrades?.[b.id]?.progress ?? {};
@@ -103,7 +104,7 @@ export function deliverUpgrade(ctx: Ctx, item: Id, fromReserve: boolean): string
   const b = ctx.building;
   const lvl = buildingLevel(ctx.state, b.id);
   const next = b.levels?.[lvl - 1];
-  if (!next) throw new RuleError('Ce bâtiment est déjà au niveau maximal.');
+  if (!next) throw new RuleError('Aucun nouvel agrandissement n’est prévu pour l’instant.');
   const up = ((ctx.state.upgrades ??= {})[b.id] ??= { progress: {}, contributors: {} });
   const left = remaining(next, up.progress).find((x) => x.item === item);
   if (!left) throw new RuleError('Ce matériau n’est plus attendu pour l’amélioration.');

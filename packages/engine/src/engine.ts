@@ -22,6 +22,7 @@ import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
 import { tickLords } from './lords.ts';
 import { composeGazette, gazetteNews, tickGazette } from './gazette.ts';
+import { DECREES, type DecreeKey, decree, domains, hasDecree, rate } from './crown.ts';
 import { breakPress, crownIn, crownOut, mintCapacity, mintCoins, moneySupply, pressBroken, tickEconomy } from './economy.ts';
 import type { ContractState } from './state.ts';
 import type { EventDef } from './model.ts';
@@ -423,6 +424,53 @@ export class Engine {
       press: s.economy?.press ? structuredClone(s.economy.press) : null,
       mintCapacity: this.world.economy?.mint ? mintCapacity(this.world, s) : null,
       stallPrices: Object.entries(prices).map(([item, list]) => ({ item, name: this.world.items.find((i) => i.id === item)?.name ?? item, avg: Math.round(list.reduce((a, b) => a + b, 0) / list.length), offers: list.length })).sort((a, b) => b.offers - a.offers).slice(0, 20),
+    };
+  }
+
+  /** Studio : désigner le Roi (un joueur, par son identifiant Discord) ou laisser le trône vide. */
+  adminSetKing(playerId: Id | null, name?: string): { summary: string; events: EngineEvent[] } {
+    return this.transact((draft) => {
+      const previous = draft.king?.player;
+      const events: EngineEvent[] = [];
+      if (!playerId) {
+        if (!draft.king) throw new RuleError('Le trône est déjà vide.');
+        delete draft.king;
+        events.push({ type: 'king', player: null, previous });
+        return { summary: 'Le trône est vide', events };
+      }
+      if (!/^[\w-]{1,40}$/.test(playerId)) throw new RuleError('Identifiant de joueur invalide.');
+      const n = (name ?? '').trim().slice(0, 60) || 'le Roi';
+      draft.king = { player: playerId, name: n, since: this.now() };
+      events.push({ type: 'king', player: playerId, previous });
+      events.push({ type: 'announce', text: `👑 **Oyez, oyez !** ${n} est couronné Roi du Royaume. Longue vie au Roi !`, source: 'La Couronne' });
+      gazetteNews(this.world, draft, events, this.now());
+      return { summary: `${n} est le Roi`, events };
+    });
+  }
+
+  /** Studio (le Roi) : promulguer un décret (taux d'imposition, frappe, prix des titres). Annoncé à tous. */
+  adminDecree(key: string, value: number): { summary: string; events: EngineEvent[] } {
+    return this.transact((draft) => {
+      const events: EngineEvent[] = [];
+      const text = decree(this.world, draft, this.now(), key as DecreeKey, value, events);
+      gazetteNews(this.world, draft, events, this.now());
+      return { summary: text.replace(/\*\*/g, ''), events };
+    });
+  }
+
+  /** La Couronne : Roi, taux en vigueur, domaines, décrets passés (pour le Studio). */
+  crownReport() {
+    const s = this.state;
+    return {
+      king: s.king ? { ...s.king } : null,
+      rates: DECREES.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, value: rate(this.world, s, d.key), base: d.base(this.world), decreed: hasDecree(s, d.key) })),
+      domains: domains(this.world, s).map((d) => {
+        const b = this.world.buildings.find((x) => x.id === d.id)!;
+        const lm = b.modules.find((m) => m.type === 'lordship');
+        const l = s.lords?.[d.id];
+        return { ...d, price: lm && lm.type === 'lordship' ? lm.price : null, tax: lm && lm.type === 'lordship' ? lm.tax : null, earned: l?.earned ?? null, paid: l?.paid ?? null, missed: l?.missed ?? null };
+      }),
+      history: structuredClone(s.decrees?.history ?? []),
     };
   }
 

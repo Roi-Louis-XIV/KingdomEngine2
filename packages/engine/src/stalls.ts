@@ -11,6 +11,7 @@ import type { RButton, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, findItem, itemName } from './rules.ts';
 import { questTag } from './quests.ts';
 import { lordIncome } from './lords.ts';
+import { marketTax } from './crown.ts';
 import type { ModalRequest } from './map.ts';
 
 export interface StallsEnv {
@@ -98,7 +99,7 @@ function renderMine(env: StallsEnv, m: StallsModule, s: StallState | undefined, 
   const listed = items.filter(([i]) => s.prices[i] !== undefined);
   const lines = [
     `### ${m.emoji ?? '🏪'} ${s.name}`,
-    `-# Niveau ${tier(m, s).level} · rangé : **${load(s)}/${tier(m, s).capacity}** · objets en vente : ${listed.length}/${tier(m, s).maxListings}${s.earned ? ` · gagné en tout : ${money(ctx, m, s.earned)}` : ''}${m.taxPercent ? ` · taxe du marché : ${m.taxPercent} %` : ''}`,
+    `-# Niveau ${tier(m, s).level} · rangé : **${load(s)}/${tier(m, s).capacity}** · objets en vente : ${listed.length}/${tier(m, s).maxListings}${s.earned ? ` · gagné en tout : ${money(ctx, m, s.earned)}` : ''}${marketTax(ctx.world, ctx.state, m) ? ` · taxe du marché : ${marketTax(ctx.world, ctx.state, m)} %` : ''}`,
     '',
     ...(items.length ? items.map(([i, q]) => `${itemName(ctx.world, i)} ×${q}${s.prices[i] !== undefined ? ` — 💰 **${onSale(s, i)} en vente** à **${money(ctx, m, s.prices[i]!)}** l’unité${onSale(s, i) < q ? ` (${q - onSale(s, i)} gardé${q - onSale(s, i) > 1 ? 's' : ''} pour toi)` : ''}` : ' — *gardé pour toi*'}`) : ['*Ton échoppe est vide : range-y des objets de ton sac.*']),
   ];
@@ -354,7 +355,7 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
       if (!s.storage[item]) delete s.storage[item];
       if (s.forSale?.[item] !== undefined) s.forSale[item] = Math.max(0, s.forSale[item]! - n);
       // Le marchand est payé tout de suite, même absent (moins la taxe du marché).
-      const net = total - Math.floor((total * (m.taxPercent ?? 0)) / 100);
+      const net = total - Math.floor((total * marketTax(ctx.world, ctx.state, m)) / 100);
       const seller = ctx.state.players[owner];
       if (seller) {
         seller.stats[m.currency] = (seller.stats[m.currency] ?? 0) + net;

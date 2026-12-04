@@ -679,6 +679,27 @@ export function registerApi(router: Router, deps: ApiDeps) {
     return { summary: runtimes.adminControl(s.id, me(r), 'lord.remove', (e) => e.adminLordRemove(r.params.bid!)) };
   });
 
+  // La Couronne : le Roi, les décrets, les domaines.
+  router.get('/api/servers/:id/crown', (r) => {
+    const s = server(r, 'viewer');
+    const engine = runtimes.engine(s.id);
+    if (!engine) return { published: false };
+    const meta = platform.playerMeta(s.id);
+    const a = me(r);
+    return { published: true, ...engine.crownReport(), people: engine.playerIds().map((p) => ({ id: p, name: meta.get(p)?.name ?? p })), myDiscordId: a.discordId, myName: a.displayName };
+  });
+  router.post('/api/servers/:id/crown/king', (r) => {
+    const s = server(r, 'manager');
+    const player = r.body.player ? String(r.body.player) : null;
+    const meta = platform.playerMeta(s.id);
+    const name = String(r.body.name ?? '').trim() || (player ? (meta.get(player)?.name ?? (player === me(r).discordId ? me(r).displayName : player)) : '');
+    return { summary: runtimes.adminEconomy(s.id, me(r), 'crown.king', (e) => e.adminSetKing(player, name)) };
+  });
+  router.post('/api/servers/:id/crown/decree', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminEconomy(s.id, me(r), 'crown.decree', (e) => e.adminDecree(String(r.body.key ?? ''), Number(r.body.value))) };
+  });
+
   // Économie : tableau de bord, frappe royale, presse cassée (événement).
   router.get('/api/servers/:id/economy', (r) => {
     const s = server(r, 'viewer');

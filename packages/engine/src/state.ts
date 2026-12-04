@@ -152,6 +152,10 @@ export interface WorldState {
   ads?: Record<string, AdState[]>;
   /** Propriétaires, par bâtiment. */
   lords?: Record<Id, LordState>;
+  /** Le Roi (désigné dans le Studio) : salle du trône, décrets, rôle Discord « 👑 Roi ». */
+  king?: { player: Id; name: string; since: number };
+  /** Décrets du Roi : taux en vigueur (remplacent ceux du monde) et historique. */
+  decrees?: { rates: Partial<Record<string, number>>; history: { at: number; key: string; value: number; text: string }[] };
   /** Bâtiments sous la tutelle du Roi (propriétaire déchu), à vendre. */
   crown?: Record<Id, { since: number; from: string }>;
   /** Trésor de la Couronne : titres vendus, impôts, frappe ; paie les dépenses publiques (world.economy). */

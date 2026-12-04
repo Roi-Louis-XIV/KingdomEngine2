@@ -138,6 +138,8 @@ export class CoreBot implements DiscordBridge {
           if (e.type === 'player.dm') void this.dm(sig.serverId, e.player, e.text).catch((err) => console.warn('Message privé :', err.message));
           // Gazette du Royaume : publiée dans son salon, créé s'il manque.
           if (e.type === 'gazette') void this.postGazette(sig.serverId, e.text, e.channel).catch((err) => console.warn('Gazette :', err.message));
+          // Nouveau Roi : rôle « 👑 Roi » donné au Roi et retiré à l'ancien.
+          if (e.type === 'king') void this.syncKing(sig.serverId, e.player, e.previous).catch((err) => console.warn('Rôle du Roi :', err.message));
         }
     });
     await c.login(this.token);
@@ -262,7 +264,34 @@ export class CoreBot implements DiscordBridge {
     }
     this.platform.setSetting(serverId, 'discord.categories', categories);
     if (world.gazette && world.gazette.enabled !== false) await this.ensureGazette(g, serverId, world.gazette.channel ?? 'la-gazette-du-royaume');
+    const king = this.runtimes.engine(serverId)?.snapshot().king;
+    if (king) await this.syncKing(serverId, king.player).catch((err) => console.warn('Rôle du Roi :', (err as Error).message));
     return out;
+  }
+
+  /**
+   * Rôle « 👑 Roi » : doré, affiché à part dans la liste des membres, porté par le seul Roi. Créé s'il manque ;
+   * retiré à l'ancien Roi (et à quiconque le porterait encore).
+   */
+  private async syncKing(serverId: string, player: string | null, previous?: string) {
+    const g = this.guildOf(serverId);
+    if (!g || !this.client.isReady()) return;
+    const known = this.platform.setting<string | null>(serverId, 'discord.kingRole', null);
+    let role = (known && g.roles.cache.get(known)) || g.roles.cache.find((r) => r.name === '👑 Roi');
+    if (!role && !player) return;
+    if (!role) role = await g.roles.create({ name: '👑 Roi', color: 0xe0b04f, hoist: true, mentionable: false, permissions: [], reason: 'KingdomEngine : le Roi du Royaume' });
+    this.platform.setSetting(serverId, 'discord.kingRole', role.id);
+    const holders = new Set<string>([...role.members.keys()]);
+    if (previous) holders.add(previous);
+    for (const id of holders) {
+      if (id === player) continue;
+      const m = await g.members.fetch(id).catch(() => null);
+      if (m?.roles.cache.has(role.id)) await m.roles.remove(role, 'KingdomEngine : ce n’est plus le Roi').catch(() => undefined);
+    }
+    if (player) {
+      const m = await g.members.fetch(player).catch(() => null);
+      if (m && !m.roles.cache.has(role.id)) await m.roles.add(role, 'KingdomEngine : couronné Roi du Royaume');
+    }
   }
 
   /**
@@ -504,6 +533,12 @@ export class CoreBot implements DiscordBridge {
     }
     out.push(missing ? { level: 'warning', label: `${missing} lieu(x) sans salons`, detail: 'Discord & voix → Créer les salons.' } : { level: 'ok', label: 'Chaque lieu a son salon texte et son salon vocal' });
     out.push(open ? { level: 'warning', label: `${open} salon(s) texte ouvert(s) à un rôle`, detail: 'Discord & voix → « Remettre les salons en ordre » les referme.' } : { level: 'ok', label: 'Salons texte fermés : seuls les joueurs présents en vocal les voient' });
+    const king = engine.snapshot().king;
+    if (king) {
+      const rid = this.platform.setting<string | null>(serverId, 'discord.kingRole', null);
+      const role = rid ? g.roles.cache.get(rid) : undefined;
+      out.push(role?.members.has(king.player) ? { level: 'ok', label: `Rôle « 👑 Roi » porté par ${king.name}` } : { level: 'warning', label: `${king.name} n’a pas encore le rôle « 👑 Roi »`, detail: 'Il est donné avec « Créer les salons », ou en le désignant de nouveau dans La Couronne. Le bot doit pouvoir gérer les rôles, et son rôle doit être au-dessus de « 👑 Roi ».' });
+    } else out.push({ level: 'warning', label: 'Aucun Roi désigné', detail: 'Studio › La Couronne › Le Roi.' });
     if (engine.world.gazette && engine.world.gazette.enabled !== false) {
       const gid = this.platform.setting<string | null>(serverId, 'discord.gazetteChannel', null);
       out.push(gid && g.channels.cache.has(gid) ? { level: 'ok', label: 'Salon de la gazette prêt' } : { level: 'warning', label: 'Salon de la gazette pas encore créé', detail: 'Il sera créé à la première édition, ou tout de suite avec « Créer les salons ».' });

@@ -147,7 +147,7 @@ export function renderMint(env: KitEnv, accent?: number): RTopLevel[] {
   const lines = [
     '### 🏛️ La Monnaie royale',
     `👑 **Trésor de la Couronne : ${c(ctx.state.treasury ?? 0)}**`,
-    `-# La Couronne frappe chaque jour${e.mintPerActive ? ` ${c(e.mintPerActive)} par habitant actif` : ''}${m ? ', autant que le métal du coffre le permet' : ''}. Elle paie les commandes, les rachats et la paie des lieux publics, et encaisse leurs ventes et les impôts.`,
+    `-# La Couronne frappe chaque jour${(ctx.state.decrees?.rates.mintPerActive ?? e.mintPerActive) ? ` ${c(ctx.state.decrees?.rates.mintPerActive ?? e.mintPerActive ?? 0)} par habitant actif` : ''}${m ? ', autant que le métal du coffre le permet' : ''}. Elle paie les commandes, les rachats et la paie des lieux publics, et encaisse leurs ventes et les impôts.`,
     `-# Frappé aujourd’hui : ${c(d.crownIn.frappe ?? 0)}`,
   ];
   const out: RTopLevel[] = [];
@@ -225,17 +225,21 @@ export function tickEconomy(world: WorldDef, state: WorldState, now: number, eve
   }
   today(world, state, now);
   const actives = activePlayers(state, now);
+  // Taux du jour : décrets du Roi, sinon ceux du monde.
+  const r = state.decrees?.rates ?? {};
   // La presse casse parfois (avant la frappe du jour).
   if (e.mint?.breakChance && random() < e.mint.breakChance) breakPress(world, state, now, events);
-  if (e.mintPerActive && actives.length) mintCoins(world, state, now, e.mintPerActive * actives.length);
-  if (e.wealthTax && e.wealthTax.percent > 0) {
+  const perActive = r.mintPerActive ?? e.mintPerActive ?? 0;
+  if (perActive && actives.length) mintCoins(world, state, now, perActive * actives.length);
+  const wealth = { above: r.wealthAbove ?? e.wealthTax?.above ?? 0, percent: r.wealthPercent ?? e.wealthTax?.percent ?? 0 };
+  if (wealth.percent > 0) {
     for (const [id, p] of Object.entries(state.players)) {
-      const over = (p.stats[e.currency] ?? 0) - e.wealthTax.above;
-      const tax = over > 0 ? Math.floor((over * e.wealthTax.percent) / 100) : 0;
+      const over = (p.stats[e.currency] ?? 0) - wealth.above;
+      const tax = over > 0 ? Math.floor((over * wealth.percent) / 100) : 0;
       if (tax <= 0) continue;
       p.stats[e.currency] = (p.stats[e.currency] ?? 0) - tax;
       crownIn(world, state, now, 'fortune', tax);
-      events.push({ type: 'player.dm', player: id, text: `👑 Impôt sur la fortune : −${tax} (${e.wealthTax.percent} % de ce qui dépasse ${e.wealthTax.above} dans ta bourse), versé au Trésor de la Couronne.` });
+      events.push({ type: 'player.dm', player: id, text: `👑 Impôt sur la fortune : −${tax} (${wealth.percent} % de ce qui dépasse ${wealth.above} dans ta bourse), versé au Trésor de la Couronne.` });
     }
   }
 }

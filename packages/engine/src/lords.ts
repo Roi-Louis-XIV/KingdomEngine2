@@ -12,6 +12,7 @@ import type { LordBook, LordState } from './state.ts';
 import type { RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, buildingLevel, evaluate, findItem, itemName } from './rules.ts';
 import { crownIn, crownPay, crownPays, crownPurse } from './economy.ts';
+import { hasDecree, marketTax, rate, titlePrice } from './crown.ts';
 import { describeCondition } from './codex.ts';
 import { questTag } from './quests.ts';
 import { type KitEnv, box, button, duration, itemOption, money, nameOf, readNumber, select } from './kit.ts';
@@ -30,8 +31,10 @@ const CROWN_KIND: Record<Exclude<keyof LordBook, 'sales'>, string> = { wages: 'p
 /** Impôt du Roi pour ce bâtiment : majoré par niveau d'amélioration (entretien, world.economy). */
 export function taxOf(ctx: Ctx, b: BuildingDef, m: LordshipModule): number {
   const lvl = buildingLevel(ctx.state, b.id);
-  const pct = ctx.world.economy?.upkeepPercentPerLevel ?? 50;
-  return Math.round(m.tax * (1 + (Math.max(1, lvl) - 1) * (ctx.world.economy ? pct : 0) / 100));
+  const upkeep = ctx.world.economy || hasDecree(ctx.state, 'upkeepPercent') ? rate(ctx.world, ctx.state, 'upkeepPercent') : 0;
+  // Décret du Roi : impôt des propriétaires en % du barème.
+  const scale = rate(ctx.world, ctx.state, 'ownerTaxPercent') / 100;
+  return Math.round(m.tax * scale * (1 + ((Math.max(1, lvl) - 1) * upkeep) / 100));
 }
 
 /** Propriétaire actuel d'un bâtiment (joueur existant). */
@@ -224,7 +227,7 @@ export function renderLordship(env: KitEnv, m: LordshipModule, accent?: number):
   const lord = ownerOf(ctx, b.id);
   const title = titleOf(b, m);
   const rules = [
-    `💰 Le propriétaire touche **${(m.sharePercent ?? 100) === 100 ? 'toutes les ventes' : `${m.sharePercent} % des ventes`}** du lieu${b.modules.some((x) => x.type === 'stalls' && x.taxPercent) ? ' et la taxe du marché des échoppes' : ''}. Il paie ce que le lieu dépense : la paie des employés, les commandes, les rachats${m.supplier ? ', son fournisseur' : ''}.`,
+    `💰 Le propriétaire touche **${(m.sharePercent ?? 100) === 100 ? 'toutes les ventes' : `${m.sharePercent} % des ventes`}** du lieu${b.modules.some((x) => x.type === 'stalls' && marketTax(ctx.world, ctx.state, x)) ? ' et la taxe du marché des échoppes' : ''}. Il paie ce que le lieu dépense : la paie des employés, les commandes, les rachats${m.supplier ? ', son fournisseur' : ''}.`,
     `👑 Impôt du Roi : **${money(ctx, m.currency, taxOf(ctx, b, m))}**${buildingLevel(ctx.state, b.id) > 1 && ctx.world.economy ? ` (entretien du niveau ${buildingLevel(ctx.state, b.id)} compris)` : ''} toutes les ${m.periodHours ?? 24} h. Personne ne peut racheter le bâtiment tant que son propriétaire joue et paie ; ${m.forSaleDays ?? 7} jours d’absence ou un impôt impayé, il est à vendre ; ${m.crownDays ?? 14} jours, il passe sous la tutelle du Roi.`,
   ];
   if (lord && lord.player === ctx.playerId) return renderOwner(env, m, lord, accent);
@@ -232,7 +235,7 @@ export function renderLordship(env: KitEnv, m: LordshipModule, accent?: number):
   const p = ctx.player;
   const cost = [
     ...Object.entries(m.costs ?? {}).map(([i, q]) => `${(p.items[i] ?? 0) >= q ? '✅' : '▫️'} ${q} ${itemName(ctx.world, i)} (tu en as ${p.items[i] ?? 0})`),
-    `${(p.stats[m.currency] ?? 0) >= m.price ? '✅' : '▫️'} ${money(ctx, m.currency, m.price)}, versés à la Couronne (tu as ${money(ctx, m.currency, p.stats[m.currency] ?? 0)})`,
+    `${(p.stats[m.currency] ?? 0) >= titlePrice(ctx.world, ctx.state, m.price) ? '✅' : '▫️'} ${money(ctx, m.currency, titlePrice(ctx.world, ctx.state, m.price))}, versés à la Couronne (tu as ${money(ctx, m.currency, p.stats[m.currency] ?? 0)})`,
   ];
   const ward = ctx.state.crown?.[b.id];
   const status = lord
@@ -312,10 +315,11 @@ export function handleLordship(env: KitEnv, m: LordshipModule, verb: string, val
       }
       const owned = Object.values(lords).filter((l) => l.player === ctx.playerId).length;
       if (owned >= (m.maxPerPlayer ?? 1)) throw new RuleError(`Tu possèdes déjà ${owned} bâtiment${owned > 1 ? 's' : ''} (${m.maxPerPlayer ?? 1} au plus).`);
-      if ((ctx.player.stats[m.currency] ?? 0) < m.price) throw new RuleError(`Il te faut ${money(ctx, m.currency, m.price)} (tu as ${money(ctx, m.currency, ctx.player.stats[m.currency] ?? 0)}).`);
+      const price = titlePrice(ctx.world, ctx.state, m.price);
+      if ((ctx.player.stats[m.currency] ?? 0) < price) throw new RuleError(`Il te faut ${money(ctx, m.currency, price)} (tu as ${money(ctx, m.currency, ctx.player.stats[m.currency] ?? 0)}).`);
       for (const [i, q] of Object.entries(m.costs ?? {})) applyAction(ctx, { type: 'item.take', item: i, qty: q });
-      applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -m.price });
-      treasury(ctx, m.price, 'titres');
+      applyAction(ctx, { type: 'stat.add', stat: m.currency, amount: -price });
+      treasury(ctx, price, 'titres');
       const name = nameOf(ctx);
       lords[b.id] = { player: ctx.playerId, name, since: ctx.now, nextTaxAt: ctx.now + period(m), earned: 0, paid: 0, missed: 0, spent: 0, day: emptyBook() };
       delete ctx.state.crown?.[b.id];

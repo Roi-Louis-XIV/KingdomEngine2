@@ -474,5 +474,19 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   assert.equal((await admin2.post(`/api/servers/${id}/economy/break`, {})).status, 200);
   assert.equal((await admin2.post(`/api/servers/${id}/economy/mint`, { amount: 60 })).status, 400, 'presse cassée');
   assert.notEqual((await intrus.post(`/api/servers/${id}/economy/mint`, { amount: 60 })).status, 200);
+  // La Couronne : désigner le Roi, promulguer un décret.
+  let cr = await admin2.get(`/api/servers/${id}/crown`);
+  assert.equal(cr.data.king, null);
+  assert.ok(cr.data.domains.some((d: any) => d.id === 'taverne' && d.status === 'a-batir'));
+  assert.ok(cr.data.domains.some((d: any) => d.id === 'place' && d.status === 'couronne'));
+  assert.equal((await admin2.post(`/api/servers/${id}/crown/king`, { player: '123456789012345678', name: 'Louis XIV' })).status, 200);
+  const dec = await admin2.post(`/api/servers/${id}/crown/decree`, { key: 'wealthPercent', value: 3 });
+  assert.equal(dec.status, 200, JSON.stringify(dec.data));
+  assert.match(dec.data.summary, /Décret royal de Sa Majesté Louis XIV : l’impôt sur la fortune passe à 3 %/);
+  assert.equal((await admin2.post(`/api/servers/${id}/crown/decree`, { key: 'wealthPercent', value: 99 })).status, 400);
+  cr = await admin2.get(`/api/servers/${id}/crown`);
+  assert.equal(cr.data.king.name, 'Louis XIV');
+  assert.equal(cr.data.rates.find((r: any) => r.key === 'wealthPercent').value, 3);
+  assert.notEqual((await intrus.post(`/api/servers/${id}/crown/king`, { player: '1' })).status, 200);
   assert.notEqual((await intrus.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 })).status, 200);
 });

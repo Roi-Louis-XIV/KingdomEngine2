@@ -38,7 +38,7 @@ const NAV: NavItem[] = [
   { route: 'direct', label: 'En direct', icon: '◉', page: livePage, group: 'Superviser' },
   { route: 'supervision', label: 'Supervision', icon: '▦', page: supervisionPage, group: 'Superviser' },
   { route: 'joueurs', label: 'Joueurs', icon: '☺', page: playersPage, group: 'Superviser' },
-  { route: 'economie', label: 'Économie', icon: '♛', page: economyPage, group: 'Superviser' },
+  { route: 'couronne', label: 'La Couronne', icon: '♛', page: economyPage, group: 'Superviser' },
   { route: 'journal', label: 'Journal', icon: '☰', page: journalPage, group: 'Superviser' },
   { route: 'batiments', label: 'Bâtiments', icon: '⌂', page: buildingsPage, group: 'Créer' },
   { route: 'carte', label: 'Carte', icon: '▤', page: mapPage, group: 'Créer' },

@@ -42,7 +42,9 @@ export type EngineEvent =
   /** Message privé à un joueur (vente dans son échoppe…), s'il l'a demandé. */
   | { type: 'player.dm'; player: Id; text: string }
   /** Édition de la gazette du Royaume, à publier dans son salon (créé s'il manque). */
-  | { type: 'gazette'; text: string; channel: string };
+  | { type: 'gazette'; text: string; channel: string }
+  /** Nouveau Roi (ou trône vide) : le bot donne le rôle « 👑 Roi » et le retire à l'ancien. */
+  | { type: 'king'; player: Id | null; previous?: Id };
 
 export type Change =
   | { kind: 'stat'; stat: Id; before: number; after: number }
@@ -296,6 +298,10 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
       return { ok, reason: ok ? `${name} est construit` : `${name} n’est pas encore construit` };
     }
+    case 'king': {
+      const ok = !!ctx.state.king && ctx.state.king.player === ctx.playerId;
+      return { ok, reason: ok ? 'le Roi' : 'réservé au Roi' };
+    }
     case 'lord': {
       const lords = Object.entries(ctx.state.lords ?? {}).filter(([, l]) => l.player === ctx.playerId);
       const ok = c.building ? lords.some(([b]) => b === c.building) : lords.length > 0;
@@ -374,6 +380,11 @@ function resolvePath(ctx: Ctx, parts: string[]): string | number | undefined {
       const el = st.elapsedMs + (st.status === 'running' && st.resumedAt !== undefined ? ctx.now - st.resumedAt : 0);
       const left = Math.ceil((minute * 60_000 - el) / 60_000);
       return left <= 0 ? 'terminé' : left === 1 ? 'moins d’une minute' : left >= 60 ? `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}` : `${left} min`;
+    }
+    case 'king': {
+      // Le Roi : {king.name} (« personne » s'il n'y en a pas).
+      if (a === 'name') return ctx.state.king?.name ?? 'personne';
+      return undefined;
     }
     case 'building': {
       if (a === 'name') return ctx.building.name;

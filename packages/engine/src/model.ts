@@ -56,6 +56,8 @@ export type Condition =
   | { type: 'knows'; knowledge: Id }
   /** Quête du Royaume accomplie (pour tout le monde). */
   | { type: 'royalQuest'; quest: Id }
+  /** Le joueur est le Roi (désigné dans le Studio). */
+  | { type: 'king' }
   /** Le joueur est propriétaire de ce bâtiment (ou d'un bâtiment quelconque si building est omis). */
   | { type: 'lord'; building?: Id };
 
@@ -1347,6 +1349,8 @@ export type WidgetDef =
   | { kind: 'player.properties'; accent?: number }
   /** La Monnaie de la Couronne : Trésor, métal du coffre, frappe du jour, presse (réparer en livrant). */
   | { kind: 'economy.mint'; accent?: number }
+  /** La salle du trône (réservée au Roi) : Trésor, décrets, domaines, frappe, versements. */
+  | { kind: 'crown.throne'; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */

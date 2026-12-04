@@ -57,6 +57,8 @@ export function describeCondition(w: WorldDef, c: Condition | undefined): string
     }
     case 'royalQuest':
       return [`quête du Royaume ${name(w.quests?.royal, c.quest)} accomplie`];
+    case 'king':
+      return ['être le Roi'];
     case 'lord':
       return [c.building ? `être propriétaire de ${name(w.buildings, c.building)}` : 'être propriétaire d’un bâtiment'];
   }

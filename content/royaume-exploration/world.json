@@ -6362,7 +6362,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 🌦️ **Météo :** {var.meteo.label}"
+                  "text": "👑 **Roi du Royaume :** {king.name}\n🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 🌦️ **Météo :** {var.meteo.label}"
                 }
               ],
               "accent": 682821
@@ -6545,6 +6545,68 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "👑 Salle du trône",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "trone"
+                    }
+                  },
+                  "style": "primary",
+                  "visibleIf": {
+                    "type": "king"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "trone",
+          "name": "Salle du trône",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "crown.throne",
+                "accent": 14725199
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🏛️ La Monnaie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "monnaie"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "trone"
                     }
                   }
                 }
@@ -9269,7 +9331,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
               "accent": 8016432
@@ -9709,7 +9771,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
               "accent": 10119727
@@ -10250,7 +10312,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
               "accent": 13214247
@@ -10780,7 +10842,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
                 }
               ],
               "accent": 3108776

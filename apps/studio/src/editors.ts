@@ -313,6 +313,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'buildingLevel', label: 'Niveau d’un bâtiment' },
   { value: 'knows', label: 'Recette ou plan connu' },
   { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
+  { value: 'king', label: 'Être le Roi' },
   { value: 'lord', label: 'Être propriétaire (d’un bâtiment)' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
@@ -361,6 +362,8 @@ function newCondition(type: string, w: WorldDef, b?: BuildingDef): Condition {
       return { type: 'buildingLevel', building: b?.id ?? w.buildings.find((x) => x.levels?.length)?.id ?? w.buildings[0]?.id ?? '', op: 'gte', value: 2 };
     case 'royalQuest':
       return { type: 'royalQuest', quest: w.quests?.royal?.[0]?.id ?? '' };
+    case 'king':
+      return { type: 'king' };
     case 'lord':
       return { type: 'lord' };
     case 'compare':

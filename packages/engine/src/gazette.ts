@@ -109,6 +109,7 @@ export function composeGazette(world: WorldDef, state: WorldState, now: number, 
   const lords = Object.entries(state.lords ?? {});
   if (lords.length) out.push('', '## 👑 Les propriétaires', lords.map(([b, l]) => `${l.name} (${world.buildings.find((x) => x.id === b)?.name ?? b})`).join(' · '));
   if (def.outro) out.push('', def.outro.replace(/\{date\}/g, date));
+  if (state.king) out.push(`-# 👑 Sous le règne de Sa Majesté ${state.king.name}`);
   return out.join('\n');
 }
 

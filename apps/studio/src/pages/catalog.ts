@@ -631,7 +631,7 @@ function economySettings(w: WorldDef, changed: () => void): HTMLElement {
                   ];
                 })()
               : null,
-            h('p', { class: 'muted small' }, 'Tableau de bord : Superviser › Économie (frapper, verser, casser la presse).'),
+            h('p', { class: 'muted small' }, 'Tableau de bord : Superviser › La Couronne (Roi, décrets, domaines, frapper, verser, casser la presse).'),
           ]
         : null,
     );

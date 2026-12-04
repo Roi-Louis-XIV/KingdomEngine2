@@ -43,6 +43,7 @@ import { renderStalls, handleStalls } from './stalls.ts';
 import { renderContracts, handleContracts } from './contracts.ts';
 import { renderAds, handleAds } from './ads.ts';
 import { renderMint, handleMint } from './economy.ts';
+import { renderThrone, handleThrone } from './crown.ts';
 import { renderLordship, handleLordship, lordIncome, ownerPay, ownedLine, ownedSummary } from './lords.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
@@ -911,6 +912,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'economy.mint':
       return renderMint(env, w.accent);
 
+    case 'crown.throne':
+      return renderThrone(env, w.accent);
+
     case 'player.properties':
       return [box(ownedSummary(ctx)?.slice(0, 3500) ?? '### 🏠 Mes bâtiments\n*Tu ne possèdes aucun bâtiment. Les lieux qui vendent ont un titre de propriété (👑 Propriété) à acheter à la Couronne.*', w.accent)];
 
@@ -1588,6 +1592,8 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
       return handleLordship(env, findModule(ctx.building, w.lordship, 'lordship'), verb, values);
     case 'economy.mint':
       return handleMint(env, verb, values);
+    case 'crown.throne':
+      return handleThrone(env, verb, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

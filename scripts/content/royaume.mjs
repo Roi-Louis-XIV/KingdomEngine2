@@ -33,7 +33,7 @@ const header = (title, intro, info, accent) => box([text(`## ${title}\n*${intro}
 const section = (label, desc, button, screen, o = {}) => ({ type: 'section', text: `**${label}**\n${desc}`, button: { label: button, rule: { onSuccess: { goto: screen } }, ...o } });
 const menu = (title, items, accent) => box([text(`### ${title}`), ...items.flatMap((x, i) => (i ? [{ type: 'separator' }, x] : [x]))], accent);
 const INFO = {
-  niveau: '🏰 **Niveau :** {building.level}/{building.levels} · {building.levelName}',
+  niveau: '🏰 **Niveau {building.level}** · {building.levelName}',
   bourse: '💰 **Votre bourse :** {player.stat.ecus} écus',
   endurance: '⚡ **Endurance :** {player.stat.energie}/100',
   sac: '🎒 **Sac :** {player.bag}',
@@ -522,7 +522,7 @@ const place = {
         header(
           '⛲ PLACE DU VILLAGE',
           'Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.',
-          [INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, `${INFO.sac} · ${INFO.meteo}`],
+          ['👑 **Roi du Royaume :** {king.name}', INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, `${INFO.sac} · ${INFO.meteo}`],
           COLORS.place,
         ),
         notice(),
@@ -542,8 +542,11 @@ const place = {
           COLORS.place,
         ),
         buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('🔄 Actualiser', 'accueil')]),
+        // La salle du trône : le bouton n'apparaît qu'au Roi.
+        buttons([{ ...go('👑 Salle du trône', 'trone', { style: 'primary' }), visibleIf: { type: 'king' } }]),
       ],
     },
+    { id: 'trone', name: 'Salle du trône', blocks: [notice(), widget({ kind: 'crown.throne', accent: 0xe0b04f }), buttons([go('↩️ Place', 'accueil'), go('🏛️ La Monnaie', 'monnaie'), go('🔄 Actualiser', 'trone')])] },
     upgradeScreen(ACCENT),
     ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true, lord: false }),
     { id: 'monnaie', name: 'La Monnaie royale', blocks: [notice(), widget({ kind: 'economy.mint', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('⚒️ Apporter du métal', 'monnaie-commandes', { style: 'success' }), go('🔄 Actualiser', 'monnaie')])] },
