@@ -428,3 +428,35 @@ test('serveur : version et mise à jour demandée depuis le Studio (administrati
   writeFileSync(join(tmp, '.maj-auto-etat'), 'À jour (abc1234).\n');
   assert.equal((await admin.get('/api/system')).data.auto.message, 'À jour (abc1234).');
 });
+
+test('vie du Royaume : commandes postées et retirées à la main, seigneur, gazette (aperçu et publication)', async () => {
+  const admin2 = new Client();
+  await admin2.post('/api/auth/login', { username: 'roi', password: 'motdepasse-solide' });
+  const id = (await admin2.post('/api/servers', { name: 'Royaume vivant', template: 'royaume-exploration' })).data.id;
+  app.runtimes.tickAll();
+  // Commandes automatiques de la Place, visibles dans la vue d'ensemble.
+  let o = await admin2.get(`/api/servers/${id}/overview`);
+  const place = o.data.buildings.find((b: any) => b.id === 'place');
+  assert.equal(place.contracts[0].module, 'commandes');
+  assert.ok(place.contracts[0].list.length > 0);
+  assert.ok(place.contracts[0].list[0].itemName);
+  const r = await admin2.post(`/api/servers/${id}/buildings/place/contracts`, { module: 'commandes', item: 'pain', qty: 5, unitPrice: '9', note: 'Pour la fête' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.match(r.data.summary, /commande de 5 Pain à 9 pièce/);
+  o = await admin2.get(`/api/servers/${id}/overview`);
+  const c = o.data.buildings.find((b: any) => b.id === 'place').contracts[0].list.find((x: any) => x.item === 'pain');
+  assert.equal(c.origin, 'studio');
+  assert.equal((await admin2.del(`/api/servers/${id}/buildings/place/contracts/commandes/${c.id}`)).status, 200);
+  assert.equal((await admin2.post(`/api/servers/${id}/buildings/place/contracts`, { module: 'commandes', item: 'pain', qty: 0 })).status, 400);
+  assert.equal((await admin2.del(`/api/servers/${id}/buildings/place/lord`)).status, 400, 'pas de seigneur');
+  // Gazette : aperçu, publication immédiate, journal.
+  const g = await admin2.get(`/api/servers/${id}/gazette`);
+  assert.equal(g.data.enabled, true);
+  assert.equal(g.data.hour, 20);
+  assert.match(g.data.text, /La Gazette du Royaume/);
+  const p = await admin2.post(`/api/servers/${id}/gazette/publish`, {});
+  assert.equal(p.data.summary, 'Gazette publiée.');
+  const act = await admin2.get(`/api/servers/${id}/activity`);
+  assert.ok(act.data.some((x: any) => /gazette du jour est publiée/.test(x.text)));
+  assert.notEqual((await intrus.post(`/api/servers/${id}/gazette/publish`, {})).status, 200);
+});

@@ -40,6 +40,9 @@ import { renderTrade, handleTrade } from './trade.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
 import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } from './upgrade.ts';
 import { renderStalls, handleStalls } from './stalls.ts';
+import { renderContracts, handleContracts } from './contracts.ts';
+import { renderAds, handleAds } from './ads.ts';
+import { renderLordship, handleLordship, lordIncome } from './lords.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -892,6 +895,15 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'stalls.market':
       return renderStalls(env, findModule(ctx.building, w.stalls, 'stalls'), w.accent);
 
+    case 'contracts.board':
+      return renderContracts(env, findModule(ctx.building, w.contracts, 'contracts'), w.accent);
+
+    case 'ads.board':
+      return renderAds(env, findModule(ctx.building, w.ads, 'ads'), w.accent);
+
+    case 'lordship.manor':
+      return renderLordship(env, findModule(ctx.building, w.lordship, 'lordship'), w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -1283,6 +1295,7 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
           msg = `🍽️ ${offer.name}${qty > 1 ? ` ×${qty}` : ''} consommé !${fx ? ' ' + fx + '.' : ''}`;
         }
         Object.assign(c, { shop: '', offer: '', mode: '', qty: 1 });
+        lordIncome(ctx, ctx.building, price, 'share');
         questTag(ctx, `buy:${ctx.building.id}/${offer.id}`, qty);
         questTag(ctx, `shop:${ctx.building.id}/${shop.id}`, qty);
         if (mode === 'place') questTag(ctx, `consume:${offer.stockItem}`, qty);
@@ -1547,6 +1560,12 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'stalls.market':
       return handleStalls(env, findModule(ctx.building, w.stalls, 'stalls'), verb, arg, values);
+    case 'contracts.board':
+      return handleContracts(env, findModule(ctx.building, w.contracts, 'contracts'), verb, arg, values);
+    case 'ads.board':
+      return handleAds(env, findModule(ctx.building, w.ads, 'ads'), verb, arg, values);
+    case 'lordship.manor':
+      return handleLordship(env, findModule(ctx.building, w.lordship, 'lordship'), verb);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

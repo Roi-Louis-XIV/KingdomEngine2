@@ -100,6 +100,9 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'royalQuest':
         if (!w.quests?.royal?.some((q) => q.id === c.quest)) err(where, `quête du Royaume inconnue : ${c.quest}`);
         break;
+      case 'lord':
+        if (c.building && !w.buildings.some((b) => b.id === c.building)) err(where, `bâtiment inconnu : ${c.building}`);
+        break;
     }
   };
 
@@ -358,6 +361,11 @@ export function validateWorld(w: WorldDef): Issue[] {
     for (const k of w.knowledge) if (!taught.has(k.id)) warn(`Recette ${k.name}`, 'aucun objet ni aucune récompense ne l’apprend : personne ne pourra la connaître');
   }
   if (w.settings.bag && !(w.settings.bag.capacity >= 1)) err('Réglages', 'la contenance du sac doit être d’au moins 1 objet');
+  if (w.gazette) {
+    const h = w.gazette.hour;
+    if (h !== undefined && !(Number.isInteger(h) && h >= 0 && h <= 23)) err('Gazette', 'heure de publication de 0 à 23');
+    if (w.gazette.channel !== undefined && !/^[a-z0-9-]{2,90}$/.test(w.gazette.channel)) err('Gazette', 'nom de salon : minuscules, chiffres et tirets');
+  }
   for (const i of w.items) if (i.bulk !== undefined && i.bulk < 0) err(`Objet ${i.id}`, 'encombrement négatif');
   for (const b of w.buildings) {
     const at = `Bâtiment ${b.id}`;
@@ -422,6 +430,30 @@ export function validateWorld(w: WorldDef): Issue[] {
             Object.keys(l.costs).forEach((it) => checkItem(`${where} › niveau ${i + 2}`, it));
             if (!(l.capacity >= 1) || !(l.maxListings >= 1) || l.maxListings > 25) err(`${where} › niveau ${i + 2}`, 'contenance et objets en vente (1 à 25) à régler');
           });
+          break;
+        case 'contracts': {
+          if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
+          const inv = b.modules.find((x) => x.type === 'inventory' && x.id === m.inventory);
+          if (!inv) err(where, `réserve inconnue : ${m.inventory}`);
+          else if (inv.type === 'inventory' && m.auto !== false && !Object.keys(inv.targets).length) warn(where, 'la réserve n’a aucune cible : aucune commande automatique ne sera publiée');
+          Object.keys(m.prices ?? {}).forEach((i) => checkItem(where, i));
+          if (m.batch !== undefined && !(m.batch >= 1)) err(where, 'quantité par commande d’au moins 1');
+          if (m.maxOpen !== undefined && !(m.maxOpen >= 1 && m.maxOpen <= 12)) err(where, 'commandes ouvertes : de 1 à 12');
+          break;
+        }
+        case 'ads':
+          if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
+          if (m.maxPerPlayer !== undefined && !(m.maxPerPlayer >= 1 && m.maxPerPlayer <= 10)) err(where, 'annonces par joueur : de 1 à 10');
+          if (m.durationHours !== undefined && !(m.durationHours >= 1)) err(where, 'durée d’au moins 1 h');
+          break;
+        case 'lordship':
+          if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
+          Object.keys(m.costs ?? {}).forEach((i) => checkItem(where, i));
+          if (!(m.price >= 0) || !(m.tax >= 0)) err(where, 'prix et impôt positifs');
+          if (m.periodHours !== undefined && !(m.periodHours >= 1)) err(where, 'période d’au moins 1 h');
+          if (m.sharePercent !== undefined && (m.sharePercent < 0 || m.sharePercent > 100)) err(where, 'part des ventes de 0 à 100 %');
+          checkCondition(where, m.when, b);
+          if (b.modules.filter((x) => x.type === 'lordship').length > 1) err(where, 'une seule seigneurie par lieu');
           break;
         case 'buyback':
           modOf(m.inventory, 'inventory', where);
@@ -580,6 +612,15 @@ export function validateWorld(w: WorldDef): Issue[] {
           break;
         case 'stalls.market':
           modOf(wd.stalls, 'stalls', where);
+          break;
+        case 'contracts.board':
+          modOf(wd.contracts, 'contracts', where);
+          break;
+        case 'ads.board':
+          modOf(wd.ads, 'ads', where);
+          break;
+        case 'lordship.manor':
+          modOf(wd.lordship, 'lordship', where);
           break;
         case 'recipes.book':
           if (!w.knowledge?.length) warn(where, 'ce monde n’a pas de recettes à découvrir');

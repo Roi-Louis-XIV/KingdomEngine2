@@ -18,6 +18,11 @@ import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.t
 import { expireTrades, incomingTrade } from './trade.ts';
 import { buildingZone, isUnbuilt, placePlayer, playerZone, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
+import { isOpen, postContract, tickContracts } from './contracts.ts';
+import { tickAds } from './ads.ts';
+import { tickLords } from './lords.ts';
+import { composeGazette, gazetteNews, tickGazette } from './gazette.ts';
+import type { ContractState } from './state.ts';
 import type { EventDef } from './model.ts';
 import type { EventRunState } from './state.ts';
 
@@ -331,6 +336,66 @@ export class Engine {
     });
   }
 
+  /** Studio : poster une commande à la main dans un bâtiment (module contracts). */
+  adminContract(buildingId: Id, moduleId: Id, item: Id, qty: number, unitPrice?: number, note?: string): { summary: string; events: EngineEvent[] } {
+    return this.transact((draft) => {
+      const b = this.world.buildings.find((x) => x.id === buildingId);
+      const m = b?.modules.find((x) => x.type === 'contracts' && x.id === moduleId);
+      if (!b || !m || m.type !== 'contracts') throw new RuleError('Tableau des commandes inconnu.');
+      if (!this.world.items.some((i) => i.id === item)) throw new RuleError('Objet inconnu.');
+      if (!Number.isInteger(qty) || qty < 1 || qty > 9999) throw new RuleError('Quantité de 1 à 9999.');
+      if (unitPrice !== undefined && (!Number.isFinite(unitPrice) || unitPrice < 0)) throw new RuleError('Prix invalide.');
+      const ctx = this.worldCtx(draft);
+      const c = postContract(ctx, b, m, item, qty, { unitPrice, note, origin: 'studio' });
+      gazetteNews(this.world, draft, ctx.events, ctx.now);
+      const name = this.world.items.find((i) => i.id === item)?.name ?? item;
+      return { summary: `${b.name} : commande de ${qty} ${name} à ${c.unitPrice} pièce`, events: ctx.events };
+    });
+  }
+
+  /** Studio : retirer une commande (ce qui a été livré reste payé). */
+  adminContractCancel(buildingId: Id, moduleId: Id, contractId: Id): string {
+    return this.transact((draft) => {
+      const list = draft.contracts?.[`${buildingId}/${moduleId}`];
+      const c = list?.find((x) => x.id === contractId);
+      if (!c) throw new RuleError('Commande introuvable.');
+      list!.splice(list!.indexOf(c), 1);
+      return `Commande retirée : ${c.qty} ${this.world.items.find((i) => i.id === c.item)?.name ?? c.item}`;
+    });
+  }
+
+  /** Commandes en cours d'un bâtiment (pour le Studio). */
+  contracts(buildingId: Id): { module: Id; list: ContractState[] }[] {
+    const b = this.world.buildings.find((x) => x.id === buildingId);
+    const now = this.now();
+    return (b?.modules ?? []).filter((m) => m.type === 'contracts').map((m) => ({ module: m.id, list: (this.state.contracts?.[`${buildingId}/${m.id}`] ?? []).filter((c) => isOpen(c, now)).map((c) => structuredClone(c)) }));
+  }
+
+  /** Studio : retirer son titre à un seigneur. */
+  adminLordRemove(buildingId: Id): string {
+    return this.transact((draft) => {
+      const l = draft.lords?.[buildingId];
+      if (!l) throw new RuleError('Ce lieu n’a pas de seigneur.');
+      delete draft.lords![buildingId];
+      return `${l.name} n’est plus seigneur de ${this.world.buildings.find((b) => b.id === buildingId)?.name ?? buildingId}`;
+    });
+  }
+
+  /** Aperçu de la prochaine édition de la gazette (rien n'est publié). */
+  gazettePreview(): { text: string; hour: number; enabled: boolean; lastAt?: number } {
+    return { text: composeGazette(this.world, this.state, this.now(), this.tz, true) ?? '', hour: this.world.gazette?.hour ?? 20, enabled: !!this.world.gazette && this.world.gazette.enabled !== false, lastAt: this.state.gazette?.lastAt };
+  }
+
+  /** Publie l'édition tout de suite (et repart de zéro pour la suivante). */
+  gazetteNow(): EngineEvent[] {
+    if (!this.world.gazette || this.world.gazette.enabled === false) throw new RuleError('La gazette n’est pas activée dans ce monde (Réglages › Gazette).');
+    return this.transact((draft) => {
+      const events: EngineEvent[] = [];
+      tickGazette(this.world, draft, this.now(), this.tz, events, true);
+      return events;
+    });
+  }
+
   /** Studio : valider, retirer ou donner la quête d'un joueur. */
   adminQuest(playerId: Id, cmd: 'complete' | 'abandon' | 'assign', questId?: Id): string {
     return this.transact((draft) => {
@@ -503,6 +568,13 @@ export class Engine {
     if (draft.trades && Object.keys(draft.trades).length) expireTrades(ctx, ctx.now);
     // Quêtes du Royaume dont le but vient d'être atteint (bâtiment construit, variable…).
     if (this.world.quests?.royal?.length) checkRoyal(ctx);
+    // Commandes des bâtiments, petites annonces échues, impôt du Roi.
+    tickContracts(ctx);
+    tickAds(ctx);
+    if (draft.lords && Object.keys(draft.lords).length) tickLords(ctx);
+    // Gazette : les annonces deviennent des nouvelles ; l'édition du jour une fois l'heure passée.
+    gazetteNews(this.world, draft, ctx.events, ctx.now);
+    tickGazette(this.world, draft, ctx.now, this.tz, ctx.events);
     const changed = before !== JSON.stringify(draft);
     if (changed || ctx.events.length) {
       draft.revision += 1;
@@ -1002,6 +1074,7 @@ export class Engine {
           if (r.modal) modal = fitModal({ customId: env.id(r.modal.verb, r.modal.arg), title: r.modal.title, fields: r.modal.fields });
         } else throw new RuleError('Interaction inconnue.');
         if (ctx.notes?.length) s.notice = [s.notice, ...ctx.notes].filter(Boolean).join('\n\n');
+        gazetteNews(this.world, draft, ctx.events, ctx.now);
         return ctx.events;
       });
     } catch (e) {

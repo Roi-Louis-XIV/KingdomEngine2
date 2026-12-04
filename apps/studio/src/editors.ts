@@ -313,6 +313,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'buildingLevel', label: 'Niveau d’un bâtiment' },
   { value: 'knows', label: 'Recette ou plan connu' },
   { value: 'royalQuest', label: 'Quête du Royaume accomplie' },
+  { value: 'lord', label: 'Être seigneur (d’un lieu)' },
   { value: 'compare', label: 'Comparer deux variables' },
   { value: 'all', label: 'Toutes ces conditions' },
   { value: 'any', label: 'Au moins une de ces conditions' },
@@ -360,6 +361,8 @@ function newCondition(type: string, w: WorldDef, b?: BuildingDef): Condition {
       return { type: 'buildingLevel', building: b?.id ?? w.buildings.find((x) => x.levels?.length)?.id ?? w.buildings[0]?.id ?? '', op: 'gte', value: 2 };
     case 'royalQuest':
       return { type: 'royalQuest', quest: w.quests?.royal?.[0]?.id ?? '' };
+    case 'lord':
+      return { type: 'lord' };
     case 'compare':
       return { type: 'compare', left: w.variables[0]?.id ?? '', op: 'gt', right: w.variables[1]?.id ?? w.variables[0]?.id ?? '' };
     default:
@@ -463,6 +466,9 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
           selectField(null, inner.op, OPS, (x) => setInner({ ...inner, op: x as CompareOp })),
           num(inner.value, (n) => setInner({ ...inner, value: n })),
         );
+        break;
+      case 'lord':
+        fields.push(selectField(null, inner.building ?? '', w.buildings.filter((x) => x.modules.some((m) => m.type === 'lordship')).map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}` })), (x) => setInner(x ? { type: 'lord', building: x } : { type: 'lord' }), { allowEmpty: 'N’importe quel lieu' }));
         break;
       case 'royalQuest':
         fields.push(selectField(null, inner.quest, (w.quests?.royal ?? []).map((q) => ({ value: q.id, label: `${q.emoji ?? '🏰'} ${q.name}` })), (x) => setInner({ type: 'royalQuest', quest: x })));

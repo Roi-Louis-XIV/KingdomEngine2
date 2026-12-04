@@ -44,6 +44,23 @@ function richWorld() {
   delete st.map.built!.eglise;
   st.map.sites = { '7,9': { plan: 'eglise', progress: {}, contributors: {}, by: 'riche', startedAt: 0 } };
   st.inventories['place/reserve'] = Object.fromEntries(w.items.map((i) => [i.id, 50]));
+  // Vie du Royaume : commandes pleines (dont une prise par le joueur riche), 40 annonces, seigneurs partout.
+  st.contracts = {};
+  for (const b of w.buildings)
+    for (const mod of b.modules)
+      if (mod.type === 'contracts')
+        st.contracts[`${b.id}/${mod.id}`] = Array.from({ length: 14 }, (_, n) => ({
+          id: `c${b.id}${n}`, item: items[n % items.length]!.id, qty: 9999, delivered: n, unitPrice: 9999, bonus: 99999, createdAt: 0, expiresAt: 9e15, origin: 'studio' as const,
+          note: long + long, ...(n === 0 ? { holder: 'riche', holderName: 'Riche', heldUntil: 9e15 } : n % 2 ? { holder: `marchand${n}`, holderName: long, heldUntil: 9e15 } : {}),
+          ...(n > 10 ? { doneAt: 1, by: Object.fromEntries(Array.from({ length: 30 }, (_, k) => [`marchand${k}`, 1])) } : {}),
+        }));
+  st.ads = {
+    'place/annonces': Array.from({ length: 40 }, (_, n) => ({
+      id: `a${n}`, kind: n % 2 ? ('buy' as const) : ('sell' as const), author: n < 3 ? 'riche' : `marchand${n}`, authorName: long, item: w.items[n % w.items.length]!.id, qty: 9999, filled: 1, unitPrice: 99999, text: long.slice(0, 80), createdAt: n, expiresAt: 9e15, collect: n < 3 ? 99 : 0,
+    })),
+  };
+  st.lords = Object.fromEntries(w.buildings.filter((b) => b.modules.some((x) => x.type === 'lordship') && b.id !== 'place').map((b) => [b.id, { player: 'riche', name: long, since: 0, nextTaxAt: 9e15, earned: 9999999, paid: 9999999, missed: 1 }]));
+  for (let n = 0; n < 30; n++) st.players[`marchand${n}`] ??= structuredClone(p);
   return { w, state: st };
 }
 
@@ -62,6 +79,13 @@ test('limites Discord : chaque écran de chaque lieu, joueur riche et Royaume pl
         for (const issue of validateRendered(p.message)) problems.push(`${b.id}/${s.id} (mon échoppe) : ${issue}`);
         p.click('Le marché').choose(/Visiter l’échoppe/, 'marchand1');
         for (const issue of validateRendered(p.message)) problems.push(`${b.id}/${s.id} (visite) : ${issue}`);
+      }
+      // Les annonces : mes annonces, publier (je cherche, par catégorie ; je vends).
+      if (s.blocks.some((x) => x.type === 'widget' && x.widget.kind === 'ads.board')) {
+        for (const step of [() => p.click(/Mes annonces/), () => p.click('Publier une annonce'), () => p.choose(/Catégorie/, p.options(/Catégorie/)[0]!.value), () => p.click('Je vends')]) {
+          step();
+          for (const issue of validateRendered(p.message)) problems.push(`${b.id}/${s.id} (annonces) : ${issue}`);
+        }
       }
     }
   }

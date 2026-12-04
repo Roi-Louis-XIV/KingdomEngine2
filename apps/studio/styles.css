@@ -714,3 +714,4 @@ button.link:hover { text-decoration: underline; }
 @media (max-width: 760px) { .server-grid { grid-template-columns: 1fr; } .server-box .actions { flex-direction: column; } .server-box .actions .btn { width: 100%; } }
 body.mobile .block { padding: 14px; margin: 0 0 14px; }
 body.mobile .btn.block { width: 100%; margin-top: 8px; }
+.gazette-preview { white-space: pre-wrap; background: #0d0d0d; border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: .85rem/1.5 ui-monospace, monospace; max-height: 420px; overflow: auto; }

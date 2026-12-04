@@ -15,6 +15,9 @@ const MODULE_TYPES: { type: ModuleDef['type']; label: string; text: string }[] =
   { type: 'dialogue', label: 'Dialogue', text: 'Un personnage avec des sujets de conversation.' },
   { type: 'dice', label: 'Jeu de dés', text: 'Un duel de dés contre un personnage.' },
   { type: 'stalls', label: 'Échoppes des joueurs', text: 'Chaque joueur bâtit son échoppe ici, y range ses affaires et met en vente ce qu’il veut à son prix : les autres lui achètent même quand il est absent.' },
+  { type: 'contracts', label: 'Commandes du bâtiment', text: 'Quand la réserve passe sous sa cible, le bâtiment publie une commande : un joueur l’accepte, livre depuis son sac et il est payé (prime à la fin). Tu peux aussi poster des commandes à la main (Supervision).' },
+  { type: 'ads', label: 'Petites annonces', text: '« Je cherche 10 lingots », « Je vends 5 épées » : l’argent ou les objets sont mis de côté, les autres répondent même si l’auteur est absent.' },
+  { type: 'lordship', label: 'Seigneurie', text: 'Un joueur achète le titre de seigneur du lieu : il touche une part des ventes (et la taxe du marché des échoppes) et paie un impôt au Roi chaque jour.' },
   { type: 'trade', label: 'Échange entre joueurs', text: 'Deux joueurs présents échangent des objets ou de la monnaie (ou font un cadeau) : tout passe d’un coup à l’acceptation.' },
   { type: 'diceDuel', label: 'Duel de dés entre joueurs', text: 'Deux joueurs présents misent la même somme et lancent leurs dés : le plus gros total gagne tout.' },
   { type: 'activity', label: 'Activités', text: 'Récoltes et travaux temporisés, avec résultats aléatoires et outils.' },
@@ -120,6 +123,12 @@ function defaultModule(type: ModuleDef['type'], b: BuildingDef, w: WorldDef): Mo
       return { type, id, name: 'Échange', emoji: '🤝', currency: cur, expireSec: 60 };
     case 'stalls':
       return { type, id, name: 'Échoppes', emoji: '🏪', currency: cur, buildCost: {}, buildPrice: 20, capacity: 100, maxListings: 3 };
+    case 'contracts':
+      return { type, id, name: 'Commandes', emoji: '📜', inventory: inv, currency: cur, batch: 20, maxOpen: 4, bonusPercent: 20, holdMinutes: 120, expireHours: 48 };
+    case 'ads':
+      return { type, id, name: 'Petites annonces', emoji: '📌', currency: cur, maxPerPlayer: 3, durationHours: 72 };
+    case 'lordship':
+      return { type, id, name: 'Seigneurie', emoji: '👑', currency: cur, price: 200, tax: 20, periodHours: 24, sharePercent: 10, graceMissed: 1 };
     case 'activity':
       return { type, id, name: 'Activités', activities: [newActivity(w, [])] };
     case 'combat': {
@@ -696,6 +705,63 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
         ),
         stallLevelsEditor(w, m, changed),
       );
+    case 'contracts':
+      return h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, 'Quand un objet de la réserve passe sous sa cible (onglet de la réserve), une commande est publiée (annoncée dans le salon d’annonces). Un joueur l’accepte : elle lui est réservée le temps indiqué. Il livre depuis son sac, en une ou plusieurs fois, et il est payé à chaque livraison ; une prime récompense qui la termine. Repères de quête : « contract:deliver », « contract:done ». Widget : « Commandes du bâtiment ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), selectField('Réserve à remplir', m.inventory, b.modules.filter((x) => x.type === 'inventory').map((x) => ({ value: x.id, label: x.name })), (v) => ((m.inventory = v), changed())), selectField('Monnaie payée', m.currency, opts.stats(w), (v) => ((m.currency = v), changed()))),
+        h(
+          'div',
+          { class: 'row-fields' },
+          h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Commandes automatiques sous la cible'), h('select', { class: 'input', onchange: (e: Event) => ((e.target as HTMLSelectElement).value === 'non' ? (m.auto = false) : delete m.auto, changed()) }, h('option', { value: 'oui', selected: m.auto !== false }, 'Oui'), h('option', { value: 'non', selected: m.auto === false }, 'Non (seulement à la main)'))),
+          field(m, 'batch', { label: 'Objets au plus par commande', type: 'number', min: 1 }, changed),
+          field(m, 'maxOpen', { label: 'Commandes ouvertes au plus', type: 'number', min: 1, max: 12 }, changed),
+        ),
+        h(
+          'div',
+          { class: 'row-fields' },
+          field(m, 'priceFactor', { label: 'Prix = valeur de l’objet × (défaut 1,5)', type: 'number', min: 0, step: 0.1 }, changed),
+          field(m, 'bonusPercent', { label: 'Prime à la fin (% du total)', type: 'number', min: 0, max: 500 }, changed),
+          field(m, 'holdMinutes', { label: 'Minutes pour livrer après avoir accepté', type: 'number', min: 5 }, changed),
+          field(m, 'expireHours', { label: 'Heures avant qu’une commande disparaisse', type: 'number', min: 1 }, changed),
+        ),
+        h('h3', null, 'Prix fixés à la main (par objet livré)'),
+        qtyMapEditor(w, (m.prices ??= {}), changed, { qty: 'Prix', add: '+ Fixer le prix d’un objet…' }),
+      );
+    case 'ads':
+      return h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, '« Je cherche » : l’argent (quantité × prix) est mis de côté à la publication ; qui fournit l’objet est payé tout de suite, et les objets attendent l’auteur dans « Mes annonces ». « Je vends » : les objets sont mis de côté ; qui achète paie l’auteur tout de suite. À l’expiration, ce qui reste revient à l’auteur. Un bouton permet d’écrire à l’auteur en message privé. Repères : « ad:post », « ad:fill ». Widget : « Petites annonces ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), selectField('Monnaie', m.currency, opts.stats(w), (v) => ((m.currency = v), changed())), field(m, 'maxPerPlayer', { label: 'Annonces en cours par joueur', type: 'number', min: 1, max: 10 }, changed), field(m, 'durationHours', { label: 'Durée d’une annonce (heures)', type: 'number', min: 1 }, changed)),
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Catégories qu’on ne peut pas annoncer (séparées par des virgules)'), h('input', { class: 'input', value: (m.excludeCategories ?? []).join(', '), onchange: (e: Event) => {
+          const list = (e.target as HTMLInputElement).value.split(',').map((x) => x.trim()).filter(Boolean);
+          list.length ? (m.excludeCategories = list) : delete m.excludeCategories;
+          changed();
+        } })),
+      );
+    case 'lordship':
+      return h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, 'Un joueur achète le titre (l’argent va au Roi). Le seigneur touche une part de chaque vente de la boutique du lieu, et toute la taxe du marché si le lieu a des échoppes. Il paie l’impôt du Roi à chaque période ; impayé trop souvent, il perd son titre. Un joueur ne peut tenir qu’un nombre limité de titres. Condition : {building.lord} donne le nom du seigneur dans les textes ; condition « Être seigneur ». Repère : « lord:claim ». Widget : « Seigneurie ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), field(m, 'title', { label: `Titre (défaut « Seigneur de ${b.name} »)` }, changed), selectField('Monnaie', m.currency, opts.stats(w), (v) => ((m.currency = v), changed()))),
+        h(
+          'div',
+          { class: 'row-fields' },
+          field(m, 'price', { label: 'Prix du titre', type: 'number', min: 0 }, changed),
+          field(m, 'tax', { label: 'Impôt du Roi', type: 'number', min: 0 }, changed),
+          field(m, 'periodHours', { label: 'Toutes les (heures)', type: 'number', min: 1 }, changed),
+          field(m, 'sharePercent', { label: 'Part des ventes (%)', type: 'number', min: 0, max: 100 }, changed),
+          field(m, 'graceMissed', { label: 'Impayés tolérés', type: 'number', min: 0, max: 10 }, changed),
+          field(m, 'maxPerPlayer', { label: 'Titres au plus par joueur', type: 'number', min: 1, max: 10 }, changed),
+        ),
+        h('h3', null, 'Matériaux à fournir en plus du prix'),
+        qtyMapEditor(w, (m.costs ??= {}), changed, { qty: 'Quantité', add: '+ Ajouter un matériau…' }),
+        h('h3', null, 'Titre réservé à… (facultatif)'),
+        conditionEditor(w, b, m.when, (c) => (c ? (m.when = c) : delete m.when, changed())),
+      );
     case 'trade':
       return h(
         'div',
@@ -938,6 +1004,9 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'diceDuel', label: 'Duel de dés entre joueurs', needs: 'diceDuel' },
   { kind: 'trade', label: 'Échange entre joueurs', needs: 'trade' },
   { kind: 'stalls.market', label: 'Échoppes des joueurs (la sienne et le marché)', needs: 'stalls' },
+  { kind: 'contracts.board', label: 'Commandes du bâtiment', needs: 'contracts' },
+  { kind: 'ads.board', label: 'Petites annonces', needs: 'ads' },
+  { kind: 'lordship.manor', label: 'Seigneurie (titre, revenus, impôt)', needs: 'lordship' },
   { kind: 'combat.arena', label: 'Arène de combat', needs: 'combat' },
   { kind: 'activity.board', label: 'Tableau des activités', needs: 'activity' },
   { kind: 'objective.board', label: 'Objectif collectif', needs: 'objective' },
@@ -983,6 +1052,12 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, trade: mod('trade') };
     case 'stalls.market':
       return { kind, stalls: mod('stalls') };
+    case 'contracts.board':
+      return { kind, contracts: mod('contracts') };
+    case 'ads.board':
+      return { kind, ads: mod('ads') };
+    case 'lordship.manor':
+      return { kind, lordship: mod('lordship') };
     case 'map':
     case 'map.book':
     case 'building.upgrade':
@@ -1057,7 +1132,7 @@ function screensTab(w: WorldDef, b: BuildingDef, changed: () => void, sounds: st
   return box;
 }
 
-const MODULE_KEYS: Record<string, ModuleDef['type']> = { shop: 'shop', production: 'production', dialogue: 'dialogue', dice: 'dice', diceDuel: 'diceDuel', buyback: 'buyback', activity: 'activity', objective: 'objective', combat: 'combat' };
+const MODULE_KEYS: Record<string, ModuleDef['type']> = { shop: 'shop', production: 'production', dialogue: 'dialogue', dice: 'dice', diceDuel: 'diceDuel', buyback: 'buyback', activity: 'activity', objective: 'objective', combat: 'combat', stalls: 'stalls', contracts: 'contracts', ads: 'ads', lordship: 'lordship' };
 
 /** Réglages d'un widget : module utilisé et écrans de destination. */
 function widgetEditor(b: BuildingDef, wd: WidgetDef, changed: () => void): HTMLElement | null {

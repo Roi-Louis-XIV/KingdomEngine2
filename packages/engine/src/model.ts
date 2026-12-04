@@ -55,7 +55,9 @@ export type Condition =
   /** Recette ou plan connu (du joueur, ou du Royaume pour un savoir partagé). */
   | { type: 'knows'; knowledge: Id }
   /** Quête du Royaume accomplie (pour tout le monde). */
-  | { type: 'royalQuest'; quest: Id };
+  | { type: 'royalQuest'; quest: Id }
+  /** Le joueur est seigneur de ce bâtiment (ou d'un lieu quelconque si building est omis). */
+  | { type: 'lord'; building?: Id };
 
 // ---------------------------------------------------------------------------
 // Actions : exécutées dans une transaction atomique (tout ou rien)
@@ -293,6 +295,8 @@ export interface WorldDef {
    * travaux, recettes de production, articles et chantiers à ceux qui les connaissent.
    */
   knowledge?: KnowledgeDef[];
+  /** Gazette du Royaume publiée chaque jour sur Discord. */
+  gazette?: GazetteDef;
   buildings: BuildingDef[];
 }
 
@@ -795,7 +799,110 @@ export type ModuleDef =
   | ActivityModule
   | ObjectiveModule
   | CombatModule
-  | StallsModule;
+  | StallsModule
+  | ContractsModule
+  | AdsModule
+  | LordshipModule;
+
+/**
+ * Commandes de réapprovisionnement : quand un objet de la réserve du bâtiment passe sous sa cible,
+ * le bâtiment publie une commande (« 20 bûches pour 3 écus pièce »). Un joueur l'accepte, livre depuis son sac
+ * (payé à chaque livraison), et touche une prime en la terminant. Le Studio peut aussi poster des commandes à la main.
+ */
+export interface ContractsModule {
+  type: 'contracts';
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Réserve du bâtiment à réapprovisionner (ses cibles déclenchent les commandes). */
+  inventory: Id;
+  currency: Id;
+  /** Commandes automatiques sous la cible (défaut : oui). */
+  auto?: boolean;
+  /** Prix payé par objet livré (sinon : valeur de l'objet × priceFactor, au moins 1). */
+  prices?: Record<Id, number>;
+  /** Défaut 1,5. */
+  priceFactor?: number;
+  /** Quantité au plus par commande automatique (défaut 20). */
+  batch?: number;
+  /** Commandes ouvertes au plus en même temps (défaut 4). */
+  maxOpen?: number;
+  /** Prime versée à qui termine la commande, en % de son total (défaut 20). */
+  bonusPercent?: number;
+  /** Minutes pour livrer une fois la commande acceptée (défaut 120) ; ensuite elle redevient libre. */
+  holdMinutes?: number;
+  /** Heures avant qu'une commande que personne ne termine disparaisse (défaut 48). */
+  expireHours?: number;
+}
+
+/**
+ * Petites annonces entre joueurs : « je cherche 10 lingots » (l'argent est mis de côté à la publication)
+ * ou « je vends 5 épées » (les objets sont mis de côté). Les autres y répondent même si l'auteur est absent ;
+ * une annonce expire après `durationHours` et ce qui reste revient à son auteur.
+ */
+export interface AdsModule {
+  type: 'ads';
+  id: Id;
+  name: string;
+  emoji?: string;
+  currency: Id;
+  /** Annonces en cours au plus par joueur (défaut 3). */
+  maxPerPlayer?: number;
+  /** Durée d'une annonce en heures (défaut 72). */
+  durationHours?: number;
+  /** Catégories d'objets qu'on ne peut ni chercher ni vendre (titres…). */
+  excludeCategories?: string[];
+}
+
+/**
+ * Seigneurie : un joueur achète le titre de seigneur du bâtiment (l'argent va au Roi). Il touche une part de
+ * chaque vente du lieu (boutique) et la taxe du marché des échoppes, et paie un impôt au Roi à chaque période.
+ * Impôt impayé plus de `graceMissed` fois de suite : il perd son titre.
+ */
+export interface LordshipModule {
+  type: 'lordship';
+  id: Id;
+  name: string;
+  emoji?: string;
+  currency: Id;
+  /** Titre affiché (défaut « Seigneur de <bâtiment> »). */
+  title?: string;
+  /** Prix du titre (versé au Roi) et matériaux éventuels. */
+  price: number;
+  costs?: Record<Id, number>;
+  /** Impôt dû au Roi à chaque période. */
+  tax: number;
+  /** Durée d'une période en heures (défaut 24). */
+  periodHours?: number;
+  /** Part des ventes de la boutique du lieu versée au seigneur, en % (défaut 10). */
+  sharePercent?: number;
+  /** Impôts impayés tolérés avant de perdre le titre (défaut 1). */
+  graceMissed?: number;
+  /** Seigneuries au plus par joueur, tous lieux confondus (défaut 1). */
+  maxPerPlayer?: number;
+  /** Titre réservé à… (niveau, quête…). */
+  when?: Condition;
+}
+
+/**
+ * Gazette du Royaume : chaque jour à l'heure dite, un récit de la journée (nouvelles, habitants à l'honneur,
+ * chiffres) est publié dans le salon de la gazette (créé automatiquement sur Discord).
+ */
+export interface GazetteDef {
+  /** Défaut : oui. */
+  enabled?: boolean;
+  /** Heure de publication, de 0 à 23 (défaut 20), dans le fuseau du monde. */
+  hour?: number;
+  /** Titre (défaut « 📰 La Gazette du Royaume »). */
+  title?: string;
+  /** Texte d'ouverture et de fin ({date} = date du jour). */
+  intro?: string;
+  outro?: string;
+  /** Nom du salon Discord (défaut « la-gazette-du-royaume »). */
+  channel?: string;
+  /** Pas d'édition les jours sans nouvelles (défaut : oui). */
+  skipQuiet?: boolean;
+}
 
 /**
  * Échoppes des joueurs : chacun peut bâtir la sienne dans le lieu, y ranger ses affaires (en plus de son sac) et
@@ -1167,6 +1274,12 @@ export type WidgetDef =
   | { kind: 'trade'; trade: Id; accent?: number }
   /** Échoppes des joueurs : la sienne (ranger, vendre) et le marché (acheter aux autres). */
   | { kind: 'stalls.market'; stalls: Id; accent?: number }
+  /** Commandes de réapprovisionnement du bâtiment (module contracts). */
+  | { kind: 'contracts.board'; contracts: Id; accent?: number }
+  /** Petites annonces entre joueurs (module ads). */
+  | { kind: 'ads.board'; ads: Id; accent?: number }
+  /** Seigneurie du bâtiment : titre, revenus, impôt du Roi (module lordship). */
+  | { kind: 'lordship.manor'; lordship: Id; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */

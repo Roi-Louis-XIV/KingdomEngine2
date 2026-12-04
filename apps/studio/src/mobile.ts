@@ -10,6 +10,7 @@ import { state, server, can, selectServer } from './store.ts';
 import { stripMd } from './pages/overview.ts';
 import { isNew, grantAccess, acceptRequest, serverBox } from './pages/admin.ts';
 import { draft, publish } from './store.ts';
+import { drawGazette } from './pages/discord.ts';
 
 const VIEW_KEY = 'ke-vue';
 const narrow = matchMedia('(max-width: 760px)');
@@ -219,6 +220,11 @@ async function serverPage(main: HTMLElement): Promise<Cleanup> {
         checks,
       ),
     );
+  }
+  if (can('manager')) {
+    const gz = h('section', { class: 'block' });
+    void drawGazette(gz, s.id, true);
+    cards.push(gz);
   }
   clear(main, h('h1', { class: 'm-h1' }, 'Serveur'), cards.length ? cards : h('p', { class: 'm-muted' }, 'Rien à régler ici avec ton rôle.'));
 }

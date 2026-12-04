@@ -46,6 +46,7 @@ import {
   channelTokens,
   type Overwrite,
 } from './access.ts';
+import { splitMessage } from './split.ts';
 
 const EPHEMERAL = 64;
 /** Un jeton d'interaction Discord vit 15 minutes : au-delà, on ne peut plus modifier ni effacer l'interface. */
@@ -135,6 +136,8 @@ export class CoreBot implements DiscordBridge {
           if (e.type === 'player.goto') void this.goto(sig.serverId, e.player, e.building).catch((err) => console.warn('Déplacement vocal :', err.message));
           // Message privé demandé par le joueur (vente dans son échoppe…) : jamais bloquant, MP fermés = tant pis.
           if (e.type === 'player.dm') void this.dm(sig.serverId, e.player, e.text).catch((err) => console.warn('Message privé :', err.message));
+          // Gazette du Royaume : publiée dans son salon, créé s'il manque.
+          if (e.type === 'gazette') void this.postGazette(sig.serverId, e.text, e.channel).catch((err) => console.warn('Gazette :', err.message));
         }
     });
     await c.login(this.token);
@@ -258,7 +261,36 @@ export class CoreBot implements DiscordBridge {
       out[b.id] = { text, voice };
     }
     this.platform.setSetting(serverId, 'discord.categories', categories);
+    if (world.gazette && world.gazette.enabled !== false) await this.ensureGazette(g, serverId, world.gazette.channel ?? 'la-gazette-du-royaume');
     return out;
+  }
+
+  /**
+   * Salon de la gazette : lisible par tous, en lecture seule. Retrouvé par son identifiant, sinon par son nom,
+   * sinon créé (dans la catégorie d'accueil du monde s'il y en a une).
+   */
+  private async ensureGazette(g: Guild, serverId: string, name: string): Promise<string> {
+    const known = this.platform.setting<string | null>(serverId, 'discord.gazetteChannel', null);
+    const found = (known && g.channels.cache.get(known)) || g.channels.cache.find((c) => c.type === ChannelType.GuildText && c.name === name);
+    if (found) {
+      this.platform.setSetting(serverId, 'discord.gazetteChannel', found.id);
+      return found.id;
+    }
+    const welcome = this.platform.setting<string | null>(serverId, 'discord.category', null);
+    const parent = welcome && g.channels.cache.get(welcome)?.type === ChannelType.GuildCategory ? welcome : undefined;
+    const ch = await g.channels.create({ name, type: ChannelType.GuildText, parent, topic: 'Chaque soir, le récit de la journée dans le Royaume.', permissionOverwrites: this.resolve(g, oathChannelOverwrites(g.roles.everyone.id, this.client.user!.id)), reason: 'KingdomEngine : salon de la gazette' });
+    this.platform.setSetting(serverId, 'discord.gazetteChannel', ch.id);
+    return ch.id;
+  }
+
+  /** Publie une édition de la gazette, découpée en messages de moins de 2000 caractères. */
+  private async postGazette(serverId: string, text: string, name: string) {
+    const g = this.guildOf(serverId);
+    if (!g || !this.client.isReady()) return;
+    const id = await this.ensureGazette(g, serverId, name);
+    const ch = g.channels.cache.get(id);
+    if (!ch?.isTextBased() || !('send' in ch)) return;
+    for (const part of splitMessage(this.links(serverId, text), 1900)) await ch.send({ content: part, allowedMentions: { parse: [] } });
   }
 
   private resolve(_g: Guild, list: Overwrite[]): OverwriteResolvable[] {
@@ -472,6 +504,10 @@ export class CoreBot implements DiscordBridge {
     }
     out.push(missing ? { level: 'warning', label: `${missing} lieu(x) sans salons`, detail: 'Discord & voix → Créer les salons.' } : { level: 'ok', label: 'Chaque lieu a son salon texte et son salon vocal' });
     out.push(open ? { level: 'warning', label: `${open} salon(s) texte ouvert(s) à un rôle`, detail: 'Discord & voix → « Remettre les salons en ordre » les referme.' } : { level: 'ok', label: 'Salons texte fermés : seuls les joueurs présents en vocal les voient' });
+    if (engine.world.gazette && engine.world.gazette.enabled !== false) {
+      const gid = this.platform.setting<string | null>(serverId, 'discord.gazetteChannel', null);
+      out.push(gid && g.channels.cache.has(gid) ? { level: 'ok', label: 'Salon de la gazette prêt' } : { level: 'warning', label: 'Salon de la gazette pas encore créé', detail: 'Il sera créé à la première édition, ou tout de suite avec « Créer les salons ».' });
+    }
     if (this.lastError) out.push({ level: 'warning', label: 'Dernière erreur du bot', detail: this.lastError });
     return out;
   }
@@ -965,3 +1001,4 @@ export class CoreBot implements DiscordBridge {
     void this.client.destroy();
   }
 }
+

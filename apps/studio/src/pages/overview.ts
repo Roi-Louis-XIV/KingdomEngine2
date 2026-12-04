@@ -1,5 +1,5 @@
-import { h, clear, ago, toast, emptyState, modal, selectField } from '../ui.ts';
-import { get, post } from '../api.ts';
+import { h, clear, ago, toast, emptyState, modal, selectField, confirmDialog } from '../ui.ts';
+import { del, get, post } from '../api.ts';
 import { can, server } from '../store.ts';
 import { go } from '../main.ts';
 
@@ -11,6 +11,42 @@ export async function overviewPage(main: HTMLElement) {
   let alive = true;
 
   /** Remettre du stock (ou en retirer) dans une réserve de bâtiment. */
+  /** Poster une commande à la main (tableau des commandes du bâtiment). */
+  const postContract = async (b: any, module: string) => {
+    const w = (await get(`/api/servers/${s.id}/world`)).world;
+    const items = (w?.items ?? []).map((i: any) => ({ value: i.id, label: `${i.emoji ?? ''} ${i.name}`.trim() }));
+    const f = { item: items[0]?.value ?? '', qty: 10, price: '', note: '' };
+    modal(
+      `Nouvelle commande · ${b.name}`,
+      h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, 'Elle s’affiche au tableau des commandes du bâtiment et est annoncée. Le joueur qui la remplit est payé à chaque livraison, plus la prime.'),
+        selectField('Objet', f.item, items, (v) => (f.item = v)),
+        h(
+          'div',
+          { class: 'row-fields' },
+          h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Quantité'), h('input', { type: 'number', min: 1, value: '10', oninput: (e: Event) => (f.qty = Number((e.target as HTMLInputElement).value)) })),
+          h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Prix par objet (vide = automatique)'), h('input', { type: 'number', min: 0, oninput: (e: Event) => (f.price = (e.target as HTMLInputElement).value) })),
+        ),
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Un mot (facultatif)'), h('input', { maxlength: 200, placeholder: 'Ex. pour la fête de la moisson', oninput: (e: Event) => (f.note = (e.target as HTMLInputElement).value) })),
+      ),
+      [
+        {
+          label: 'Poster la commande',
+          onclick: async (close) => {
+            close();
+            try {
+              toast((await post(`/api/servers/${s.id}/buildings/${b.id}/contracts`, { module, item: f.item, qty: Math.trunc(f.qty), unitPrice: f.price, note: f.note })).summary);
+              await draw();
+            } catch (e) {
+              toast((e as Error).message, 'error');
+            }
+          },
+        },
+      ],
+    );
+  };
   const restock = async (b: any, inv: any, item?: { item: string; name: string; qty: number }) => {
     let items: { value: string; label: string }[] = [];
     if (!item) {
@@ -217,6 +253,55 @@ export async function overviewPage(main: HTMLElement) {
                         ),
                       )
                     : null,
+                  b.lord
+                    ? h(
+                        'div',
+                        { class: 'objective-line' },
+                        h('span', null, `👑 Seigneur : ${b.lord.name}`),
+                        h('small', { class: 'muted' }, `depuis ${ago(b.lord.since)} · gagné ${b.lord.earned} · impôts payés ${b.lord.paid}${b.lord.missed ? ` · ⚠️ ${b.lord.missed} impayé(s)` : ''}`),
+                        can('manager')
+                          ? h('button', { class: 'btn small ghost', onclick: async () => {
+                              if (!(await confirmDialog('Retirer le titre ?', `${b.lord.name} ne sera plus seigneur de ${b.name}. Le prix du titre n’est pas rendu.`, 'Retirer le titre'))) return;
+                              try {
+                                toast((await del(`/api/servers/${s.id}/buildings/${b.id}/lord`)).summary);
+                                await draw();
+                              } catch (e) {
+                                toast((e as Error).message, 'error');
+                              }
+                            } }, 'Retirer le titre')
+                          : null,
+                      )
+                    : null,
+                  (b.contracts ?? []).map((c: any) =>
+                    h(
+                      'details',
+                      { class: 'stock', open: c.list.length > 0 },
+                      h('summary', null, `📜 Commandes `, h('span', { class: 'muted' }, `${c.list.length} en cours`)),
+                      h(
+                        'ul',
+                        { class: 'plain' },
+                        c.list.map((x: any) =>
+                          h(
+                            'li',
+                            null,
+                            h('b', null, `${x.qty - x.delivered} ${x.itemName ?? x.item}`),
+                            h('span', { class: 'muted small' }, ` · ${x.delivered}/${x.qty} livrés · ${x.unitPrice} pièce${x.bonus ? ` + prime ${x.bonus}` : ''}${x.holderName ? ` · prise par ${x.holderName}` : ''}${x.origin === 'studio' ? ' · postée à la main' : ''}`),
+                            can('manager')
+                              ? h('button', { class: 'btn small ghost', onclick: async () => {
+                                  try {
+                                    toast((await del(`/api/servers/${s.id}/buildings/${b.id}/contracts/${c.module}/${x.id}`)).summary);
+                                    await draw();
+                                  } catch (e) {
+                                    toast((e as Error).message, 'error');
+                                  }
+                                } }, 'Retirer')
+                              : null,
+                          ),
+                        ),
+                      ),
+                      can('manager') ? h('button', { class: 'btn small', onclick: () => void postContract(b, c.module) }, '＋ Poster une commande') : null,
+                    ),
+                  ),
                   b.stocks.map((inv: any) =>
                     h(
                       'details',

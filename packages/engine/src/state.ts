@@ -31,6 +31,8 @@ export interface PlayerState {
   known?: Id[];
   /** Compteur de tirages : les propositions du panneau en dépendent (stables d'un affichage à l'autre). */
   questDraws?: number;
+  /** Quêtes déjà proposées dans le tour en cours (tirage sans remise). */
+  questSeen?: Id[];
   /** Instant du dernier nouveau tirage demandé. */
   questRerollAt?: number;
   /** Combat en cours contre une créature (un seul à la fois). */
@@ -140,6 +142,86 @@ export interface WorldState {
   map?: WorldMapState;
   /** Propositions d'échange en attente de réponse (rien n'est transféré avant l'acceptation). */
   trades?: Record<Id, TradeState>;
+  /** Compteur d'identifiants (commandes, annonces). */
+  seq?: number;
+  /** Commandes de réapprovisionnement, par module (`${bâtiment}/${module}`). */
+  contracts?: Record<string, ContractState[]>;
+  /** Petites annonces, par module (`${bâtiment}/${module}`). */
+  ads?: Record<string, AdState[]>;
+  /** Seigneurs, par bâtiment. */
+  lords?: Record<Id, LordState>;
+  /** Trésor du Roi : titres vendus et impôts perçus. */
+  treasury?: number;
+  /** Gazette : ce qui s'est passé depuis la dernière édition. */
+  gazette?: GazetteState;
+}
+
+export interface ContractState {
+  id: Id;
+  item: Id;
+  qty: number;
+  delivered: number;
+  /** Payé par objet livré. */
+  unitPrice: number;
+  /** Prime à qui termine. */
+  bonus: number;
+  createdAt: number;
+  expiresAt: number;
+  /** auto : réserve sous sa cible ; studio : posté à la main. */
+  origin: 'auto' | 'studio';
+  note?: string;
+  /** Joueur qui a accepté la commande, jusqu'à `heldUntil`. */
+  holder?: Id;
+  holderName?: string;
+  heldUntil?: number;
+  doneAt?: number;
+  /** Livreurs (pour la gazette et l'affichage). */
+  by?: Record<Id, number>;
+}
+
+export interface AdState {
+  id: Id;
+  kind: 'buy' | 'sell';
+  author: Id;
+  authorName: string;
+  item: Id;
+  /** Quantité annoncée et quantité déjà échangée. */
+  qty: number;
+  filled: number;
+  unitPrice: number;
+  text?: string;
+  createdAt: number;
+  expiresAt: number;
+  /** Annonce close (expirée, retirée ou complète) : il reste peut-être de quoi récupérer. */
+  closed?: boolean;
+  /** Objets qui attendent l'auteur (reçus pour une recherche, invendus d'une vente). */
+  collect?: number;
+}
+
+export interface LordState {
+  player: Id;
+  name: string;
+  since: number;
+  nextTaxAt: number;
+  /** Gagné et payé en tout, impôts impayés d'affilée. */
+  earned: number;
+  paid: number;
+  missed: number;
+}
+
+export interface GazetteState {
+  since: number;
+  /** Jour local (AAAA-MM-JJ) de la dernière édition. */
+  lastDay?: string;
+  lastAt?: number;
+  /** Nouvelles du jour (annonces publiques). */
+  news: { at: number; text: string }[];
+  /** Ce qu'a fait chaque joueur : bâtir, explorer, vendre… */
+  acts: Record<Id, Record<string, number>>;
+  names: Record<Id, string>;
+  /** Monnaie échangée sur le marché et dans les annonces, impôts perçus. */
+  sales?: number;
+  taxes?: number;
 }
 
 export interface TradeState {

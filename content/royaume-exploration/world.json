@@ -4068,6 +4068,102 @@
         "description": "Mets en vente ce que tu trouves : les autres t’achètent même quand tu n’es pas là."
       },
       {
+        "id": "q23",
+        "name": "Le bon fournisseur",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "commande",
+            "kind": "count",
+            "label": "Remplir une commande",
+            "tags": [
+              "contract:done"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Place du village → 📜 Commandes du village : accepte une commande, livre-la depuis ton sac."
+      },
+      {
+        "id": "q24",
+        "name": "Avis à la population",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "annonce",
+            "kind": "count",
+            "label": "Publier une petite annonce",
+            "tags": [
+              "ad:post"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Place du village → 📌 Petites annonces : « je cherche » ou « je vends »."
+      },
+      {
+        "id": "q25",
+        "name": "Au service du village",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "livrer",
+            "kind": "count",
+            "label": "Livrer 40 objets aux commandes",
+            "tags": [
+              "contract:deliver"
+            ],
+            "target": 40
+          }
+        ],
+        "rewards": [],
+        "description": "Les commandes des lieux paient chaque livraison, et une prime à qui les termine."
+      },
+      {
+        "id": "q26",
+        "name": "Répondre à l’appel",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "repondre",
+            "kind": "count",
+            "label": "Répondre à 5 objets de petites annonces",
+            "tags": [
+              "ad:fill"
+            ],
+            "target": 5
+          }
+        ],
+        "rewards": [],
+        "description": "Fournis ce que les autres cherchent, ou achète ce qu’ils vendent."
+      },
+      {
+        "id": "q27",
+        "name": "Monseigneur",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "titre",
+            "kind": "count",
+            "label": "Devenir seigneur d’un lieu",
+            "tags": [
+              "lord:claim"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Chaque lieu qui vend a son titre de seigneur (👑 Seigneurie) : une part des ventes, un impôt au Roi chaque jour.",
+        "unique": true
+      },
+      {
         "id": "q14",
         "name": "Bâtisseur du Royaume",
         "giver": "Le Roi",
@@ -4483,6 +4579,12 @@
       "description": "Tresser des herbes solides, renforcées d’une plume."
     }
   ],
+  "gazette": {
+    "hour": 20,
+    "intro": "*Oyez, oyez, habitants du Royaume ! Voici ce qui s’est dit et fait en ce {date}.*",
+    "outro": "-# La gazette paraît chaque soir à 20 h. Vos exploits feront peut-être la une de demain !",
+    "channel": "la-gazette-du-royaume"
+  },
   "map": {
     "width": 15,
     "height": 15,
@@ -6013,6 +6115,45 @@
               "maxListings": 15
             }
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes du village",
+          "emoji": "📜",
+          "inventory": "reserve",
+          "currency": "ecus",
+          "batch": 20,
+          "maxOpen": 4,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "ads",
+          "id": "annonces",
+          "name": "Petites annonces",
+          "emoji": "📌",
+          "currency": "ecus",
+          "maxPerPlayer": 3,
+          "durationHours": 72,
+          "excludeCategories": [
+            "Titres"
+          ]
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Place",
+          "currency": "ecus",
+          "price": 300,
+          "tax": 25,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -6122,6 +6263,36 @@
                 },
                 {
                   "type": "section",
+                  "text": "**📌 Petites annonces**\nJe cherche, je vends : on te répond même quand tu n’es pas là",
+                  "button": {
+                    "label": "Annonces",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "annonces"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
+                  "text": "**📜 Commandes du village**\nLa réserve manque de quelque chose ? Livre-le et sois payé",
+                  "button": {
+                    "label": "Commandes",
+                    "rule": {
+                      "onSuccess": {
+                        "goto": "commandes"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "section",
                   "text": "**🔨 Améliorer la Place**\nUne réserve plus grande, des charrettes chez le colporteur",
                   "button": {
                     "label": "Améliorer",
@@ -6159,6 +6330,14 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "stock"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 },
@@ -6212,6 +6391,144 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "annonces",
+          "name": "Petites annonces",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "ads.board",
+                "ads": "annonces",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "annonces"
                     }
                   }
                 }
@@ -12350,6 +12667,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "reserve",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Taverne",
+          "currency": "ecus",
+          "price": 250,
+          "tax": 20,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -12764,6 +13108,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -13912,6 +14277,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 8936500
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 8936500
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }
@@ -15480,6 +15937,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "etal",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Mine",
+          "currency": "ecus",
+          "price": 120,
+          "tax": 10,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -15913,6 +16397,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -16795,6 +17300,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 5989488
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 5989488
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }
@@ -21286,6 +21883,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "etal",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Forge",
+          "currency": "ecus",
+          "price": 200,
+          "tax": 15,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -21724,6 +22348,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -22725,6 +23370,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 10107677
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 10107677
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }
@@ -24089,6 +24826,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "etal",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Forêt",
+          "currency": "ecus",
+          "price": 120,
+          "tax": 10,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -24431,6 +25195,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -25103,6 +25888,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 4156229
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 4156229
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }
@@ -26299,6 +27176,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "etal",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur de la Ferme",
+          "currency": "ecus",
+          "price": 120,
+          "tax": 10,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -26618,6 +27522,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -27209,6 +28134,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 11570479
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 11570479
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }
@@ -27884,6 +28901,33 @@
           "excludeCategories": [
             "Titres"
           ]
+        },
+        {
+          "type": "contracts",
+          "id": "commandes",
+          "name": "Commandes",
+          "emoji": "📜",
+          "inventory": "etal",
+          "currency": "ecus",
+          "batch": 15,
+          "maxOpen": 3,
+          "bonusPercent": 25,
+          "holdMinutes": 120,
+          "expireHours": 48
+        },
+        {
+          "type": "lordship",
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "emoji": "👑",
+          "title": "Seigneur du Pont",
+          "currency": "ecus",
+          "price": 150,
+          "tax": 12,
+          "periodHours": 24,
+          "sharePercent": 10,
+          "graceMissed": 1,
+          "maxPerPlayer": 1
         }
       ],
       "screens": [
@@ -28211,6 +29255,27 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "📜 Commandes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
+                    }
+                  }
+                },
+                {
+                  "label": "👑 Seigneurie",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
                     }
                   }
                 }
@@ -28865,6 +29930,98 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seigneurie",
+          "name": "Seigneurie",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "lordship.manor",
+                "lordship": "seigneurie",
+                "accent": 3894927
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "seigneurie"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "commandes",
+          "name": "Commandes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "contracts.board",
+                "contracts": "commandes",
+                "accent": 3894927
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "commandes"
                     }
                   }
                 }

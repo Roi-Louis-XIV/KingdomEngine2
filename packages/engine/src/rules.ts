@@ -40,7 +40,9 @@ export type EngineEvent =
   /** Le joueur entre dans un bâtiment de sa case : le bot le déplace dans son salon vocal. */
   | { type: 'player.goto'; player: Id; building: Id }
   /** Message privé à un joueur (vente dans son échoppe…), s'il l'a demandé. */
-  | { type: 'player.dm'; player: Id; text: string };
+  | { type: 'player.dm'; player: Id; text: string }
+  /** Édition de la gazette du Royaume, à publier dans son salon (créé s'il manque). */
+  | { type: 'gazette'; text: string; channel: string };
 
 export type Change =
   | { kind: 'stat'; stat: Id; before: number; after: number }
@@ -294,6 +296,12 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
       return { ok, reason: ok ? `${name} est construit` : `${name} n’est pas encore construit` };
     }
+    case 'lord': {
+      const lords = Object.entries(ctx.state.lords ?? {}).filter(([, l]) => l.player === ctx.playerId);
+      const ok = c.building ? lords.some(([b]) => b === c.building) : lords.length > 0;
+      const bname = c.building ? (w.buildings.find((b) => b.id === c.building)?.name ?? c.building) : undefined;
+      return { ok, reason: ok ? 'seigneur' : bname ? `il faut être seigneur de ${bname}` : 'il faut être seigneur d’un lieu' };
+    }
     case 'royalQuest': {
       const ok = !!ctx.state.royal?.[c.quest];
       const name = w.quests?.royal?.find((q) => q.id === c.quest)?.name ?? c.quest;
@@ -369,6 +377,8 @@ function resolvePath(ctx: Ctx, parts: string[]): string | number | undefined {
     }
     case 'building': {
       if (a === 'name') return ctx.building.name;
+      // Seigneur du lieu : {building.lord} (« personne » s'il n'y en a pas).
+      if (a === 'lord') return ctx.state.lords?.[ctx.building.id]?.name ?? 'personne';
       // Niveau d'amélioration : {building.level}, {building.levels} (niveau maximal), {building.levelName}.
       const lvl = buildingLevel(ctx.state, ctx.building.id);
       if (a === 'level') return lvl;

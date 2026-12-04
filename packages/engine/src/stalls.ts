@@ -10,6 +10,7 @@ import type { StallState } from './state.ts';
 import type { RButton, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, findItem, itemName } from './rules.ts';
 import { questTag } from './quests.ts';
+import { lordIncome } from './lords.ts';
 import type { ModalRequest } from './map.ts';
 
 export interface StallsEnv {
@@ -360,6 +361,10 @@ export function handleStalls(env: StallsEnv, m: StallsModule, verb: string, arg:
         questTag({ ...ctx, playerId: owner, player: seller }, 'stall:sell', n);
       }
       s.earned = (s.earned ?? 0) + net;
+      // La taxe du marché va au seigneur du lieu, s'il y en a un.
+      if (total > net) lordIncome(ctx, ctx.building, total - net, 'tax');
+      const g = (ctx.state.gazette ??= { since: ctx.now, news: [], acts: {}, names: {} });
+      g.sales = (g.sales ?? 0) + total;
       if (s.notify) ctx.events.push({ type: 'player.dm', player: owner, text: `🏪 **${playerName(ctx)}** a acheté ${n} × ${itemName(ctx.world, item)} dans ${s.name} pour ${money(ctx, m, total)}${net !== total ? ` (${money(ctx, m, net)} pour toi après la taxe)` : ''}.${(s.storage[item] ?? 0) ? '' : ' Il ne t’en reste plus.'}` });
       s.sales = [{ item, qty: n, total: net, buyer: playerName(ctx), at: ctx.now }, ...(s.sales ?? [])].slice(0, 10);
       questTag(ctx, 'stall:buy', n);

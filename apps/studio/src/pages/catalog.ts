@@ -277,6 +277,7 @@ export async function catalogPage(main: HTMLElement, params: string[]) {
               changed();
             });
           })(),
+          gazetteSettings(w, changed),
           field(w.settings, 'voiceVolume', { label: 'Volume des voix des personnages (1 = normal, 0,5 = moitié moins fort ; vaut pour tous les bots vocaux)', type: 'number', min: 0.05, max: 2, step: 0.05 }, changed),
           field(w.settings, 'maxActivities', { label: 'Travaux menés de front par joueur (1 = un seul endroit à la fois ; vide = illimité ; les productions ne comptent pas)', type: 'number', min: 1, max: 20 }, changed),
           h(
@@ -489,4 +490,50 @@ function statExtras(s: StatDef, changed: () => void, redraw: () => void): HTMLEl
     ),
     h('button', { class: 'btn small', onclick: () => ((s.levels ??= []).push({ from: (s.levels.at(-1)?.from ?? 0) + 25, name: 'Nouveau palier' }), changed(), redraw()) }, '+ Ajouter un palier'),
   );
+}
+
+/** Réglages de la gazette du Royaume (publiée chaque jour dans son salon Discord). */
+function gazetteSettings(w: WorldDef, changed: () => void): HTMLElement {
+  const box = h('fieldset', { class: 'sub-form' });
+  const draw = () => {
+    const g = w.gazette;
+    clear(
+      box,
+      h('legend', null, '📰 Gazette du Royaume'),
+      h(
+        'label',
+        { class: 'check' },
+        h('input', { type: 'checkbox', checked: !!g && g.enabled !== false, onchange: (e: Event) => {
+          const on = (e.target as HTMLInputElement).checked;
+          if (on) w.gazette = { ...(w.gazette ?? { hour: 20 }), enabled: true };
+          else if (w.gazette) w.gazette.enabled = false;
+          changed();
+          draw();
+        } }),
+        'Publier chaque jour une gazette (nouvelles du jour, habitants à l’honneur, chiffres) dans son salon Discord, créé automatiquement',
+      ),
+      g && g.enabled !== false
+        ? [
+            h(
+              'div',
+              { class: 'row-fields' },
+              field(g as Record<string, unknown>, 'hour', { label: 'Heure de publication (0 à 23)', type: 'number', min: 0, max: 23 }, changed),
+              field(g as Record<string, unknown>, 'title', { label: 'Titre (défaut « 📰 La Gazette du Royaume »)' }, changed),
+              field(g as Record<string, unknown>, 'channel', { label: 'Nom du salon (défaut la-gazette-du-royaume)' }, changed),
+            ),
+            field(g as Record<string, unknown>, 'intro', { label: 'Texte d’ouverture ({date} = date du jour)', type: 'textarea' }, changed),
+            field(g as Record<string, unknown>, 'outro', { label: 'Texte de fin', type: 'textarea' }, changed),
+            h(
+              'label',
+              { class: 'check' },
+              h('input', { type: 'checkbox', checked: g.skipQuiet !== false, onchange: (e: Event) => ((g.skipQuiet = (e.target as HTMLInputElement).checked ? undefined : false), changed()) }),
+              'Pas d’édition les jours où il ne s’est rien passé',
+            ),
+            h('p', { class: 'muted small' }, 'Aperçu et publication immédiate : Discord & voix › Gazette.'),
+          ]
+        : null,
+    );
+  };
+  draw();
+  return box;
 }

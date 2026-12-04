@@ -326,6 +326,20 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
 }
 /** Écran « Améliorer » : chantier collectif vers le niveau suivant. */
 const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'ameliorer')])] });
+/**
+ * Vie du Royaume (Louis, 4 décembre) : seigneurie (titre acheté au Roi, part des ventes, impôt chaque jour),
+ * commandes du lieu (réserve sous sa cible) et petites annonces.
+ */
+const lordship = (title, price, tax) => ({ type: 'lordship', id: 'seigneurie', name: 'Seigneurie', emoji: '👑', title, currency: 'ecus', price, tax, periodHours: 24, sharePercent: 10, graceMissed: 1, maxPerPlayer: 1 });
+const contracts = (inventory) => ({ type: 'contracts', id: 'commandes', name: 'Commandes', emoji: '📜', inventory, currency: 'ecus', batch: 15, maxOpen: 3, bonusPercent: 25, holdMinutes: 120, expireHours: 48 });
+function lifeScreens(accent, back, backLabel, o = {}) {
+  const nav = (id) => buttons([go(backLabel, back), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', id)]);
+  return [
+    ...(o.lord === false ? [] : [{ id: 'seigneurie', name: 'Seigneurie', blocks: [notice(), widget({ kind: 'lordship.manor', lordship: 'seigneurie', accent }), nav('seigneurie')] }]),
+    ...(o.contracts === false ? [] : [{ id: 'commandes', name: 'Commandes', blocks: [notice(), widget({ kind: 'contracts.board', contracts: 'commandes', accent }), nav('commandes')] }]),
+    ...(o.ads ? [{ id: 'annonces', name: 'Petites annonces', blocks: [notice(), widget({ kind: 'ads.board', ads: 'annonces', accent }), nav('annonces')] }] : []),
+  ];
+}
 /** Deux niveaux d'amélioration : travaux plus rapides et plus rentables. */
 const workshopLevels = (l2, l3, max) => [
   { name: 'Agrandi', description: 'Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.', costs: l2, speed: 0.75, yield: 1.25, ...(max ? { max: max(2) } : {}) },
@@ -479,6 +493,10 @@ const place = {
         { name: 'Boutique', costs: { planche: 50, pierre: 50, lingot: 5 }, price: 200, capacity: 400, maxListings: 10 },
         { name: 'Comptoir de marchand', costs: { planche: 150, pierre: 150, lingot: 20 }, price: 600, capacity: 800, maxListings: 15 },
       ] },
+    // Vie du Royaume (Louis, 4 décembre) : commandes du village, petites annonces, seigneur de la Place.
+    { type: 'contracts', id: 'commandes', name: 'Commandes du village', emoji: '📜', inventory: 'reserve', currency: 'ecus', batch: 20, maxOpen: 4, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
+    { type: 'ads', id: 'annonces', name: 'Petites annonces', emoji: '📌', currency: 'ecus', maxPerPlayer: 3, durationHours: 72, excludeCategories: ['Titres'] },
+    lordship('Seigneur de la Place', 300, 25),
   ],
   screens: [
     {
@@ -500,14 +518,17 @@ const place = {
             section('🛒 Le colporteur', 'Pain, cordes, matériaux, sac de cuir… pris dans la réserve du village', 'Acheter', 'colporteur'),
             section('💰 Le comptoir', 'Vends tes ressources au village : il paie mieux ce qui manque', 'Vendre', 'vendre'),
             section('🏪 Les échoppes', 'Les étals des habitants : ranger ses affaires, vendre, acheter aux autres', 'Échoppes', 'echoppes'),
+            section('📌 Petites annonces', 'Je cherche, je vends : on te répond même quand tu n’es pas là', 'Annonces', 'annonces'),
+            section('📜 Commandes du village', 'La réserve manque de quelque chose ? Livre-le et sois payé', 'Commandes', 'commandes'),
             section('🔨 Améliorer la Place', 'Une réserve plus grande, des charrettes chez le colporteur', 'Améliorer', 'ameliorer'),
           ],
           COLORS.place,
         ),
-        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('🔄 Actualiser', 'accueil')]),
+        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('👑 Seigneurie', 'seigneurie'), go('🔄 Actualiser', 'accueil')]),
       ],
     },
     upgradeScreen(ACCENT),
+    ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true }),
     // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
     { id: 'explorer', name: 'Explorer', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
@@ -538,6 +559,15 @@ const beta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)
 const CALME = { t: 5, acte: 'veille', phase: 'calme', meteo: 'soleil', monde: 'ouvert', apocalypse: 'non' };
 const betaVariables = beta.variables.map((v) => (v.id in CALME ? { ...v, initial: CALME[v.id] } : v));
 const BETA_LIEUX = ['taverne', 'mine', 'forge', 'foret', 'ferme', 'pont', 'eglise'];
+// Seigneuries des lieux qui vendent (titre, prix, impôt chaque jour) : plus le lieu rapporte, plus il coûte.
+const LORDS = {
+  taverne: ['Seigneur de la Taverne', 250, 20],
+  forge: ['Seigneur de la Forge', 200, 15],
+  mine: ['Seigneur de la Mine', 120, 10],
+  foret: ['Seigneur de la Forêt', 120, 10],
+  ferme: ['Seigneur de la Ferme', 120, 10],
+  pont: ['Seigneur du Pont', 150, 12],
+};
 // Les lieux de la bêta n'acceptent qu'un métier à la fois (« Devenir forgeron »… seulement sans métier) : le monde fait de même.
 const betaBuildings = beta.buildings
   .filter((b) => BETA_LIEUX.includes(b.id))
@@ -547,10 +577,19 @@ const betaBuildings = beta.buildings
     const home = b.screens.find((s) => s.id === b.homeScreen);
     const rows = home.blocks.filter((x) => x.type === 'buttons');
     rows.at(-1).buttons.push(go('🔨 Améliorer', 'ameliorer'));
+    // Commandes : la réserve qui a des cibles (la taverne : sa grande réserve ; les autres : leur étal).
+    const stock = b.modules.filter((m) => m.type === 'inventory' && Object.keys(m.targets ?? {}).length).sort((x, y) => Object.keys(y.targets).length - Object.keys(x.targets).length)[0];
+    const lord = LORDS[b.id];
+    const life = [...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Seigneurie', 'seigneurie')] : [])];
+    if (life.length) {
+      const i = home.blocks.indexOf(rows.at(-1));
+      home.blocks.splice(i + 1, 0, buttons(life));
+    }
+    const accent = b.accentColor ?? ACCENT;
     return {
       ...b,
-      modules: b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)),
-      screens: [...b.screens, { ...upgradeScreen(b.accentColor ?? ACCENT), blocks: [notice(), widget({ kind: 'building.upgrade', accent: b.accentColor ?? ACCENT }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }],
+      modules: [...b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)), ...(stock ? [contracts(stock.id)] : []), ...(lord ? [lordship(...lord)] : [])],
+      screens: [...b.screens, { ...upgradeScreen(accent), blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }, ...lifeScreens(accent, b.homeScreen, '↩️ Retour', { lord: !!lord, contracts: !!stock })],
       levels: workshopLevels({ planche: 60, pierre: 60 }, { planche: 200, pierre: 200, lingot: 15 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
     };
   });
@@ -628,6 +667,11 @@ const quests = {
     q('q20', 'Les cimes', 'Le Roi', 3, [count('monts', 'Atteindre les Monts du Nord', 'map:zone:monts', 1)], { description: 'Au pied des Crocs, au nord de la Vallée, un col se cache. Fouille.' }),
     q('q21', 'Pignon sur place', 'Le Roi', 2, [count('echoppe', 'Bâtir son échoppe sur la Place', 'stall:build', 1)], { description: 'Place du village → 🏪 Les échoppes : bâtis la tienne, range-y tes affaires.' }),
     q('q22', 'Le sens du commerce', 'Le Roi', 2, [count('vendre', 'Vendre 10 objets dans son échoppe', 'stall:sell', 10)], { description: 'Mets en vente ce que tu trouves : les autres t’achètent même quand tu n’es pas là.' }),
+    q('q23', 'Le bon fournisseur', 'Le Roi', 1, [count('commande', 'Remplir une commande', 'contract:done', 1)], { description: 'Place du village → 📜 Commandes du village : accepte une commande, livre-la depuis ton sac.' }),
+    q('q24', 'Avis à la population', 'Le Roi', 1, [count('annonce', 'Publier une petite annonce', 'ad:post', 1)], { description: 'Place du village → 📌 Petites annonces : « je cherche » ou « je vends ».' }),
+    q('q25', 'Au service du village', 'Le Roi', 2, [count('livrer', 'Livrer 40 objets aux commandes', 'contract:deliver', 40)], { description: 'Les commandes des lieux paient chaque livraison, et une prime à qui les termine.' }),
+    q('q26', 'Répondre à l’appel', 'Le Roi', 2, [count('repondre', 'Répondre à 5 objets de petites annonces', 'ad:fill', 5)], { description: 'Fournis ce que les autres cherchent, ou achète ce qu’ils vendent.' }),
+    q('q27', 'Monseigneur', 'Le Roi', 3, [count('titre', 'Devenir seigneur d’un lieu', 'lord:claim', 1)], { description: 'Chaque lieu qui vend a son titre de seigneur (👑 Seigneurie) : une part des ventes, un impôt au Roi chaque jour.' }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le
@@ -678,6 +722,13 @@ const world = {
     actions: [stat('ecus', 50), give('pain', 3)],
   },
   knowledge,
+  // Gazette du Royaume (Louis, 4 décembre) : chaque soir dans le salon « la-gazette-du-royaume », créé automatiquement.
+  gazette: {
+    hour: 20,
+    intro: '*Oyez, oyez, habitants du Royaume ! Voici ce qui s’est dit et fait en ce {date}.*',
+    outro: '-# La gazette paraît chaque soir à 20 h. Vos exploits feront peut-être la une de demain !',
+    channel: 'la-gazette-du-royaume',
+  },
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
 };

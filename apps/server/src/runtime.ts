@@ -175,6 +175,55 @@ export class Runtimes {
     return r.summary;
   }
 
+  /** Studio : poster une commande à la main dans un bâtiment. */
+  adminContract(serverId: string, account: Account, building: string, module: string, item: string, qty: number, unitPrice?: number, note?: string): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = engine.adminContract(building, module, item, qty, unitPrice, note);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'contract.post', r.summary, { building, module, item, qty, unitPrice });
+    this.platform.logActivity(serverId, null, building, `📜 Commande postée par ${account.displayName} : ${r.summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return r.summary;
+  }
+
+  /** Studio : intervention simple sur l'état (retirer une commande, un titre…), journalisée. */
+  adminControl(serverId: string, account: Account, action: string, fn: (e: Engine) => string): string {
+    const engine = this.require(serverId);
+    let summary: string;
+    try {
+      summary = fn(engine);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, action, summary);
+    this.platform.logActivity(serverId, null, null, `🛠️ Intervention de ${account.displayName} : ${summary}`);
+    this.emit({ type: 'changed', serverId });
+    return summary;
+  }
+
+  /** Studio : publier la gazette tout de suite. */
+  gazetteNow(serverId: string, account: Account): string {
+    const engine = this.require(serverId);
+    let events: EngineEvent[];
+    try {
+      events = engine.gazetteNow();
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'gazette.publish', 'Gazette publiée à la main');
+    this.dispatch(serverId, events);
+    this.emit({ type: 'changed', serverId });
+    return events.length ? 'Gazette publiée.' : 'Rien à publier.';
+  }
+
   /** Studio (secours) : replacer un joueur sur une case ; le bot suit s'il change de région. */
   adminPlace(serverId: string, account: Account, playerId: string, x: number, y: number): string {
     const engine = this.require(serverId);
@@ -201,6 +250,7 @@ export class Runtimes {
   private dispatch(serverId: string, events: EngineEvent[]) {
     if (!events.length) return;
     for (const e of events) if (e.type === 'announce') this.platform.logActivity(serverId, null, null, `📣 ${e.text}`);
+    for (const e of events) if (e.type === 'gazette') this.platform.logActivity(serverId, null, null, '📰 La gazette du jour est publiée.');
     this.logMoves(serverId, events);
     this.emit({ type: 'engine', serverId, events });
   }

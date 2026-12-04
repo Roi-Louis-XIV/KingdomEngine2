@@ -1,4 +1,4 @@
-import { h, clear, toast, selectField } from '../ui.ts';
+import { h, clear, toast, selectField, ago, confirmDialog } from '../ui.ts';
 import { get, post, put } from '../api.ts';
 import { can, server } from '../store.ts';
 
@@ -29,6 +29,8 @@ export async function discordPage(main: HTMLElement) {
     }
   };
   void drawChecks();
+  const gazetteBox = h('section', { class: 'block' });
+  void drawGazette(gazetteBox, s.id);
   const draw = async () => {
     const [d, wres] = await Promise.all([get(`/api/servers/${s.id}/discord`), get(`/api/servers/${s.id}/world`)]);
     const w = wres.world;
@@ -40,6 +42,7 @@ export async function discordPage(main: HTMLElement) {
       page,
       h('header', { class: 'page-head' }, h('div', null, h('h1', null, 'Discord & voix'), h('p', { class: 'muted' }, 'Relie ce monde à ton serveur Discord, crée les salons des bâtiments et donne-leur une voix.'))),
       checkBox,
+      gazetteBox,
       h(
         'ol',
         { class: 'steps' },
@@ -210,4 +213,45 @@ export async function discordPage(main: HTMLElement) {
   await draw();
   const t = setInterval(() => void draw().catch(() => {}), 10_000);
   return () => clearInterval(t);
+}
+
+/** Gazette : aperçu de la prochaine édition (monde en ligne) et publication immédiate. */
+export async function drawGazette(box: HTMLElement, serverId: string, compact = false) {
+  let g: { text: string; hour: number; enabled: boolean; published: boolean; lastAt?: number; channel?: string | null };
+  try {
+    g = await get(`/api/servers/${serverId}/gazette`);
+  } catch (e) {
+    clear(box, h('h2', null, '📰 Gazette du Royaume'), h('p', { class: 'note' }, (e as Error).message));
+    return;
+  }
+  if (!g.enabled) {
+    clear(box, h('h2', null, '📰 Gazette du Royaume'), h('p', { class: 'muted' }, 'Pas de gazette dans le monde en ligne. Elle s’active dans Catalogue › Règles du monde, puis Publier.'));
+    return;
+  }
+  const preview = h('pre', { class: 'gazette-preview' }, g.text);
+  clear(
+    box,
+    h('h2', null, '📰 Gazette du Royaume'),
+    h('p', { class: 'muted' }, `Publiée chaque jour vers ${g.hour} h dans le salon de la gazette${g.channel ? '' : ' (créé à la première édition)'}.${g.lastAt ? ` Dernière édition ${ago(g.lastAt)}.` : ''}`),
+    compact ? null : h('details', null, h('summary', null, 'Aperçu de la prochaine édition'), preview),
+    can('manager')
+      ? h(
+          'button',
+          {
+            class: `btn${compact ? ' block' : ''}`,
+            onclick: async () => {
+              if (!(await confirmDialog('Publier la gazette maintenant ?', 'L’édition part tout de suite dans le salon de la gazette, avec ce qui s’est passé depuis la dernière. L’édition du soir aura lieu quand même.', 'Publier'))) return;
+              try {
+                const r = await post<{ summary: string }>(`/api/servers/${serverId}/gazette/publish`, {});
+                toast(r.summary);
+                void drawGazette(box, serverId, compact);
+              } catch (e) {
+                toast((e as Error).message, 'error');
+              }
+            },
+          },
+          '📰 Publier la gazette maintenant',
+        )
+      : null,
+  );
 }

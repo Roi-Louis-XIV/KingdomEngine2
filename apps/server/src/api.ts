@@ -322,7 +322,9 @@ export function registerApi(router: Router, deps: ApiDeps) {
             earned: st.earned ?? 0,
           })),
         );
-      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade, stalls };
+      const contracts = (engine?.contracts(b.id) ?? []).map((c) => ({ ...c, list: c.list.map((x) => ({ ...x, itemName: engine?.world.items.find((i) => i.id === x.item)?.name ?? x.item })) }));
+      const lord = snap.lords?.[b.id] ? { name: snap.lords[b.id]!.name, since: snap.lords[b.id]!.since, earned: snap.lords[b.id]!.earned, paid: snap.lords[b.id]!.paid, missed: snap.lords[b.id]!.missed, nextTaxAt: snap.lords[b.id]!.nextTaxAt } : null;
+      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade, stalls, contracts, lord };
     });
     const players = engine ? engine.playerIds() : [];
     const issues = engine ? validateWorld(engine.world) : [];
@@ -657,6 +659,33 @@ export function registerApi(router: Router, deps: ApiDeps) {
   router.post('/api/servers/:id/buildings/:bid/level', (r) => {
     const s = server(r, 'manager');
     return { summary: runtimes.adminLevel(s.id, me(r), r.params.bid!, Number(r.body.level)) };
+  });
+
+  // Commandes : poster ou retirer une commande à la main ; retirer un titre de seigneur.
+  router.post('/api/servers/:id/buildings/:bid/contracts', (r) => {
+    const s = server(r, 'manager');
+    const price = r.body.unitPrice === undefined || r.body.unitPrice === '' ? undefined : Number(r.body.unitPrice);
+    return { summary: runtimes.adminContract(s.id, me(r), r.params.bid!, String(r.body.module ?? ''), String(r.body.item ?? ''), Number(r.body.qty), price, r.body.note ? String(r.body.note) : undefined) };
+  });
+  router.delete('/api/servers/:id/buildings/:bid/contracts/:module/:cid', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminControl(s.id, me(r), 'contract.cancel', (e) => e.adminContractCancel(r.params.bid!, r.params.module!, r.params.cid!)) };
+  });
+  router.delete('/api/servers/:id/buildings/:bid/lord', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.adminControl(s.id, me(r), 'lord.remove', (e) => e.adminLordRemove(r.params.bid!)) };
+  });
+
+  // Gazette : aperçu de la prochaine édition, publication immédiate.
+  router.get('/api/servers/:id/gazette', (r) => {
+    const s = server(r, 'viewer');
+    const engine = runtimes.engine(s.id);
+    if (!engine) return { text: '', hour: 20, enabled: false, published: false };
+    return { ...engine.gazettePreview(), published: true, channel: platform.setting<string | null>(s.id, 'discord.gazetteChannel', null) };
+  });
+  router.post('/api/servers/:id/gazette/publish', (r) => {
+    const s = server(r, 'manager');
+    return { summary: runtimes.gazetteNow(s.id, me(r)) };
   });
 
   // Secours : replacer un joueur sur une case de la carte.

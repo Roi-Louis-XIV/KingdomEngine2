@@ -23,3 +23,13 @@ test('conversion en Components V2 (types et champs de l’API Discord)', () => {
   assert.ok(opt.label && opt.value);
   assert.ok(selectRow.components[0].custom_id.length <= 100);
 });
+
+test('gazette : un long texte est découpé aux sauts de ligne en messages de moins de 2000 caractères', async () => {
+  const { splitMessage } = await import('../src/discord/split.ts');
+  const text = Array.from({ length: 120 }, (_, i) => `- Nouvelle numéro ${i} : il s’est passé quelque chose d’intéressant sur la Place.`).join('\n');
+  const parts = splitMessage(text, 1900);
+  assert.ok(parts.length >= 5);
+  assert.ok(parts.every((p) => p.length <= 1900));
+  assert.equal(parts.join('\n'), text);
+  assert.deepEqual(splitMessage('x'.repeat(3000), 1900).map((p) => p.length), [1900]);
+});

@@ -5,6 +5,7 @@
  */
 import type { CompareOp, Id, QuestDef, QuestLevel, QuestStep, RoyalQuestDef } from './model.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
+import { gazetteAct } from './gazette.ts';
 
 export const STARS = ['', '★', '★★', '★★★'] as const;
 
@@ -61,16 +62,25 @@ export function currentOffers(ctx: Ctx): QuestDef[] {
   const random = seeded(`${ctx.playerId}|${p.questDraws ?? 0}|${p.questsDone.length}|${pool.map((q) => q.id).join(',')}`);
   const out: QuestDef[] = pool.filter((q) => q.featured).slice(0, sys.offers);
   const weights = questLevel(ctx)?.weights ?? [1, 1, 1];
-  let rest = pool.filter((q) => !out.includes(q));
-  while (out.length < sys.offers && rest.length) {
+  // Tirage sans remise : les quêtes pas encore proposées d'abord ; celles déjà vues seulement s'il en manque.
+  const seen = new Set(p.questSeen ?? []);
+  const others = pool.filter((q) => !out.includes(q));
+  drawInto(out, others.filter((q) => !seen.has(q.id)), sys.offers, weights, random);
+  drawInto(out, others.filter((q) => seen.has(q.id)), sys.offers, weights, random);
+  return out;
+}
+
+/** Complète `out` jusqu'à `n` quêtes tirées dans `rest`, une difficulté au hasard selon le niveau. */
+function drawInto(out: QuestDef[], rest: QuestDef[], n: number, weights: readonly number[], random: () => number) {
+  while (out.length < n && rest.length) {
     // Une difficulté au hasard selon le niveau, parmi celles qui ont encore des quêtes.
-    const tiers = ([1, 2, 3] as const).filter((d) => rest.some((q) => q.difficulty === d) && weights[d - 1] > 0);
-    const total = tiers.reduce((s, d) => s + weights[d - 1], 0);
+    const tiers = ([1, 2, 3] as const).filter((d) => rest.some((q) => q.difficulty === d) && (weights[d - 1] ?? 0) > 0);
+    const total = tiers.reduce((s, d) => s + (weights[d - 1] ?? 0), 0);
     if (!tiers.length || total <= 0) break; // le niveau n'autorise aucune des difficultés restantes
     let x = random() * total;
     let pick: 1 | 2 | 3 = tiers.at(-1)!;
     for (const d of tiers) {
-      x -= weights[d - 1];
+      x -= (weights[d - 1] ?? 0);
       if (x < 0) {
         pick = d;
         break;
@@ -81,7 +91,24 @@ export function currentOffers(ctx: Ctx): QuestDef[] {
     out.push(q);
     rest = rest.filter((x) => x !== q);
   }
-  return out;
+}
+
+/**
+ * Nouveau tirage : les quêtes affichées jusque-là sont marquées « déjà proposées ». Quand toutes les quêtes
+ * disponibles l'ont été, un nouveau tour commence (seules celles qu'on vient de voir restent marquées).
+ */
+export function nextDraw(ctx: Ctx) {
+  const sys = ctx.world.quests;
+  const p = ctx.player;
+  if (sys) {
+    const shown = currentOffers(ctx).filter((q) => !q.featured).map((q) => q.id);
+    const seen = new Set([...(p.questSeen ?? []), ...shown]);
+    const pool = sys.quests.filter((q) => !q.featured && questAvailable(ctx, q));
+    // Les quêtes réussies ou disparues ne comptent plus.
+    const live = [...seen].filter((id) => pool.some((q) => q.id === id) || id === p.quest?.id);
+    p.questSeen = pool.length && pool.every((q) => seen.has(q.id)) ? shown.filter((id) => id !== p.quest?.id) : live;
+  }
+  p.questDraws = (p.questDraws ?? 0) + 1;
 }
 
 export function acceptQuest(ctx: Ctx, id: Id): QuestDef {
@@ -89,8 +116,8 @@ export function acceptQuest(ctx: Ctx, id: Id): QuestDef {
   if (p.quest) throw new RuleError('Tu as déjà une quête en cours : termine-la ou abandonne-la.');
   const q = currentOffers(ctx).find((x) => x.id === id);
   if (!q) throw new RuleError('Cette quête n’est plus proposée.');
+  nextDraw(ctx); // nouvelles propositions au prochain passage
   p.quest = { id, since: ctx.now, progress: {} };
-  p.questDraws = (p.questDraws ?? 0) + 1; // nouvelles propositions au prochain passage
   // Une étape déjà remplie par la situation (visiter ce lieu) compte tout de suite.
   questVisit(ctx, ctx.building.id);
   return q;
@@ -99,8 +126,8 @@ export function acceptQuest(ctx: Ctx, id: Id): QuestDef {
 export function abandonQuest(ctx: Ctx): QuestDef | undefined {
   if (ctx.player.quest?.done) throw new RuleError('Ta quête est réussie : récupère plutôt ta récompense.');
   const q = findQuest(ctx, ctx.player.quest?.id);
+  nextDraw(ctx);
   ctx.player.quest = undefined;
-  ctx.player.questDraws = (ctx.player.questDraws ?? 0) + 1;
   return q;
 }
 
@@ -110,7 +137,7 @@ export function rerollOffers(ctx: Ctx) {
   const until = (p.questRerollAt ?? 0) + (sys?.rerollMinutes ?? 0) * 60_000;
   if (p.questRerollAt && ctx.now < until) throw new RuleError(`Nouveau tirage possible dans ${Math.ceil((until - ctx.now) / 60_000)} min.`);
   p.questRerollAt = ctx.now;
-  p.questDraws = (p.questDraws ?? 0) + 1;
+  nextDraw(ctx);
 }
 
 /** Quête en cours devenue indisponible (fin de sa fenêtre) : rendue sans pénalité. */
@@ -167,6 +194,7 @@ export function questVisit(ctx: Ctx, building: Id) {
 }
 
 export function questTag(ctx: Ctx, tag: string, amount = 1) {
+  gazetteAct(ctx, tag, amount);
   const q = findQuest(ctx, ctx.player.quest?.id);
   if (!q || amount <= 0) return;
   let moved = false;
@@ -199,6 +227,7 @@ function completeIfDone(ctx: Ctx, q: QuestDef) {
   if (ctx.player.quest?.done || !q.steps.every((s) => stepDone(ctx, s))) return;
   const p = ctx.player;
   p.questsDone.push(q.id);
+  gazetteAct(ctx, 'quest:done', 1);
   p.questDraws = (p.questDraws ?? 0) + 1;
   if (ctx.world.quests!.claimAtBoard) {
     // Réussie, mais la récompense attend au panneau : la quête reste affichée jusque-là.
