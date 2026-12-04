@@ -4030,6 +4030,44 @@
         "unique": true
       },
       {
+        "id": "q21",
+        "name": "Pignon sur place",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "echoppe",
+            "kind": "count",
+            "label": "Bâtir son échoppe sur la Place",
+            "tags": [
+              "stall:build"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Place du village → 🏪 Les échoppes : bâtis la tienne, range-y tes affaires."
+      },
+      {
+        "id": "q22",
+        "name": "Le sens du commerce",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "vendre",
+            "kind": "count",
+            "label": "Vendre 10 objets dans son échoppe",
+            "tags": [
+              "stall:sell"
+            ],
+            "target": 10
+          }
+        ],
+        "rewards": [],
+        "description": "Mets en vente ce que tu trouves : les autres t’achètent même quand tu n’es pas là."
+      },
+      {
         "id": "q14",
         "name": "Bâtisseur du Royaume",
         "giver": "Le Roi",
@@ -5923,6 +5961,24 @@
           "currency": "ecus",
           "expireSec": 60,
           "screen": "echange"
+        },
+        {
+          "type": "stalls",
+          "id": "echoppes",
+          "name": "Les échoppes",
+          "emoji": "🏪",
+          "currency": "ecus",
+          "buildCost": {
+            "buche": 10,
+            "pierre": 5
+          },
+          "buildPrice": 20,
+          "capacity": 100,
+          "maxListings": 10,
+          "taxPercent": 5,
+          "excludeCategories": [
+            "Titres"
+          ]
         }
       ],
       "screens": [
@@ -6009,6 +6065,14 @@
                   }
                 },
                 {
+                  "label": "🏪 Les échoppes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echoppes"
+                    }
+                  }
+                },
+                {
                   "label": "🔨 Améliorer la Place",
                   "rule": {
                     "onSuccess": {
@@ -6058,6 +6122,52 @@
                   "rule": {
                     "onSuccess": {
                       "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echoppes",
+          "name": "Les échoppes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "stalls.market",
+                "stalls": "echoppes",
+                "accent": 682821
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Place",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echoppes"
                     }
                   }
                 }

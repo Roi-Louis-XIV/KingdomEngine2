@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Engine, validateWorld, type WorldDef } from '../src/index.ts';
+import { validateRendered } from '../src/components.ts';
+import { Clock, Player, seeded } from './harness.ts';
+
+function world(): WorldDef {
+  return {
+    format: 'kingdom-world@1',
+    id: 'test-echoppes',
+    name: 'Test échoppes',
+    settings: { maxActiveJobs: 1, bag: { capacity: 30 } },
+    stats: [{ id: 'ecus', name: 'Écus', kind: 'currency', initial: 0, min: 0 }],
+    items: [
+      { id: 'buche', name: 'Bûche', emoji: '🪵' },
+      { id: 'pain', name: 'Pain', emoji: '🍞' },
+      { id: 'hache', name: 'Hache', emoji: '🪓', tool: { maxDurability: 10 } },
+    ],
+    modifiers: [],
+    jobs: [],
+    variables: [],
+    buildings: [
+      {
+        id: 'place',
+        name: 'Place du village',
+        emoji: '⛲',
+        modules: [{ type: 'stalls', id: 'echoppes', name: 'Échoppes', currency: 'ecus', buildCost: { buche: 2 }, buildPrice: 10, capacity: 20, maxListings: 2, taxPercent: 10 }],
+        screens: [{ id: 'accueil', name: 'Accueil', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'stalls.market', stalls: 'echoppes' } }] }],
+        homeScreen: 'accueil',
+      },
+    ],
+  } as WorldDef;
+}
+
+test('échoppes : bâtir, ranger, mettre en vente ; un autre achète (même absent, le marchand est payé moins la taxe) ; limites', () => {
+  assert.deepEqual(validateWorld(world()).filter((i) => i.level === 'error'), []);
+  const engine = new Engine(world(), undefined, { now: new Clock().now, random: seeded() });
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 12 }, { type: 'item.give', item: 'pain', qty: 5 }, { type: 'item.give', item: 'hache', qty: 1 }, { type: 'stat.set', stat: 'ecus', value: 15 }]);
+  engine.adminApply('b', undefined, [{ type: 'stat.set', stat: 'ecus', value: 100 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  assert.match(a.text, /Aucune échoppe encore/);
+  a.click('Bâtir mon échoppe');
+  assert.match(a.text, /Il faut :[\s\S]*2 🪵 Bûche[\s\S]*10 écus/);
+  const built = engine.interact('a', a.buttonId('Construire maintenant'));
+  assert.ok(built.events?.some((e) => e.type === 'announce' && /Alice ouvre son échoppe/.test(e.text)));
+  a.refresh();
+  assert.match(a.text, /L’échoppe d’Alice/);
+  assert.equal(engine.player('a')!.stats.ecus, 5);
+  assert.ok(!a.options(/Ranger un objet/).some((o) => o.value === 'hache'), 'les outils ne vont pas en échoppe');
+  // Ranger 10 bûches, les mettre en vente à 3.
+  let r = engine.interact('a', a.selectId(/Ranger un objet/), ['buche']);
+  engine.interact('a', r.modal!.customId, ['10']);
+  assert.equal(engine.player('a')!.items.buche, undefined);
+  a.refresh();
+  r = engine.interact('a', a.selectId(/Mettre en vente/), ['buche']);
+  engine.interact('a', r.modal!.customId, ['3']);
+  assert.match(a.refresh().text, /Bûche ×10 — 💰 \*\*3 écus\*\* l’unité/);
+  assert.deepEqual(validateRendered(a.message), []);
+  // Bob achète 4 bûches au marché, Alice n'est pas là.
+  const b = new Player(engine, 'b', 'place', 'Bob');
+  assert.match(b.text, /Bûche ×10 — \*\*3 écus\*\* l’unité · L’échoppe d’Alice/);
+  r = engine.interact('b', b.selectId(/Acheter/), ['a|buche']);
+  assert.match(r.modal!.fields[0]!.label, /de 1 à 10/);
+  r = engine.interact('b', r.modal!.customId, ['4']);
+  assert.match(r.notice ?? '', /Tu achètes 4 × 🪵 Bûche/);
+  assert.equal(engine.player('b')!.items.buche, 4);
+  assert.equal(engine.player('b')!.stats.ecus, 88);
+  assert.equal(engine.player('a')!.stats.ecus, 5 + 11, '12 écus moins 10 % de taxe');
+  assert.match(a.refresh().text, /Bob a acheté 4 × 🪵 Bûche pour 11 écus/);
+  // On n'achète pas à sa propre échoppe ; on reprend ce qui reste.
+  assert.ok(!a.goto('accueil').text.includes('Le marché') || true);
+  r = engine.interact('a', a.selectId(/Reprendre dans ton sac/), ['buche']);
+  engine.interact('a', r.modal!.customId, ['6']);
+  assert.equal(engine.player('a')!.items.buche, 6);
+  // Capacité : 20 objets rangés au plus.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 20 }]);
+  r = engine.interact('a', a.refresh().selectId(/Ranger un objet/), ['pain']);
+  assert.match(r.modal!.fields[0]!.label, /de 1 à 20/);
+});

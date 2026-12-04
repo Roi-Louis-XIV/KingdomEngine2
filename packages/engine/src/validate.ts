@@ -413,6 +413,12 @@ export function validateWorld(w: WorldDef): Issue[] {
             checkCondition(`${where} › ${o.id}`, o.when, b);
           }
           break;
+        case 'stalls':
+          if (!stats.has(m.currency)) err(where, `monnaie inconnue : ${m.currency}`);
+          Object.keys(m.buildCost).forEach((i) => checkItem(where, i));
+          if (m.capacity !== undefined && m.capacity < 1) err(where, 'contenance d’au moins 1 objet');
+          if (m.taxPercent !== undefined && (m.taxPercent < 0 || m.taxPercent > 100)) err(where, 'taxe de 0 à 100 %');
+          break;
         case 'buyback':
           modOf(m.inventory, 'inventory', where);
           Object.keys(m.prices).forEach((i) => checkItem(where, i));
@@ -567,6 +573,9 @@ export function validateWorld(w: WorldDef): Issue[] {
         case 'map':
         case 'map.book':
           if (!w.map) err(where, 'ce monde n’a pas de carte (page Carte)');
+          break;
+        case 'stalls.market':
+          modOf(wd.stalls, 'stalls', where);
           break;
         case 'recipes.book':
           if (!w.knowledge?.length) warn(where, 'ce monde n’a pas de recettes à découvrir');

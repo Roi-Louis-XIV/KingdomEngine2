@@ -39,6 +39,7 @@ import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.t
 import { renderTrade, handleTrade } from './trade.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
 import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } from './upgrade.ts';
+import { renderStalls, handleStalls } from './stalls.ts';
 import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
@@ -875,6 +876,9 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'recipes.book':
       return renderRecipesBook(env, w.accent);
 
+    case 'stalls.market':
+      return renderStalls(env, findModule(ctx.building, w.stalls, 'stalls'), w.accent);
+
     case 'combat.arena':
       return w.openScreen
         ? renderCombatSummary(env, findModule(ctx.building, w.combat, 'combat'), w.openLabel)
@@ -1527,6 +1531,9 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'recipes.book':
       return handleRecipesBook(env, verb, values);
+
+    case 'stalls.market':
+      return handleStalls(env, findModule(ctx.building, w.stalls, 'stalls'), verb, arg, values);
 
     case 'combat.arena':
       if (verb === 'open' && w.openScreen) return { goto: w.openScreen };

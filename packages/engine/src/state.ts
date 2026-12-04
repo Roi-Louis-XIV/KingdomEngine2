@@ -121,6 +121,8 @@ export interface WorldState {
   royal?: Record<Id, number>;
   /** Recettes et plans partagés appris par le Royaume. */
   known?: Id[];
+  /** Échoppes des joueurs, par module (`${bâtiment}/${module}`) puis par joueur. */
+  stalls?: Record<string, Record<Id, StallState>>;
   /** Niveau des bâtiments améliorés (absent = 1). */
   levels?: Record<Id, number>;
   /** Chantiers d'amélioration en cours : matériaux livrés vers le niveau suivant. */
@@ -253,6 +255,21 @@ export function normalizePlayer(p: PlayerState): PlayerState {
 
 /** Clé d'une case : « x,y ». */
 export type TileKey = string;
+
+export interface StallState {
+  /** Nom affiché (« L’échoppe d’Alice »). */
+  name: string;
+  ownerName: string;
+  builtAt: number;
+  /** Objets rangés. */
+  storage: Record<Id, number>;
+  /** Objets en vente : prix à l'unité (la quantité est celle rangée). */
+  prices: Record<Id, number>;
+  /** Dernières ventes (les plus récentes d'abord). */
+  sales?: { item: Id; qty: number; total: number; buyer: string; at: number }[];
+  /** Total gagné. */
+  earned?: number;
+}
 
 export interface PlayerMapState {
   /** Cases explorées (la case de départ y est d'office). */

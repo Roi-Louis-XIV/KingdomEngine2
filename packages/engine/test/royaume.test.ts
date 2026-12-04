@@ -188,3 +188,14 @@ test('Royaume : plans et recettes à découvrir ; un plan lu profite à tout le 
   assert.match(a.text, /Cuire une soupe du marais[\s\S]*Il faut : .*2 🌿 Herbes[\s\S]*Moulin construit sur la carte/);
   assert.deepEqual(validateRendered(a.message), []);
 });
+
+test('Royaume : les échoppes de la Place', () => {
+  const w = load();
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 10 }, { type: 'item.give', item: 'pierre', qty: 5 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  a.click('🏪 Les échoppes').click('Bâtir mon échoppe').click('Construire maintenant');
+  assert.match(a.text, /L’échoppe d’Alice/);
+  assert.deepEqual(validateRendered(a.message), []);
+});

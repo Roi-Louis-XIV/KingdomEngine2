@@ -794,7 +794,33 @@ export type ModuleDef =
   | TradeModule
   | ActivityModule
   | ObjectiveModule
-  | CombatModule;
+  | CombatModule
+  | StallsModule;
+
+/**
+ * Échoppes des joueurs : chacun peut bâtir la sienne dans le lieu, y ranger ses affaires (en plus de son sac) et
+ * mettre des objets en vente à son prix. Les autres achètent même quand le marchand est absent ; l'argent va
+ * directement dans sa bourse.
+ */
+export interface StallsModule {
+  type: 'stalls';
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Monnaie des ventes. */
+  currency: Id;
+  /** Pour bâtir son échoppe : matériaux pris dans le sac, et prix. */
+  buildCost: Record<Id, number>;
+  buildPrice?: number;
+  /** Objets rangés au plus dans une échoppe (défaut 100). */
+  capacity?: number;
+  /** Objets différents en vente au plus (défaut 10). */
+  maxListings?: number;
+  /** Part prélevée sur chaque vente, en % (taxe du marché ; défaut 0). */
+  taxPercent?: number;
+  /** Catégories d'objets qui ne se vendent pas (ex. « Titres »). */
+  excludeCategories?: string[];
+}
 
 /** Inventaire partagé du bâtiment. Les objectifs sont des repères, jamais des plafonds. */
 export interface InventoryModule {
@@ -1127,6 +1153,8 @@ export type WidgetDef =
   | { kind: 'diceDuel'; diceDuel: Id; accent?: number; live?: boolean }
   /** Échange entre joueurs présents (module trade). */
   | { kind: 'trade'; trade: Id; accent?: number }
+  /** Échoppes des joueurs : la sienne (ranger, vendre) et le marché (acheter aux autres). */
+  | { kind: 'stalls.market'; stalls: Id; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */

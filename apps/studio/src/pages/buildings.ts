@@ -14,6 +14,7 @@ const MODULE_TYPES: { type: ModuleDef['type']; label: string; text: string }[] =
   { type: 'production', label: 'Atelier de production', text: 'Postes partagés, recettes par niveau, durée et expérience.' },
   { type: 'dialogue', label: 'Dialogue', text: 'Un personnage avec des sujets de conversation.' },
   { type: 'dice', label: 'Jeu de dés', text: 'Un duel de dés contre un personnage.' },
+  { type: 'stalls', label: 'Échoppes des joueurs', text: 'Chaque joueur bâtit son échoppe ici, y range ses affaires et met en vente ce qu’il veut à son prix : les autres lui achètent même quand il est absent.' },
   { type: 'trade', label: 'Échange entre joueurs', text: 'Deux joueurs présents échangent des objets ou de la monnaie (ou font un cadeau) : tout passe d’un coup à l’acceptation.' },
   { type: 'diceDuel', label: 'Duel de dés entre joueurs', text: 'Deux joueurs présents misent la même somme et lancent leurs dés : le plus gros total gagne tout.' },
   { type: 'activity', label: 'Activités', text: 'Récoltes et travaux temporisés, avec résultats aléatoires et outils.' },
@@ -117,6 +118,8 @@ function defaultModule(type: ModuleDef['type'], b: BuildingDef, w: WorldDef): Mo
       return { type, id, name: 'Duel', emoji: '⚔️', dice: 2, faces: 6, currency: cur, stakes: [5, 10, 20, 50], expireSec: 30 };
     case 'trade':
       return { type, id, name: 'Échange', emoji: '🤝', currency: cur, expireSec: 60 };
+    case 'stalls':
+      return { type, id, name: 'Échoppes', emoji: '🏪', currency: cur, buildCost: {}, buildPrice: 20, capacity: 100, maxListings: 10 };
     case 'activity':
       return { type, id, name: 'Activités', activities: [newActivity(w, [])] };
     case 'combat': {
@@ -675,6 +678,23 @@ function moduleEditor(w: WorldDef, b: BuildingDef, m: ModuleDef, changed: () => 
         h('div', { class: 'row-fields' }, selectField('Écran du jeu (un défi reçu s’affiche en bannière sur les autres écrans)', m.screen ?? '', b.screens.map((x) => ({ value: x.id, label: x.name })), (v) => (v ? (m.screen = v) : delete m.screen, changed()), { allowEmpty: 'Aucun' }), soundField(m, 'sound', 'Son du lancer des dés (salon vocal)', sounds, changed)),
       );
     }
+    case 'stalls':
+      return h(
+        'div',
+        { class: 'form' },
+        h('p', { class: 'muted' }, 'Chaque joueur bâtit son échoppe dans ce lieu (matériaux de son sac et prix), y range ses affaires en plus de son sac, et met en vente ce qu’il veut au prix qu’il veut. Les autres achètent même quand il est absent : l’argent va directement dans sa bourse. Les outils ne vont pas en échoppe. Repères de quête : « stall:build », « stall:sell », « stall:buy ». Widget : « Échoppes des joueurs ».'),
+        h('div', { class: 'row-fields' }, name, field(m, 'emoji', { label: 'Emoji' }, changed), selectField('Monnaie des ventes', m.currency, opts.stats(w), (v) => ((m.currency = v), changed()))),
+        h('h3', null, 'Pour bâtir son échoppe'),
+        qtyMapEditor(w, m.buildCost, changed, { qty: 'Quantité', add: '+ Ajouter un matériau…' }),
+        h(
+          'div',
+          { class: 'row-fields' },
+          field(m, 'buildPrice', { label: 'Prix', type: 'number', min: 0 }, changed),
+          field(m, 'capacity', { label: 'Objets rangés au plus', type: 'number', min: 1 }, changed),
+          field(m, 'maxListings', { label: 'Objets différents en vente au plus', type: 'number', min: 1, max: 25 }, changed),
+          field(m, 'taxPercent', { label: 'Taxe du marché (%)', type: 'number', min: 0, max: 100 }, changed),
+        ),
+      );
     case 'trade':
       return h(
         'div',
@@ -916,6 +936,7 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'dice', label: 'Jeu de dés', needs: 'dice' },
   { kind: 'diceDuel', label: 'Duel de dés entre joueurs', needs: 'diceDuel' },
   { kind: 'trade', label: 'Échange entre joueurs', needs: 'trade' },
+  { kind: 'stalls.market', label: 'Échoppes des joueurs (la sienne et le marché)', needs: 'stalls' },
   { kind: 'combat.arena', label: 'Arène de combat', needs: 'combat' },
   { kind: 'activity.board', label: 'Tableau des activités', needs: 'activity' },
   { kind: 'objective.board', label: 'Objectif collectif', needs: 'objective' },
@@ -959,6 +980,8 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, diceDuel: mod('diceDuel') };
     case 'trade':
       return { kind, trade: mod('trade') };
+    case 'stalls.market':
+      return { kind, stalls: mod('stalls') };
     case 'map':
     case 'map.book':
     case 'building.upgrade':

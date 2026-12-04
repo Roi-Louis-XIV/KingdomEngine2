@@ -282,7 +282,20 @@ export function registerApi(router: Router, deps: ApiDeps) {
       const up = snap.upgrades?.[b.id];
       const nextCosts = b.levels?.[level - 1]?.costs;
       const upgrade = nextCosts ? Math.floor((Object.entries(nextCosts).reduce((a, [i, n]) => a + Math.min(n, up?.progress[i] ?? 0), 0) / Math.max(1, Object.values(nextCosts).reduce((a, n) => a + n, 0))) * 100) : null;
-      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade };
+      const stalls = b.modules
+        .filter((m) => m.type === 'stalls')
+        .flatMap((m) =>
+          Object.entries(snap.stalls?.[`${b.id}/${m.id}`] ?? {}).map(([owner, st]) => ({
+            owner: meta.get(owner)?.name ?? st.ownerName,
+            name: st.name,
+            stored: Object.values(st.storage).reduce((x, y) => x + y, 0),
+            forSale: Object.entries(st.prices)
+              .filter(([i]) => (st.storage[i] ?? 0) > 0)
+              .map(([i, price]) => `${engine!.world.items.find((x) => x.id === i)?.name ?? i} ×${st.storage[i]} à ${price}`),
+            earned: st.earned ?? 0,
+          })),
+        );
+      return { id: b.id, name: b.name, emoji: b.emoji ?? '', npc: b.npc?.name ?? null, modules: b.modules.map((m) => m.type), stocks, stations, objectives, channels: channels[b.id] ?? {}, level, levels: (b.levels?.length ?? 0) + 1, upgrade, stalls };
     });
     const players = engine ? engine.playerIds() : [];
     const issues = engine ? validateWorld(engine.world) : [];

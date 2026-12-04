@@ -445,6 +445,7 @@ const place = {
       quantities: [1, 5, 10],
     },
     tradeModule(),
+    { type: 'stalls', id: 'echoppes', name: 'Les échoppes', emoji: '🏪', currency: 'ecus', buildCost: { buche: 10, pierre: 5 }, buildPrice: 20, capacity: 100, maxListings: 10, taxPercent: 5, excludeCategories: ['Titres'] },
   ],
   screens: [
     {
@@ -461,10 +462,12 @@ const place = {
         ),
         notice(),
         buttons([go('🧭 Explorer', 'explorer', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('📦 Stock', 'stock'), go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre')]),
-        buttons([go('🛒 Le colporteur', 'colporteur'), go('💰 Vendre au comptoir', 'vendre'), go('🔨 Améliorer la Place', 'ameliorer')]),
+        buttons([go('🛒 Le colporteur', 'colporteur'), go('💰 Vendre au comptoir', 'vendre'), go('🏪 Les échoppes', 'echoppes'), go('🔨 Améliorer la Place', 'ameliorer')]),
       ],
     },
     upgradeScreen(ACCENT),
+    // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
+    { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
     { id: 'explorer', name: 'Explorer', blocks: [notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
     { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
     { id: 'stock', name: 'Stock', blocks: [notice(), widget({ kind: 'inventory.stock', views: [{ label: 'Réserve du village', emoji: '📦', inventory: 'reserve', buyback: 'comptoir' }] }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'stock')])] },
@@ -580,6 +583,8 @@ const quests = {
     q('q18', 'De l’autre côté des arbres', 'Le Roi', 2, [count('cote', 'Gagner la Côte du Sud', 'map:zone:cote', 1)], { description: 'Traverse la Forêt profonde vers le sud… ou trouve le pont.' }),
     q('q19', 'Le passeur', 'Le Roi', 2, [count('marais', 'Entrer dans le Marais', 'map:zone:marais', 1)], { description: 'Au bord de la rivière, à l’est de la Vallée, un gué. Il te faudra une corde.' }),
     q('q20', 'Les cimes', 'Le Roi', 3, [count('monts', 'Atteindre les Monts du Nord', 'map:zone:monts', 1)], { description: 'Au pied des Crocs, au nord de la Vallée, un col se cache. Fouille.' }),
+    q('q21', 'Pignon sur place', 'Le Roi', 2, [count('echoppe', 'Bâtir son échoppe sur la Place', 'stall:build', 1)], { description: 'Place du village → 🏪 Les échoppes : bâtis la tienne, range-y tes affaires.' }),
+    q('q22', 'Le sens du commerce', 'Le Roi', 2, [count('vendre', 'Vendre 10 objets dans son échoppe', 'stall:sell', 10)], { description: 'Mets en vente ce que tu trouves : les autres t’achètent même quand tu n’es pas là.' }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le

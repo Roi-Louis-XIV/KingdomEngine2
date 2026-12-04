@@ -205,6 +205,18 @@ export async function overviewPage(main: HTMLElement) {
                       h('small', { class: 'muted' }, `${ob.contributors} contributeur(s)`),
                     ),
                   ),
+                  b.stalls?.length
+                    ? h(
+                        'details',
+                        { class: 'stock' },
+                        h('summary', null, `🏪 ${b.stalls.length} échoppe(s) de joueurs`),
+                        h(
+                          'ul',
+                          { class: 'plain' },
+                          b.stalls.map((st: any) => h('li', null, h('b', null, st.name), h('span', { class: 'muted small' }, ` · ${st.owner} · ${st.stored} objet(s) rangé(s) · gagné ${st.earned}`), st.forSale.length ? h('div', { class: 'small' }, `En vente : ${st.forSale.join(', ')}`) : null)),
+                        ),
+                      )
+                    : null,
                   b.stocks.map((inv: any) =>
                     h(
                       'details',
