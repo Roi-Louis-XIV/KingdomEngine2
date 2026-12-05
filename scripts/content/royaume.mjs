@@ -620,8 +620,36 @@ const betaBuildings = beta.buildings
       levels: workshopLevels({ planche: 60, pierre: 60 }, { planche: 200, pierre: 200, lingot: 15 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
     };
   });
-// Personnages : chacun dans son lieu (Maëlis, sans lieu de la bêta, n'est pas reprise).
-const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home)).map(({ moves, ...c }) => c);
+// Personnages : chacun dans son lieu, Maëlis sur la Place (Louis, 5 décembre) ; personne ne se déplace.
+const betaCharacters = (beta.characters ?? []).filter((c) => BETA_LIEUX.includes(c.home) || c.home === 'place').map(({ moves, ...c }) => c);
+
+// Ambiances (Louis, 5 décembre) : celles « calmes » de la bêta, la même pour tous les lieux du même genre,
+// bien plus douces (settings.ambienceVolume) — le volume trop fort était l'une des principales remarques des testeurs.
+const AMBIENCE = {
+  place: 'place-calme',
+  taverne: 'taverne-calme',
+  mine: 'mine-calme',
+  refuge: 'mine-calme', // col de montagne : la roche
+  forge: 'forge-calme',
+  foret: 'foret-calme',
+  'camp-oree': 'foret-calme',
+  camp: 'foret-calme',
+  scierie: 'foret-calme',
+  ferme: 'ferme-calme',
+  moulin: 'ferme-calme',
+  pont: 'pont-calme',
+  port: 'pont-calme',
+  ponton: 'pont-calme',
+  cabane: 'pont-calme', // marais : l'eau
+  eglise: 'eglise-calme',
+};
+const betaAudio = Object.fromEntries((beta.buildings ?? []).map((b) => [b.id, b.audio ?? {}]));
+// La musique du lieu reste (Edgar en joue quand on la lui demande), mais plus de moments de musique au hasard.
+const withAudio = (b) => {
+  if (!AMBIENCE[b.id]) return b;
+  const old = betaAudio[b.id] ?? {};
+  return { ...b, audio: { ambience: AMBIENCE[b.id], ...(old.welcome ? { welcome: old.welcome } : {}), ...(old.music ? { music: old.music } : {}), volume: 0.5 } };
+};
 
 // Coûts (Louis, 4 décembre) : seuls le camp de bûcherons et la mine sont bon marché (ils donnent les matières
 // premières) ; ensuite, chaque palier de construction et d'amélioration coûte bien plus que le précédent.
@@ -728,7 +756,7 @@ const world = {
   name: 'Le Royaume — exploration',
   description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
   settings: {
-    bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, timezone: 'Europe/Paris' },
+    bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, ambienceVolume: 0.35, timezone: 'Europe/Paris' },
   // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
   stats: [...beta.stats, ...stats.filter((x) => !beta.stats.some((y) => y.id === x.id))],
   items: [...beta.items, ...items.filter((x) => !beta.items.some((y) => y.id === x.id))],
@@ -788,8 +816,8 @@ const world = {
     outro: '-# La gazette paraît chaque soir à 20 h. Vos exploits feront peut-être la une de demain !',
     channel: 'la-gazette-du-royaume',
   },
-  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
-  buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings],
+  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
+  buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings].map(withAudio),
 };
 
 if (RAPIDE) {

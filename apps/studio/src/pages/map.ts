@@ -438,6 +438,7 @@ export async function mapPage(main: HTMLElement) {
         (v) => ((m.movement = v === 'marche' ? 'marche' : undefined), changed(), redraw()),
       ),
       m.movement === 'marche' ? null : field(m, 'travelSecPerTile', { label: 'Trajet : secondes par case de distance', type: 'number', min: 0 }, changed),
+      field(m as unknown as Record<string, unknown>, 'nearRadius', { label: 'Lieux visibles seulement de près : à combien de cases (vide = toute la région ; 0 = sur la case)', type: 'number', min: 0, max: 5 }, changed),
       h(
         'label',
         { class: 'check' },

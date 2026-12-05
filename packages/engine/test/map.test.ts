@@ -366,3 +366,34 @@ test('quêtes du Royaume : un but déjà atteint est accompli au prochain tour d
   assert.ok(engine.tick().some((e) => e.type === 'announce'));
   assert.ok(engine.snapshot().royal?.r);
 });
+
+test('lieux visibles seulement de près : refus et salon fermé de loin, ouverts à portée ; les lieux d’arrivée de région restent visibles', () => {
+  const w = marche();
+  w.map!.nearRadius = 0;
+  const camp = w.buildings.find((b) => b.id === 'camp')!;
+  w.buildings.push({ ...structuredClone(camp), id: 'atelier', name: 'Atelier' });
+  w.map!.tiles.push({ x: 1, y: 2, terrain: 'plaine', name: 'Atelier', building: 'atelier' });
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  assert.equal(engine.isProximity('place'), false, 'lieu d’arrivée de la Vallée');
+  assert.equal(engine.isProximity('camp'), false, 'lieu d’arrivée du Bois');
+  assert.equal(engine.isProximity('atelier'), true);
+  assert.deepEqual(engine.nearOf('a'), []);
+  assert.match(engine.accessDenied('a', 'atelier') ?? '', /Tu es trop loin de Atelier/);
+  assert.equal(engine.accessDenied('a', 'place'), undefined);
+  // Sur sa case : le bot est prévenu, le lieu s'ouvre.
+  const r = engine.adminPlace('a', 1, 2);
+  assert.deepEqual(r.events.find((e) => e.type === 'player.near'), { type: 'player.near', player: 'a', buildings: ['atelier'] });
+  assert.equal(engine.accessDenied('a', 'atelier'), undefined);
+  // On s'éloigne : le lieu se referme (événement avec la liste vide).
+  const back = engine.adminPlace('a', 0, 1);
+  assert.deepEqual(back.events.find((e) => e.type === 'player.near'), { type: 'player.near', player: 'a', buildings: [] });
+  // Portée d'une case : la case voisine suffit.
+  w.map!.nearRadius = 1;
+  const e2 = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  e2.acceptOath('b');
+  assert.deepEqual(e2.nearOf('b'), ['atelier'], '(0,1) est voisine de (1,2)');
+  w.map!.nearRadius = 9;
+  assert.ok(validateWorld(w).some((i) => /portée des lieux visibles de près/.test(i.message)));
+});

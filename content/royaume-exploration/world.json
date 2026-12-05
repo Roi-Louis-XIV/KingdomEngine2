@@ -11,6 +11,7 @@
     "maxActivities": 1,
     "hideAboveLevel": true,
     "voiceVolume": 0.6,
+    "ambienceVolume": 0.35,
     "timezone": "Europe/Paris"
   },
   "stats": [
@@ -1988,6 +1989,322 @@
     }
   },
   "characters": [
+    {
+      "id": "maelis",
+      "name": "Maëlis",
+      "emoji": "📜",
+      "title": "Intendante",
+      "home": "place",
+      "chatter": {
+        "every": 75,
+        "lines": [
+          {
+            "sound": "maelis-quete-finie",
+            "text": "C’est noté dans mon registre. Le Royaume s’en souviendra… enfin, moi, je m’en souviendrai.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
+                  }
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-1",
+            "text": "Le panneau des quêtes est à jour, servez-vous ! Il y a du travail pour tout le monde.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
+                  }
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-2",
+            "text": "Quelqu’un a vu mon registre ? Je l’avais posé là… il y a cinq minutes.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "t",
+                    "op": "gte",
+                    "value": 165
+                  }
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-3",
+            "text": "Des lampions sur la fontaine, des guirlandes au balcon… cette année, la fête sera la plus belle de la vallée !",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "variable",
+                  "variable": "t",
+                  "op": "lt",
+                  "value": 35
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-4",
+            "text": "N’oubliez pas d’apporter vos dons pour le banquet. Le village compte sur vous.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "variable",
+                  "variable": "t",
+                  "op": "lt",
+                  "value": 35
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-5",
+            "text": "Ce ciel ne me dit rien qui vaille. Pressons-nous, il reste tant à préparer.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "all",
+                  "conditions": [
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "gte",
+                      "value": 35
+                    },
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "lt",
+                      "value": 85
+                    }
+                  ]
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-6",
+            "text": "Mine ou forge… J’espère que le conseil choisira sagement pour cette maudite pierre.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "all",
+                  "conditions": [
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "gte",
+                      "value": 35
+                    },
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "lt",
+                      "value": 65
+                    }
+                  ]
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-7",
+            "text": "Restez à l’abri ! Personne ne sort sans raison tant que le vent souffle comme ça !",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "all",
+                  "conditions": [
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "gte",
+                      "value": 85
+                    },
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "lt",
+                      "value": 110
+                    }
+                  ]
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-8",
+            "text": "Courage, tout le monde ! Une pierre après l’autre, et Valbrume sera debout avant la messe.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "all",
+                  "conditions": [
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "gte",
+                      "value": 110
+                    },
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "lt",
+                      "value": 165
+                    }
+                  ]
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sound": "maelis-vie-9",
+            "text": "Six éclats… Il faut les retrouver tous. Fouillez partout, même sous les feuilles.",
+            "when": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "all",
+                  "conditions": [
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "gte",
+                      "value": 110
+                    },
+                    {
+                      "type": "variable",
+                      "variable": "t",
+                      "op": "lt",
+                      "value": 165
+                    }
+                  ]
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "variable",
+                    "variable": "acte",
+                    "op": "eq",
+                    "value": "apocalypse"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     {
       "id": "edgar",
       "name": "Edgar Brassebarbe",
@@ -4744,6 +5061,7 @@
     },
     "travelSecPerTile": 5,
     "viewRadius": 4,
+    "nearRadius": 1,
     "book": {
       "maxEntries": 500
     },
@@ -7378,7 +7696,12 @@
             "reserve": 300
           }
         }
-      ]
+      ],
+      "audio": {
+        "ambience": "place-calme",
+        "welcome": "maelis-accueil",
+        "volume": 0.5
+      }
     },
     {
       "id": "camp-oree",
@@ -7831,7 +8154,11 @@
           ]
         }
       ],
-      "homeScreen": "explorer"
+      "homeScreen": "explorer",
+      "audio": {
+        "ambience": "foret-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "refuge",
@@ -8284,7 +8611,11 @@
           ]
         }
       ],
-      "homeScreen": "explorer"
+      "homeScreen": "explorer",
+      "audio": {
+        "ambience": "mine-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "cabane",
@@ -8737,7 +9068,11 @@
           ]
         }
       ],
-      "homeScreen": "explorer"
+      "homeScreen": "explorer",
+      "audio": {
+        "ambience": "pont-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "ponton",
@@ -9190,7 +9525,11 @@
           ]
         }
       ],
-      "homeScreen": "explorer"
+      "homeScreen": "explorer",
+      "audio": {
+        "ambience": "pont-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "camp",
@@ -9645,7 +9984,11 @@
           "speed": 0.6,
           "yield": 1.5
         }
-      ]
+      ],
+      "audio": {
+        "ambience": "foret-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "scierie",
@@ -10086,7 +10429,11 @@
           "speed": 0.6,
           "yield": 1.5
         }
-      ]
+      ],
+      "audio": {
+        "ambience": "foret-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "moulin",
@@ -10627,7 +10974,11 @@
           "speed": 0.6,
           "yield": 1.5
         }
-      ]
+      ],
+      "audio": {
+        "ambience": "ferme-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "port",
@@ -11157,7 +11508,11 @@
           "speed": 0.6,
           "yield": 1.5
         }
-      ]
+      ],
+      "audio": {
+        "ambience": "pont-calme",
+        "volume": 0.5
+      }
     },
     {
       "id": "taverne",
@@ -11171,75 +11526,10 @@
       },
       "homeScreen": "accueil",
       "audio": {
+        "ambience": "taverne-calme",
         "welcome": "edgar-bienvenue",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "taverne-tempete",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "soiree",
-                "op": "eq",
-                "value": "oui"
-              },
-              "sound": "taverne-calme",
-              "music": "taverne-soiree"
-            },
-            {
-              "sound": "taverne-calme"
-            }
-          ]
-        },
         "music": "taverne-soiree",
-        "musicMoments": {
-          "gapMin": 15,
-          "gapMax": 35,
-          "durationMin": 5,
-          "durationMax": 10
-        },
-        "volume": 0.6
+        "volume": 0.5
       },
       "modules": [
         {
@@ -18252,67 +18542,8 @@
         }
       ],
       "audio": {
+        "ambience": "mine-calme",
         "welcome": "roland-accueil",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "urgence",
-                "op": "eq",
-                "value": "eboulement"
-              },
-              "sound": "mine-eboulement",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "mine-tempete",
-              "music": ""
-            },
-            {
-              "sound": "mine-calme"
-            }
-          ]
-        },
         "volume": 0.5
       },
       "levels": [
@@ -24378,67 +24609,8 @@
         }
       ],
       "audio": {
+        "ambience": "forge-calme",
         "welcome": "wagner-accueil",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "urgence",
-                "op": "eq",
-                "value": "incendie"
-              },
-              "sound": "forge-incendie",
-              "music": "forge-incendie-musique"
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "forge-tempete",
-              "music": ""
-            },
-            {
-              "sound": "forge-calme"
-            }
-          ]
-        },
         "volume": 0.5
       },
       "levels": [
@@ -24488,57 +24660,8 @@
       },
       "homeScreen": "accueil",
       "audio": {
+        "ambience": "foret-calme",
         "welcome": "sylvain-accueil",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "foret-tempete",
-              "music": ""
-            },
-            {
-              "sound": "foret-calme"
-            }
-          ]
-        },
         "volume": 0.5
       },
       "modules": [
@@ -29254,57 +29377,8 @@
         }
       ],
       "audio": {
+        "ambience": "ferme-calme",
         "welcome": "agathe-accueil",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "ferme-tempete",
-              "music": ""
-            },
-            {
-              "sound": "ferme-calme"
-            }
-          ]
-        },
         "volume": 0.5
       },
       "levels": [
@@ -31106,56 +31180,7 @@
         }
       ],
       "audio": {
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "pont-tempete",
-              "music": ""
-            },
-            {
-              "sound": "pont-calme"
-            }
-          ]
-        },
+        "ambience": "pont-calme",
         "volume": 0.5
       },
       "levels": [
@@ -32367,107 +32392,9 @@
         }
       ],
       "audio": {
+        "ambience": "eglise-calme",
         "welcome": "anselme-accueil",
-        "ambience": {
-          "cases": [
-            {
-              "when": {
-                "type": "variable",
-                "variable": "apocalypse",
-                "op": "eq",
-                "value": "attente"
-              },
-              "sound": "fin-attente",
-              "music": "",
-              "message": "fin-rejoindre-aide",
-              "every": 20
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "acte",
-                "op": "eq",
-                "value": "apocalypse"
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 85
-                  },
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "lt",
-                    "value": 110
-                  }
-                ]
-              },
-              "sound": "eglise-tempete",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "all",
-                "conditions": [
-                  {
-                    "type": "variable",
-                    "variable": "t",
-                    "op": "gte",
-                    "value": 170
-                  },
-                  {
-                    "type": "any",
-                    "conditions": [
-                      {
-                        "type": "variable",
-                        "variable": "acte",
-                        "op": "eq",
-                        "value": "releve"
-                      },
-                      {
-                        "type": "variable",
-                        "variable": "acte",
-                        "op": "eq",
-                        "value": "fin"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "sound": "",
-              "music": ""
-            },
-            {
-              "when": {
-                "type": "variable",
-                "variable": "t",
-                "op": "gte",
-                "value": 160
-              },
-              "sound": "eglise-calme",
-              "music": ""
-            },
-            {
-              "sound": "eglise-calme"
-            }
-          ]
-        },
         "music": "eglise-musique",
-        "musicMoments": {
-          "gapMin": 10,
-          "gapMax": 25,
-          "durationMin": 1,
-          "durationMax": 1,
-          "single": true
-        },
         "volume": 0.5
       },
       "levels": [

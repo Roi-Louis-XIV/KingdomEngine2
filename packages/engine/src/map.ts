@@ -124,15 +124,48 @@ export function buildingTile(world: WorldDef, state: WorldState, buildingId: Id)
  */
 export function zoneDenied(world: WorldDef, state: WorldState, playerId: Id, buildingId: Id): string | undefined {
   const m = world.map;
-  if (!m?.zones?.length) return undefined;
+  if (!m?.zones?.length) return nearDenied(world, state, playerId, buildingId);
   const bt = buildingTile(world, state, buildingId);
   if (!bt) return undefined;
   const bz = zoneAt(m, bt.x, bt.y);
   const pos = state.players[playerId]?.map?.pos;
   const here = pos ? parseKey(pos) : m.origin;
   const pz = zoneAt(m, here.x, here.y);
-  if (!bz || bz.id === pz?.id) return undefined;
+  if (!bz || bz.id === pz?.id) return nearDenied(world, state, playerId, buildingId);
   return `🧭 **Tu es loin d’ici.** Tu te trouves dans ${pz ? `${pz.emoji ?? ''} **${pz.name}**`.replace('  ', ' ') : 'une autre zone'} ; ce lieu est dans ${bz.emoji ?? ''} **${bz.name}**. Pour y retourner, repasse par la lisière ou le passage par où tu es venu·e.`.replace('dans  ', 'dans ');
+}
+
+/** Lieu « de près » trop loin du joueur : refus (undefined s'il est assez proche ou si la règle ne s'applique pas). */
+function nearDenied(world: WorldDef, state: WorldState, playerId: Id, buildingId: Id): string | undefined {
+  if (!isProximityBuilding(world, state, buildingId) || nearBuildings(world, state, playerId).includes(buildingId)) return undefined;
+  const b = world.buildings.find((x) => x.id === buildingId);
+  return `🧭 **Tu es trop loin de ${b?.name ?? 'ce lieu'}.** Approche-toi sur la carte (🧭 Explorer) : de près, son salon apparaît et s’ouvre.`;
+}
+
+/** Lieu d'arrivée d'une région (son salon vocal est celui de la région) : visible de toute la région. */
+export const isRegionHub = (world: WorldDef, buildingId: Id) => !!world.map?.zones?.some((z) => z.building === buildingId);
+
+/** Lieu « visible seulement de près » (map.nearRadius) : sur la carte, construit, pas un lieu d'arrivée de région. */
+export function isProximityBuilding(world: WorldDef, state: WorldState, buildingId: Id): boolean {
+  if (world.map?.nearRadius === undefined || isRegionHub(world, buildingId)) return false;
+  return !!buildingTile(world, state, buildingId);
+}
+
+/** Lieux « de près » à portée d'un joueur (même région, à nearRadius cases ou moins), construits. */
+export function nearBuildings(world: WorldDef, state: WorldState, playerId: Id): Id[] {
+  const m = world.map;
+  if (!m || m.nearRadius === undefined) return [];
+  const pos = state.players[playerId]?.map?.pos;
+  const here = pos ? parseKey(pos) : m.origin;
+  const pz = m.zones?.length ? zoneAt(m, here.x, here.y)?.id : undefined;
+  return world.buildings
+    .filter((b) => isProximityBuilding(world, state, b.id) && !isUnbuilt(world, state, b.id))
+    .filter((b) => {
+      const t = buildingTile(world, state, b.id)!;
+      if (m.zones?.length && zoneAt(m, t.x, t.y)?.id !== pz) return false;
+      return Math.max(Math.abs(t.x - here.x), Math.abs(t.y - here.y)) <= m.nearRadius!;
+    })
+    .map((b) => b.id);
 }
 
 /** Région d'un bâtiment (sa case), ou undefined (hors carte, pas de zones). */

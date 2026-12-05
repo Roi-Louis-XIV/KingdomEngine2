@@ -252,6 +252,8 @@ export interface WorldDef {
      * Réglé par le serveur, il vaut pour tous les bots vocaux (le volume réglé dans Discord est propre à chaque bot).
      */
     voiceVolume?: number;
+    /** Volume des ambiances et musiques de tous les lieux, multiplié au volume de chaque lieu (défaut 1). */
+    ambienceVolume?: number;
     /** Fuseau horaire des programmations (défaut : Europe/Paris). */
     timezone?: string;
     /**
@@ -331,6 +333,12 @@ export interface MapDef {
   travelSecPerTile?: number;
   /** Rayon de la fenêtre affichée (défaut 4 : 9×9 cases). */
   viewRadius?: number;
+  /**
+   * Lieux visibles seulement de près : le salon d'un lieu de la carte n'apparaît (et ne s'ouvre) qu'aux joueurs à
+   * `nearRadius` cases ou moins (0 : sur sa case). Les lieux d'arrivée des régions restent visibles de toute leur
+   * région. Absent : tous les lieux de la région sont visibles.
+   */
+  nearRadius?: number;
   /** Livre du village (indications écrites par les joueurs). */
   book?: { maxEntries?: number };
   /**

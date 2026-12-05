@@ -56,9 +56,11 @@ export function desiredPresences(input: {
     // Musique du moment, sinon celle du lieu pendant un moment de musique ; un moment silencieux n'en a pas.
     const music = engine.musicFor(b.id);
     const message = amb?.message ? { sound: amb.message, every: amb.every ?? 30 } : undefined;
-    const volume = b.audio?.volume ?? 0.6;
-    // Voix des personnages : réglage du monde, multiplié au volume du lieu.
-    const voiceVolume = volume * (engine.world.settings?.voiceVolume ?? 1);
+    const base = b.audio?.volume ?? 0.6;
+    // Ambiance et musique : volume du lieu × réglage général des ambiances (plus bas que la bêta, jugée trop forte).
+    const volume = base * (engine.world.settings?.ambienceVolume ?? 1);
+    // Voix des personnages : réglage du monde, multiplié au volume du lieu (pas baissées avec les ambiances).
+    const voiceVolume = base * (engine.world.settings?.voiceVolume ?? 1);
     // L'accueil n'a de sens que si quelqu'un l'entend.
     const welcome = occupied ? b.audio?.welcome : undefined;
     // Pas de salut quand le monde est fermé ou dans un moment silencieux (messe, finale) : seulement la musique/le message.

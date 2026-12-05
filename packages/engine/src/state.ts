@@ -416,6 +416,8 @@ export interface PlayerMapState {
   passages?: Id[];
   /** Là où se trouve le joueur (case de départ par défaut). */
   pos?: TileKey;
+  /** Lieux « de près » à sa portée, tels que le bot les lui a ouverts (map.nearRadius). */
+  near?: Id[];
   /** Déplacement « marche » : direction du regard (nord par défaut). */
   facing?: 'n' | 'e' | 's' | 'o';
   /** Région d'où l'on vient (pour « tu as tourné en rond »). */

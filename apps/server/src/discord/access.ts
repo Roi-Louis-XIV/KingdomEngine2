@@ -166,6 +166,21 @@ export function voiceOverwrites(everyoneRoleId: string, playerRoleId: string | n
   ];
 }
 
+/**
+ * Lieu « visible seulement de près » : caché à tous ; ouvert au bot, aux Voice Workers et aux seuls joueurs
+ * à portée (une permission par joueur, ajoutée et retirée au fil de ses déplacements).
+ */
+export function nearOverwrites(everyoneRoleId: string, botId: string, voiceBots: string[] = [], voiceRoleId: string | null = null, members: string[] = []): Overwrite[] {
+  const voice = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.Connect | PermissionFlagsBits.Speak;
+  return [
+    ...(voiceRoleId ? [{ id: voiceRoleId, type: 'role' as const, allow: voice, deny: 0n }] : []),
+    { id: everyoneRoleId, type: 'role', allow: 0n, deny: PermissionFlagsBits.ViewChannel | PermissionFlagsBits.Connect },
+    { id: botId, type: 'member', allow: voice | PermissionFlagsBits.SendMessages | PermissionFlagsBits.ManageMessages | PermissionFlagsBits.ReadMessageHistory, deny: 0n },
+    ...[...new Set(voiceBots)].filter((id) => id && id !== botId).map((id) => ({ id, type: 'member' as const, allow: voice, deny: 0n })),
+    ...[...new Set(members)].filter((id) => id && id !== botId && !voiceBots.includes(id)).map((id) => ({ id, type: 'member' as const, allow: voice, deny: 0n })),
+  ];
+}
+
 /** Salon d'arrivée : visible et lisible par tous, personne n'y écrit (sauf le bot). */
 export function oathChannelOverwrites(everyoneRoleId: string, botId: string): Overwrite[] {
   return [

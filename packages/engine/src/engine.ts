@@ -16,7 +16,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, checkRoyal, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { buildingZone, isUnbuilt, placePlayer, playerZone, zoneDenied, type ModalRequest } from './map.ts';
+import { buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
@@ -236,6 +236,24 @@ export class Engine {
     return playerZone(this.world, this.state, playerId);
   }
 
+  /** Lieux « de près » (map.nearRadius) : ceux à portée d'un joueur, et si un lieu suit cette règle. */
+  nearOf(playerId: Id): Id[] {
+    return nearBuildings(this.world, this.state, playerId);
+  }
+  isProximity(buildingId: Id): boolean {
+    return isProximityBuilding(this.world, this.state, buildingId);
+  }
+
+  /** Après un déplacement : si les lieux à portée ont changé, le noter et prévenir le bot (événement player.near). */
+  private nearCheck(draft: WorldState, playerId: Id, events: EngineEvent[]) {
+    if (this.world.map?.nearRadius === undefined || !draft.players[playerId]) return;
+    const now = nearBuildings(this.world, draft, playerId);
+    const pm = (draft.players[playerId]!.map ??= { seen: [] });
+    if (JSON.stringify(pm.near ?? []) === JSON.stringify(now)) return;
+    pm.near = now;
+    events.push({ type: 'player.near', player: playerId, buildings: now });
+  }
+
   /** Bâtiment d'un plan de la carte pas encore construit : il n'a ni salons ni interface. */
   isUnbuilt(buildingId: Id): boolean {
     return isUnbuilt(this.world, this.state, buildingId);
@@ -296,6 +314,7 @@ export class Engine {
       draft.players[playerId] ??= newPlayer(this.world);
       const ctx = this.ctx(draft, { id: '__studio__', player: playerId, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: this.now() } as SessionState);
       const summary = placePlayer(ctx, x, y);
+      this.nearCheck(draft, playerId, ctx.events);
       return { summary, events: ctx.events };
     });
   }
@@ -1204,6 +1223,7 @@ export class Engine {
         } else throw new RuleError('Interaction inconnue.');
         if (ctx.notes?.length) s.notice = [s.notice, ...ctx.notes].filter(Boolean).join('\n\n');
         gazetteNews(this.world, draft, ctx.events, ctx.now);
+        this.nearCheck(draft, playerId, ctx.events);
         return ctx.events;
       });
     } catch (e) {

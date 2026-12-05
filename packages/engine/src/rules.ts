@@ -43,6 +43,8 @@ export type EngineEvent =
   | { type: 'player.dm'; player: Id; text: string }
   /** Édition de la gazette du Royaume, à publier dans son salon (créé s'il manque). */
   | { type: 'gazette'; text: string; channel: string }
+  /** Lieux « de près » à portée du joueur (map.nearRadius) : le bot lui ouvre leurs salons et ferme les autres. */
+  | { type: 'player.near'; player: Id; buildings: Id[] }
   /** Nouveau Roi (ou trône vide) : le bot donne le rôle « 👑 Roi » et le retire à l'ancien. */
   | { type: 'king'; player: Id | null; previous?: Id };
 

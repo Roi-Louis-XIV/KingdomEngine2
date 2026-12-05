@@ -280,6 +280,7 @@ export async function catalogPage(main: HTMLElement, params: string[]) {
           gazetteSettings(w, changed),
           economySettings(w, changed),
           field(w.settings, 'voiceVolume', { label: 'Volume des voix des personnages (1 = normal, 0,5 = moitié moins fort ; vaut pour tous les bots vocaux)', type: 'number', min: 0.05, max: 2, step: 0.05 }, changed),
+          field(w.settings, 'ambienceVolume', { label: 'Volume des ambiances et musiques de tous les lieux (1 = normal, 0,35 = bien plus doux ; les voix ne changent pas)', type: 'number', min: 0, max: 2, step: 0.05 }, changed),
           field(w.settings, 'maxActivities', { label: 'Travaux menés de front par joueur (1 = un seul endroit à la fois ; vide = illimité ; les productions ne comptent pas)', type: 'number', min: 1, max: 20 }, changed),
           h(
             'label',

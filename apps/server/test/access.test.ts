@@ -122,3 +122,12 @@ test('salons cités dans les textes : {salon.aide} devient un lien Discord', asy
   assert.equal(channelTokens('{salon.Aide} et {salon.inconnu}', { aide: '1' }), '<#1> et #inconnu');
   assert.equal(channelTokens('Rien à remplacer {var.t}', { aide: '1' }), 'Rien à remplacer {var.t}');
 });
+
+test('lieu visible seulement de près : caché à tous, ouvert au bot, aux Voice Workers et aux joueurs à portée', async () => {
+  const { nearOverwrites } = await import('../src/discord/access.ts');
+  const o = nearOverwrites('everyone', 'bot', ['vw1'], 'workers', ['alice', 'bob', 'alice']);
+  const everyone = o.find((x) => x.id === 'everyone')!;
+  assert.ok(everyone.deny & P.ViewChannel);
+  assert.ok(o.find((x) => x.id === 'workers')!.allow & P.Connect);
+  assert.deepEqual(o.filter((x) => x.type === 'member').map((x) => x.id), ['bot', 'vw1', 'alice', 'bob']);
+});

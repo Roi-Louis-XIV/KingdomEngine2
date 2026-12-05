@@ -19,6 +19,8 @@ export interface Issue {
 export function validateWorld(w: WorldDef): Issue[] {
   const issues: Issue[] = [];
   const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  if (w.settings?.ambienceVolume !== undefined && !(w.settings.ambienceVolume >= 0 && w.settings.ambienceVolume <= 2)) err('Réglages', 'volume des ambiances : entre 0 et 2');
+  if (w.map?.nearRadius !== undefined && !(Number.isInteger(w.map.nearRadius) && w.map.nearRadius >= 0 && w.map.nearRadius <= 5)) err('Carte', 'portée des lieux visibles de près : de 0 à 5 cases');
   if (w.settings?.voiceVolume !== undefined && !(w.settings.voiceVolume > 0 && w.settings.voiceVolume <= 2)) err('Réglages', 'volume des voix : entre 0,05 et 2');
   const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
 

@@ -47,6 +47,7 @@ import {
   type Overwrite,
 } from './access.ts';
 import { splitMessage } from './split.ts';
+import { nearOverwrites } from './access.ts';
 
 const EPHEMERAL = 64;
 /** Un jeton d'interaction Discord vit 15 minutes : au-delà, on ne peut plus modifier ni effacer l'interface. */
@@ -133,6 +134,8 @@ export class CoreBot implements DiscordBridge {
           if (e.type === 'building.built') void this.openBuilt(sig.serverId, e.building).catch((err) => console.warn('Bâtiment construit :', err.message));
           // Changement de région : rôle de la région (ses salons seuls visibles) et déplacement dans son salon vocal.
           if (e.type === 'player.zone') void this.onRegion(sig.serverId, e.player, e.zone, e.building).catch((err) => console.warn('Changement de région :', err.message));
+          // Lieux « de près » : le joueur voit les salons des lieux à sa portée, plus les autres.
+          if (e.type === 'player.near') void this.onNear(sig.serverId, e.player, e.buildings).catch((err) => console.warn('Lieux proches :', err.message));
           if (e.type === 'player.goto') void this.goto(sig.serverId, e.player, e.building).catch((err) => console.warn('Déplacement vocal :', err.message));
           // Message privé demandé par le joueur (vente dans son échoppe…) : jamais bloquant, MP fermés = tant pis.
           if (e.type === 'player.dm') void this.dm(sig.serverId, e.player, e.text).catch((err) => console.warn('Message privé :', err.message));
@@ -431,6 +434,26 @@ export class CoreBot implements DiscordBridge {
     });
   }
 
+  /** Lieux « de près » : ouvre au joueur les salons des lieux à sa portée, ferme ceux qu'il a quittés. */
+  private async onNear(serverId: string, playerId: string, near: string[]) {
+    const g = this.guildOf(serverId);
+    const engine = this.runtimes.engine(serverId);
+    if (!g || !engine || !this.client.isReady()) return;
+    const channels = this.channelsOf(serverId);
+    const categories = this.platform.setting<Record<string, string>>(serverId, 'discord.categories', {});
+    for (const b of engine.world.buildings) {
+      if (!engine.isProximity(b.id)) continue;
+      const open = near.includes(b.id);
+      for (const id of [categories[b.id], channels[b.id]?.voice]) {
+        const ch = id ? g.channels.cache.get(id) : undefined;
+        if (!ch || (ch.type !== ChannelType.GuildCategory && ch.type !== ChannelType.GuildVoice)) continue;
+        const has = ch.permissionOverwrites.cache.get(playerId);
+        if (open && !has?.allow.has(PermissionFlagsBits.ViewChannel)) await ch.permissionOverwrites.edit(playerId, { ViewChannel: true, Connect: true, Speak: true }, { reason: 'KingdomEngine : lieu à portée', type: 1 });
+        else if (!open && has) await ch.permissionOverwrites.delete(playerId, 'KingdomEngine : lieu hors de portée');
+      }
+    }
+  }
+
   /** Message privé à un joueur, signé du nom du monde. */
   private async dm(serverId: string, playerId: string, text: string) {
     if (!this.client.isReady()) return;
@@ -612,6 +635,20 @@ export class CoreBot implements DiscordBridge {
       });
       const categories = this.platform.setting<Record<string, string>>(serverId, 'discord.categories', {});
       for (const b of engine.world.buildings) {
+        // Lieu « de près » : caché à tous, ouvert aux seuls joueurs à portée.
+        if (engine.isProximity(b.id)) {
+          const near = engine.playerIds().filter((pid) => engine.nearOf(pid).includes(b.id));
+          const base = this.resolve(g, nearOverwrites(g.roles.everyone.id, this.client.user!.id, this.voiceBotIds(), voiceRole, near));
+          const managed = new Set([g.roles.everyone.id, ...(roleId ? [roleId] : []), ...(voiceRole ? [voiceRole] : []), ...Object.values(zoneRoles)]);
+          for (const id of [categories[b.id], channels[b.id]?.voice]) {
+            const ch = id ? await g.channels.fetch(id).catch(() => null) : null;
+            if (!ch || (ch.type !== ChannelType.GuildCategory && ch.type !== ChannelType.GuildVoice)) continue;
+            // Les autres rôles (administration…) sont gardés ; les permissions par joueur sont recalculées.
+            const keep = [...ch.permissionOverwrites.cache.values()].filter((o) => o.type === 0 && !managed.has(o.id)).map((o) => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
+            await ch.permissionOverwrites.set([...base, ...keep], 'KingdomEngine : lieu visible seulement de près').catch((e) => console.warn(`Permissions de ${b.id} :`, e.message));
+          }
+          continue;
+        }
         const access = this.accessOf(g, serverId, b.id, zoneRoles, roleId, voiceRole, gated);
         for (const id of [categories[b.id], channels[b.id]?.voice]) {
           const ch = id ? await g.channels.fetch(id).catch(() => null) : null;
