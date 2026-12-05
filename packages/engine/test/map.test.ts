@@ -421,6 +421,11 @@ test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dur
   assert.equal(a.button('Reculer').disabled, true);
   assert.match(engine.interact('a', a.buttonId('Tourner à droite'), []).notice ?? '', /encore 5 s/);
   clock.advance(5);
+  // Pas intermédiaire fini : rien ne reste grisé, même sans que l'horloge soit passée…
+  assert.notEqual(a.refresh().button('Avancer').disabled, true, 'boutons libres dès la fin du pas');
+  // … et l'horloge libère l'attente (sinon le joueur resterait bloqué).
+  engine.tick();
+  assert.equal(engine.player('a')!.map!.busy, undefined);
   a.refresh().click('Avancer');
   assert.equal(pos(), start, 'encore sur la case');
   clock.advance(5);

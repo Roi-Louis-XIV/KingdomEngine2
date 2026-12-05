@@ -718,7 +718,7 @@ export class Engine {
     if (this.world.map?.movement === 'marche')
       for (const [pid, p] of Object.entries(draft.players)) {
         const b = p.map?.busy;
-        if (!b?.pending || b.until > ctx.now) continue;
+        if (!b || b.until > ctx.now) continue; // aussi un pas intermédiaire (sans arrivée) : il libère les boutons
         const pctx = this.ctx(draft, { id: '__marche__', player: pid, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: ctx.now } as SessionState);
         try {
           settleWalk(pctx, p.map!, this.random);

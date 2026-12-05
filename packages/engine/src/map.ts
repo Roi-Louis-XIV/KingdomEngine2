@@ -961,7 +961,8 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   if (arrival) out.push({ type: 'container', accent, children: [text(arrival.text.slice(0, 1200))] });
   // Marche ou fouille en cours : on attend (les boutons sont grisés) ; sinon, le dernier résultat.
   const busy = pm.busy;
-  const waiting = !!busy;
+  // Attente finie mais pas encore réglée par l'horloge : les boutons redeviennent cliquables (le clic la règle d'abord).
+  const waiting = !!busy && busy.until > ctx.now;
   if (busy) {
     if (busy.until > ctx.now) {
       env.wake(busy.until);
