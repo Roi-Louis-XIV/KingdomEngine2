@@ -5309,7 +5309,9 @@
               }
             ]
           }
-        ]
+        ],
+        "steps": 2,
+        "stepSec": 6
       },
       {
         "id": "foret",
@@ -5420,7 +5422,9 @@
               }
             ]
           }
-        ]
+        ],
+        "steps": 4,
+        "stepSec": 8
       },
       {
         "id": "colline",
@@ -5504,7 +5508,9 @@
               }
             ]
           }
-        ]
+        ],
+        "steps": 3,
+        "stepSec": 8
       },
       {
         "id": "berge",
@@ -5571,7 +5577,9 @@
               "max": 1
             }
           ]
-        }
+        },
+        "steps": 2,
+        "stepSec": 6
       },
       {
         "id": "marais",
@@ -5648,7 +5656,9 @@
               }
             ]
           }
-        ]
+        ],
+        "steps": 4,
+        "stepSec": 9
       },
       {
         "id": "ruines",
@@ -5774,7 +5784,9 @@
               }
             ]
           }
-        ]
+        ],
+        "steps": 2,
+        "stepSec": 6
       },
       {
         "id": "gue",
@@ -5796,7 +5808,9 @@
             "stat": "xp",
             "amount": 5
           }
-        ]
+        ],
+        "steps": 2,
+        "stepSec": 8
       },
       {
         "id": "riviere",
@@ -6309,7 +6323,8 @@
           "knowledge": "plan-eglise"
         }
       }
-    ]
+    ],
+    "stepSec": 6
   },
   "buildings": [
     {

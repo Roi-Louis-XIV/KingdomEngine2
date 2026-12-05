@@ -438,6 +438,7 @@ export async function mapPage(main: HTMLElement) {
         (v) => ((m.movement = v === 'marche' ? 'marche' : undefined), changed(), redraw()),
       ),
       m.movement === 'marche' ? null : field(m, 'travelSecPerTile', { label: 'Trajet : secondes par case de distance', type: 'number', min: 0 }, changed),
+      m.movement === 'marche' ? field(m as unknown as Record<string, unknown>, 'stepSec', { label: 'Marche : secondes par pas (0 = instantané ; la fouille dure alors sa durée)', type: 'number', min: 0 }, changed) : null,
       field(m as unknown as Record<string, unknown>, 'nearRadius', { label: 'Lieux visibles seulement de près : à combien de cases (vide = toute la région ; 0 = sur la case)', type: 'number', min: 0, max: 5 }, changed),
       h(
         'label',
@@ -720,6 +721,7 @@ function terrainEditor(w: WorldDef, m: MapDef, t: TerrainDef, changed: () => voi
       'div',
       { class: 'form' },
       h('div', { class: 'row-fields' }, field(t, 'name', { label: 'Nom' }, changed), field(t, 'emoji', { label: 'Emoji' }, changed), field(t, 'weight', { label: 'Poids (0 = seulement à la main)', type: 'number', min: 0 }, changed), field(t, 'exploreSec', { label: 'Exploration (s, hors trajet)', type: 'number', min: 0 }, changed)),
+      h('div', { class: 'row-fields' }, field(t as unknown as Record<string, unknown>, 'steps', { label: 'Marche : pas pour traverser la case (forêt : 4)', type: 'number', min: 1, max: 10 }, changed), field(t as unknown as Record<string, unknown>, 'stepSec', { label: 'Marche : secondes par pas (vide = réglage de la carte)', type: 'number', min: 0 }, changed)),
       field(t, 'description', { label: 'Description (montrée quand on y est)', type: 'textarea' }, changed),
       h(
         'div',

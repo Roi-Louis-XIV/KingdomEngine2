@@ -16,7 +16,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, checkRoyal, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, zoneDenied, type ModalRequest } from './map.ts';
+import { buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, settleWalk, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
@@ -714,6 +714,20 @@ export class Engine {
     if (draft.trades && Object.keys(draft.trades).length) expireTrades(ctx, ctx.now);
     // Quêtes du Royaume dont le but vient d'être atteint (bâtiment construit, variable…).
     if (this.world.quests?.royal?.length) checkRoyal(ctx);
+    // Marches et fouilles arrivées à leur terme : arrivée sur la case, changement de région (le bot suit), trouvailles.
+    if (this.world.map?.movement === 'marche')
+      for (const [pid, p] of Object.entries(draft.players)) {
+        const b = p.map?.busy;
+        if (!b?.pending || b.until > ctx.now) continue;
+        const pctx = this.ctx(draft, { id: '__marche__', player: pid, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: ctx.now } as SessionState);
+        try {
+          settleWalk(pctx, p.map!, this.random);
+        } catch {
+          delete p.map!.busy; // une arrivée devenue impossible ne bloque pas le joueur
+        }
+        ctx.events.push(...pctx.events);
+        this.nearCheck(draft, pid, ctx.events);
+      }
     // Économie de la Couronne (frappe du jour, impôt sur la fortune), commandes, annonces échues, impôt du Roi.
     tickEconomy(this.world, draft, ctx.now, ctx.events, this.random);
     tickContracts(ctx);

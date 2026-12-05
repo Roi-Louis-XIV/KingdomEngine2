@@ -397,3 +397,70 @@ test('lieux visibles seulement de près : refus et salon fermé de loin, ouverts
   w.map!.nearRadius = 9;
   assert.ok(validateWorld(w).some((i) => /portée des lieux visibles de près/.test(i.message)));
 });
+
+test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dure 20 s sur place, l’horloge fait arriver', () => {
+  const w = marche();
+  const m = w.map!;
+  m.stepSec = 5;
+  for (const t of m.terrains) {
+    if (t.id === 'plaine') t.steps = 2;
+    if (t.id === 'foret') Object.assign(t, { steps: 4, stepSec: 8 });
+    if (t.investigate) t.investigate.durationSec = 20;
+  }
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  const pos = () => engine.player('a')!.map?.pos;
+  const start = pos();
+  // Plaine → plaine : 2 pas de 5 s ; on ne quitte la case qu'au bout du dernier.
+  a.click('Tourner à droite');
+  assert.match(a.text, /pas 1\/2/);
+  assert.equal(a.button('Reculer').disabled, true);
+  assert.match(engine.interact('a', a.buttonId('Tourner à droite'), []).notice ?? '', /encore 5 s/);
+  clock.advance(5);
+  a.refresh().click('Avancer');
+  assert.equal(pos(), start, 'encore sur la case');
+  clock.advance(5);
+  // Le clic suivant (ou l'horloge) fait arriver.
+  engine.tick();
+  assert.notEqual(pos(), start);
+  assert.match(a.refresh().text, /Découverte/);
+  // Changer de direction recommence le chemin.
+  a.click('Reculer');
+  clock.advance(5);
+  a.refresh().click('Tourner à gauche');
+  assert.equal(engine.player('a')!.map!.stride!.done, 1, 'nouveau chemin');
+  clock.advance(5);
+  a.refresh();
+  // La lisière : la traversée entière d'un coup, puis le bot suit (événement par l'horloge).
+  const p2 = new Player(engine, 'a', 'place', 'Alice');
+  engine.adminPlace('a', 1, 1);
+  p2.refresh();
+  // Face à l'est depuis (1,1) : la lisière du Bois est devant.
+  engine.player('a');
+  const cross = p2.buttons.find((b) => /Entrer dans le bois/.test(b));
+  assert.ok(cross, `bouton de lisière : ${p2.buttons.join(', ')}`);
+  {
+    p2.click('Entrer dans le bois');
+    assert.match(p2.text, /Tu marches vers 🌲 Le Bois…/);
+    clock.advance(60);
+    const ev = engine.tick();
+    assert.ok(ev.some((e) => e.type === 'player.zone' && e.zone === 'bois'));
+  }
+  // La fouille : 20 s, on attend sur place, puis les trouvailles.
+  const c = new Player(engine, 'a', 'camp', 'Alice');
+  engine.adminPlace('a', 3, 1);
+  c.refresh();
+  assert.ok(c.buttons.includes('Fouiller les environs (20 s)'), c.buttons.join(', '));
+  {
+    c.click('Fouiller les environs (20 s)');
+    assert.match(c.text, /🔎 Tu fouilles les environs…/);
+    assert.equal(c.button('Avancer').disabled, true);
+    const before = engine.player('a')!.items.buche ?? 0;
+    clock.advance(21);
+    c.refresh().click('Avancer'); // le clic après l'attente donne d'abord le résultat de la fouille
+    assert.equal(engine.player('a')!.items.buche, before + 3);
+  }
+});

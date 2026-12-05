@@ -128,3 +128,25 @@ export class Player {
     return this.engine.player(this.id)!;
   }
 }
+
+/**
+ * Marche pas à pas (map.stepSec) : clique `label` (« Avancer », « Tourner à gauche »…, ou une lisière), puis
+ * « Avancer » (ou « Reculer ») jusqu'à changer de case, en laissant le temps passer et l'horloge du monde tourner.
+ * Renvoie les événements émis en chemin (changement de région…).
+ */
+export function march(p: Player, clock: Clock, label: string | RegExp): { type: string; [k: string]: unknown }[] {
+  const pos = () => p.engine.player(p.id)?.map?.pos;
+  const start = pos();
+  const events: { type: string; [k: string]: unknown }[] = [];
+  const next = label === 'Reculer' ? 'Reculer' : 'Avancer';
+  for (let i = 0; i < 12; i++) {
+    p.refresh();
+    p.click(i === 0 ? label : next);
+    events.push(...(p.lastEvents as { type: string }[]));
+    clock.advance(60);
+    events.push(...(p.engine.tick() as { type: string }[]));
+    if (pos() !== start) break;
+  }
+  p.refresh();
+  return events;
+}

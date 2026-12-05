@@ -13,7 +13,7 @@
  * Tout ce qui change passe par la transaction en cours (ctx) : tout ou rien.
  */
 import type { Action, Id, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, ZoneDef, WorldDef } from './model.ts';
-import type { BookEntry, PlayerMapState, TileKey, WorldMapState, WorldState } from './state.ts';
+import type { BookEntry, PlayerMapState, TileKey, WalkPending, WorldMapState, WorldState } from './state.ts';
 import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
 import { checkRoyal, questTag } from './quests.ts';
@@ -425,11 +425,68 @@ const turn = (d: Facing, k: number): Facing => ORDER[(ORDER.indexOf(d) + k + 4) 
 const stepDir = (f: Facing, s: Step): Facing => (s === 'avant' ? f : s === 'gauche' ? turn(f, -1) : s === 'droite' ? turn(f, 1) : turn(f, 2));
 const CARDINAL: Record<Facing, string> = { n: 'le nord', e: 'l’est', s: 'le sud', o: 'l’ouest' };
 
+// ---------------------------------------------------------------------------
+// Marche qui prend du temps (map.stepSec, terrain.steps / stepSec) : pas à pas, fouille qui dure
+// ---------------------------------------------------------------------------
+
+/** La marche prend-elle du temps dans ce monde ? (sinon : déplacements instantanés, comme avant) */
+export const timedWalk = (m: MapDef) => m.movement === 'marche' && ((m.stepSec ?? 0) > 0 || m.terrains.some((t) => (t.stepSec ?? 0) > 0 || (t.steps ?? 1) > 1));
+const stepSecAt = (m: MapDef, at: TileRef) => terrainAt(m, at.x, at.y).stepSec ?? m.stepSec ?? 0;
+/** Pas pour aller d'une case à la voisine : la moitié de chacune (une forêt est longue à traverser). */
+const stepsBetween = (m: MapDef, a: TileRef, b: TileRef) => Math.max(1, Math.round(((terrainAt(m, a.x, a.y).steps ?? 1) + (terrainAt(m, b.x, b.y).steps ?? 1)) / 2));
+
+/** Refuse si le joueur est encore en train de marcher ou de fouiller. */
+function notBusy(ctx: Ctx, pm: PlayerMapState) {
+  const b = pm.busy;
+  if (b && b.until > ctx.now) throw new RuleError(`⏳ ${b.text.replace(/…$/, '')} : encore ${fmt((b.until - ctx.now) / 1000)}.`);
+}
+
+/** Commence une attente (marche, fouille) ; sans durée, ce qui doit arriver arrive tout de suite. */
+function startBusy(ctx: Ctx, pm: PlayerMapState, sec: number, text: string, pending: WalkPending | undefined, random: () => number): string {
+  if (sec <= 0) {
+    if (!pending) return text;
+    pm.busy = { until: ctx.now, since: ctx.now, text, pending };
+    return settleWalk(ctx, pm, random) ?? text;
+  }
+  pm.busy = { until: ctx.now + Math.round(sec * 1000), since: ctx.now, text, ...(pending ? { pending } : {}) };
+  return ''; // le bandeau d'attente en haut de l'écran le dit déjà
+}
+
+/**
+ * Au bout de l'attente : arrivée sur la case, passage de lisière, résultat de la fouille. Appelé au clic suivant
+ * et par l'horloge du monde. Renvoie le récit (gardé aussi dans pm.result pour l'écran), ou undefined.
+ */
+export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): string | undefined {
+  const b = pm.busy;
+  if (!b || b.until > ctx.now) return undefined;
+  delete pm.busy;
+  const p = b.pending;
+  if (!p) return undefined;
+  const m = ctx.world.map!;
+  let text: string;
+  if (p.type === 'search') text = resolveAt(ctx, pm, 'investigate', p.tile, random);
+  else if (p.type === 'arrive') text = `${p.prefix ? `${p.prefix}\n` : ''}${arrive(ctx, pm, parseKey(p.to), random)}`;
+  else if (pm.seen.includes(p.to)) {
+    moveTo(ctx, pm, p.to);
+    const t = parseKey(p.to);
+    const info = tileInfo(ctx, t.x, t.y);
+    text = `👣 ${info.terrain.emoji} **${placeName(ctx, info)}**`;
+    pm.last = { text, at: ctx.now };
+  } else {
+    const t = parseKey(p.to);
+    runAll(ctx, terrainAt(m, t.x, t.y).exploreCosts);
+    text = resolveAt(ctx, pm, 'explore', p.to, random);
+  }
+  pm.result = { text, at: ctx.now };
+  return text;
+}
+
 /** Un pas : gauche et droite font pivoter puis avancer ; reculer garde le regard. */
 export function walk(ctx: Ctx, s: Step, random: () => number): string {
   const m = ctx.world.map!;
   const pm = playerMap(ctx);
   if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  notBusy(ctx, pm);
   const facing = pm.facing ?? 'n';
   const d = stepDir(facing, s);
   const here = position(ctx, pm);
@@ -443,6 +500,17 @@ export function walk(ctx: Ctx, s: Step, random: () => number): string {
   }
   if (s !== 'arriere') pm.facing = d;
   const k = tileKey(t.x, t.y);
+  if (timedWalk(m)) {
+    // Pas à pas : on ne quitte la case qu'au dernier pas ; changer de direction recommence le chemin.
+    const need = stepsBetween(m, here, t);
+    if (pm.stride?.to !== k) pm.stride = { to: k, done: 0, need };
+    pm.stride.done += 1;
+    const herein = terrainAt(m, here.x, here.y);
+    const target = pm.seen.includes(k) ? placeName(ctx, tileInfo(ctx, t.x, t.y)) : `l’inconnu (${terrain.emoji} ${terrain.name})`;
+    if (pm.stride.done < pm.stride.need) return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Tu avances ${herein.id === 'foret' || herein.id === 'marais' ? 'péniblement ' : ''}vers ${target}… pas ${pm.stride.done}/${pm.stride.need}`, undefined, random);
+    delete pm.stride;
+    return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Encore quelques pas vers ${target}…`, { type: 'move', to: k }, random);
+  }
   if (pm.seen.includes(k)) {
     moveTo(ctx, pm, k);
     const info = tileInfo(ctx, t.x, t.y);
@@ -523,9 +591,11 @@ export function placePlayer(ctx: Ctx, x: number, y: number): string {
 export function crossBorder(ctx: Ctx, zoneId: Id, random: () => number): string {
   const pm = playerMap(ctx);
   if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+  notBusy(ctx, pm);
   const b = borders(ctx, pm).find((x) => x.zone.id === zoneId);
   if (!b) throw new RuleError('Cette région n’est pas à côté d’ici.');
   pm.facing = b.dir;
+  if (timedWalk(ctx.world.map!)) return borderWalk(ctx, pm, b.to, random);
   return arrive(ctx, pm, b.to, random);
 }
 
@@ -538,8 +608,19 @@ export function crossToward(ctx: Ctx, s: Step, random: () => number): string {
   const here = position(ctx, pm);
   const t = { x: here.x + DIRS[d].dx, y: here.y + DIRS[d].dy };
   if (!inside(m, t.x, t.y) || isBlocked(m, t.x, t.y) || sameZone(m, here, t) || !zoneAt(m, t.x, t.y)) throw new RuleError('Il n’y a pas de lisière par là.');
+  notBusy(ctx, pm);
   pm.facing = d;
+  if (timedWalk(m)) return borderWalk(ctx, pm, t, random);
   return arrive(ctx, pm, t, random);
+}
+
+/** Passer une lisière à pied : toute la traversée d'une case d'un coup (on change de région). */
+function borderWalk(ctx: Ctx, pm: PlayerMapState, to: TileRef, random: () => number): string {
+  const m = ctx.world.map!;
+  const here = position(ctx, pm);
+  delete pm.stride;
+  const z = zoneAt(m, to.x, to.y);
+  return startBusy(ctx, pm, stepSecAt(m, here) * stepsBetween(m, here, to), `🚶 Tu marches vers ${z?.emoji ?? ''} ${z?.name ?? 'la région voisine'}…`.replace('  ', ' '), { type: 'arrive', to: tileKey(to.x, to.y) }, random);
 }
 
 /** Fouiller tout de suite (déplacement « marche »). */
@@ -551,7 +632,10 @@ export function searchNow(ctx: Ctx, random: () => number): string {
   if (!terrain.investigate) throw new RuleError('Il n’y a rien à fouiller ici.');
   const until = pm.cooldowns?.[k] ?? 0;
   if (until > ctx.now) throw new RuleError(`Tu as déjà fouillé ici : reviens dans ${fmt((until - ctx.now) / 1000)}.`);
+  notBusy(ctx, pm);
   runAll(ctx, terrain.investigate.costs);
+  // La fouille dure (investigate.durationSec) quand la marche prend du temps : on attend sur place.
+  if (timedWalk(ctx.world.map!) && terrain.investigate.durationSec > 0) return startBusy(ctx, pm, terrain.investigate.durationSec, '🔎 Tu fouilles les environs…', { type: 'search', tile: k }, random);
   return resolveAt(ctx, pm, 'investigate', k, random);
 }
 
@@ -873,7 +957,22 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   const bHere = info.building ? ctx.world.buildings.find((b) => b.id === info.building) : undefined;
   const out: RTopLevel[] = [];
   // Juste arrivé dans la région (l'interface d'avant s'est fermée avec le changement de salon) : le récit.
-  if (pm.arrival && ctx.now - pm.arrival.at < 120_000) out.push({ type: 'container', accent, children: [text(pm.arrival.text.slice(0, 1200))] });
+  const arrival = pm.arrival && ctx.now - pm.arrival.at < 120_000 ? pm.arrival : undefined;
+  if (arrival) out.push({ type: 'container', accent, children: [text(arrival.text.slice(0, 1200))] });
+  // Marche ou fouille en cours : on attend (les boutons sont grisés) ; sinon, le dernier résultat.
+  const busy = pm.busy;
+  const waiting = !!busy;
+  if (busy) {
+    if (busy.until > ctx.now) {
+      env.wake(busy.until);
+      const total = Math.max(1, busy.until - busy.since);
+      const done = Math.min(10, Math.max(0, Math.round(((ctx.now - busy.since) / total) * 10)));
+      out.push({ type: 'container', accent, children: [text(`${busy.text}\n\`${'▰'.repeat(done)}${'▱'.repeat(10 - done)}\` encore **${fmt((busy.until - ctx.now) / 1000)}**`)] });
+    } else {
+      env.wake(ctx.now + 2000);
+      out.push({ type: 'container', accent, children: [text(`${busy.text.replace(/…$/, '')}… ✅`)] });
+    }
+  } else if (pm.result && ctx.now - pm.result.at < 90_000 && (!arrival || arrival.at !== pm.result.at)) out.push({ type: 'container', accent, children: [text(pm.result.text.slice(0, 1200))] });
 
   // 1. Où je suis : le lieu, la région, ce qu'il y a ici (lieu où entrer, passage, chantier).
   const head = [
@@ -885,11 +984,11 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   const here_: RContainer = { type: 'container', accent, children: [text(head.join('\n'))] };
   if (bHere && bHere.name !== placeName(ctx, info) && (bHere.id === zone?.building || isUnbuilt(ctx.world, ctx.state, bHere.id))) here_.children.push(text(`🏠 **${bHere.name}** se trouve ici.`));
   if (bHere && bHere.id !== zone?.building && !isUnbuilt(ctx.world, ctx.state, bHere.id))
-    here_.children.push({ type: 'section', texts: [text(`🏠 **${bHere.name}** se trouve ici.`)], accessory: button(env.id('enter', bHere.id), 'Entrer', 'success', bHere.emoji ?? '🚪') });
+    here_.children.push({ type: 'section', texts: [text(`🏠 **${bHere.name}** se trouve ici.`)], accessory: button(env.id('enter', bHere.id), 'Entrer', 'success', bHere.emoji ?? '🚪', waiting) });
   const passages = knownPassages(ctx, pm).filter((p) => p.from.x === here.x && p.from.y === here.y);
   for (const p of passages.slice(0, 2)) {
     const dest = zoneAt(m, p.to.x, p.to.y);
-    here_.children.push({ type: 'section', texts: [text(`${p.def.emoji ?? '🚪'} **${p.def.name}**${dest && dest.id !== zone?.id ? ` mène vers ${dest.emoji ?? ''} ${dest.name}`.replace('  ', ' ') : ' part d’ici'}.`)], accessory: button(env.id('passage', p.def.id), 'Emprunter', 'secondary', p.def.emoji ?? '🚪') });
+    here_.children.push({ type: 'section', texts: [text(`${p.def.emoji ?? '🚪'} **${p.def.name}**${dest && dest.id !== zone?.id ? ` mène vers ${dest.emoji ?? ''} ${dest.name}`.replace('  ', ' ') : ' part d’ici'}.`)], accessory: button(env.id('passage', p.def.id), 'Emprunter', 'secondary', p.def.emoji ?? '🚪', waiting) });
   }
   const plan = info.site ? m.plans?.find((p) => p.building === info.site!.plan) : undefined;
   if (info.site && plan) {
@@ -904,7 +1003,9 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     const d = stepDir(facing, l.s);
     const nx = here.x + DIRS[d].dx;
     const ny = here.y + DIRS[d].dy;
-    const go = (disabled: boolean, style: RButton['style']) => button(env.id('step', l.s), l.button, style, l.emoji, disabled);
+    const go = (disabled: boolean, style: RButton['style']) => button(env.id('step', l.s), l.button, style, l.emoji, disabled || waiting);
+    // Pas à pas : le chemin entamé vers cette case.
+    const stride = pm.stride && pm.stride.to === tileKey(nx, ny) ? ` · 👣 ${pm.stride.done}/${pm.stride.need} pas` : '';
     let line: string;
     let acc: RButton;
     if (!inside(m, nx, ny)) {
@@ -918,12 +1019,12 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
         acc = go(true, 'secondary');
       } else if (!sameZone(m, here, { x: nx, y: ny })) {
         line = `${z?.emoji ?? '🗺️'} la lisière de **${z?.name ?? 'une autre région'}**`;
-        acc = button(env.id('cross', `${z?.id ?? ''}:${l.s}`), borderLabel(m, zone, z!), 'success', z?.emoji ?? '🗺️');
+        acc = button(env.id('cross', `${z?.id ?? ''}:${l.s}`), borderLabel(m, zone, z!), 'success', z?.emoji ?? '🗺️', waiting);
       } else if (pm.seen.includes(t.key)) {
-        line = `${t.terrain.emoji} ${placeName(ctx, t)}`;
+        line = `${t.terrain.emoji} ${placeName(ctx, t)}${stride}`;
         acc = go(false, l.s === 'avant' ? 'primary' : 'secondary');
       } else {
-        line = `${t.terrain.emoji} ${t.terrain.name} — ❔ *à découvrir*`;
+        line = `${t.terrain.emoji} ${t.terrain.name} — ❔ *à découvrir*${stride}`;
         acc = go(false, 'primary');
       }
     }
@@ -937,7 +1038,7 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   const until = pm.cooldowns?.[info.key] ?? 0;
   if (until > ctx.now) env.wake(until);
   const actions: RButton[] = [];
-  if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé · encore ${fmt((until - ctx.now) / 1000)}` : 'Fouiller les environs', 'primary', '🔎', until > ctx.now));
+  if (inv) actions.push(button(env.id('investigate'), until > ctx.now ? `Fouillé · encore ${fmt((until - ctx.now) / 1000)}` : timedWalk(m) && inv.durationSec > 0 ? `Fouiller les environs (${fmt(inv.durationSec)})` : 'Fouiller les environs', 'primary', '🔎', until > ctx.now || waiting));
   if (m.book) actions.push(button(env.id('write', info.key), 'Décrire ce lieu', 'secondary', '✍️'));
   if (actions.length) out.push({ type: 'row', items: actions });
   // Retourner à un lieu connu de la région.
@@ -946,7 +1047,8 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     .filter((t) => (t.x !== here.x || t.y !== here.y) && !isBlocked(m, t.x, t.y) && sameZone(m, here, t))
     .sort((a, b) => dist(a, here) - dist(b, here))
     .slice(0, 25);
-  if (known.length)
+  // Pendant une marche ou une fouille : pas de menu de retour (on ne peut pas partir).
+  if (known.length && !waiting)
     out.push({
       type: 'row',
       items: [
@@ -970,8 +1072,11 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
   const m = ctx.world.map;
   if (!m) throw new RuleError('Aucune carte.');
   const pm = playerMap(ctx);
-  const here = position(ctx, pm);
   const marche = m.movement === 'marche';
+  // Une marche ou une fouille terminée depuis le dernier passage de l'horloge : son résultat d'abord.
+  const settled = marche ? settleWalk(ctx, pm, env.random) : undefined;
+  const here = position(ctx, pm);
+  if (settled && (verb === 'refresh' || verb === 'noop')) return { notice: settled };
   switch (verb) {
     case 'step':
       return { notice: walk(ctx, arg as Step, env.random) };
@@ -984,6 +1089,7 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       const info = tileInfo(ctx, here.x, here.y);
       const b = ctx.world.buildings.find((x) => x.id === arg);
       if (!b || info.building !== arg || isUnbuilt(ctx.world, ctx.state, arg)) throw new RuleError('Ce lieu n’est pas ici.');
+      notBusy(ctx, pm);
       ctx.events.push({ type: 'player.goto', player: ctx.playerId, building: arg });
       return { notice: `🚪 Tu entres : **${b.emoji ? b.emoji + ' ' : ''}${b.name}**.` };
     }
@@ -1000,6 +1106,11 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       if (!ok.ok) throw new RuleError(p.def.requiresText ? `⚠️ ${p.def.requiresText}` : `⚠️ Impossible de passer : ${ok.reason}`);
       if (marche) {
         if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
+        notBusy(ctx, pm);
+        if (timedWalk(m)) {
+          delete pm.stride;
+          return { notice: startBusy(ctx, pm, p.def.travelSec ?? 20, `${p.def.emoji ?? '🚪'} Tu empruntes ${p.def.name}…`, { type: 'arrive', to: tileKey(p.to.x, p.to.y), prefix: `${p.def.emoji ?? '🚪'} Tu as emprunté **${p.def.name}**.` }, env.random) };
+        }
         return { notice: `${p.def.emoji ?? '🚪'} Tu empruntes **${p.def.name}**.\n${arrive(ctx, pm, p.to, env.random)}` };
       }
       const sec = p.def.travelSec ?? travelSec(ctx, here, p.to);
@@ -1010,6 +1121,14 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
       if (!marche) return { notice: startTravel(ctx, t) };
       const k = tileKey(t.x, t.y);
       if (!pm.seen.includes(k) || isBlocked(m, t.x, t.y) || !sameZone(m, here, t)) throw new RuleError('Tu ne peux pas aller là d’ici.');
+      if (timedWalk(m)) {
+        // Retour vers un lieu connu : le chemin à pied, case par case (au plus 10 minutes).
+        notBusy(ctx, pm);
+        delete pm.stride;
+        const sec = Math.min(600, dist(here, t) * stepsBetween(m, here, t) * stepSecAt(m, here));
+        const info = tileInfo(ctx, t.x, t.y);
+        return { notice: startBusy(ctx, pm, sec, `👣 Tu marches vers ${placeName(ctx, info)}…`, { type: 'move', to: k }, env.random) };
+      }
       moveTo(ctx, pm, k);
       const info = tileInfo(ctx, t.x, t.y);
       return { notice: `👣 Te voici : ${info.terrain.emoji} **${placeName(ctx, info)}**.` };

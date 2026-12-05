@@ -409,6 +409,11 @@ export interface StallState {
   earned?: number;
 }
 
+export type WalkPending =
+  | { type: 'move'; to: TileKey }
+  | { type: 'arrive'; to: TileKey; prefix?: string }
+  | { type: 'search'; tile: TileKey };
+
 export interface PlayerMapState {
   /** Cases explorées (la case de départ y est d'office). */
   seen: TileKey[];
@@ -418,6 +423,12 @@ export interface PlayerMapState {
   pos?: TileKey;
   /** Lieux « de près » à sa portée, tels que le bot les lui a ouverts (map.nearRadius). */
   near?: Id[];
+  /** À la marche, pas à pas : progression vers la case suivante. */
+  stride?: { to: TileKey; done: number; need: number };
+  /** En train de marcher ou de fouiller jusqu'à `until` ; `pending` : ce qui arrive au bout (arrivée, fouille). */
+  busy?: { until: number; since: number; text: string; pending?: WalkPending };
+  /** Dernier résultat d'une marche ou d'une fouille terminée (affiché en haut de l'écran un moment). */
+  result?: { text: string; at: number };
   /** Déplacement « marche » : direction du regard (nord par défaut). */
   facing?: 'n' | 'e' | 's' | 'o';
   /** Région d'où l'on vient (pour « tu as tourné en rond »). */

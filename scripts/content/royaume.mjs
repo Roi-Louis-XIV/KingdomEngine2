@@ -820,6 +820,17 @@ const world = {
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings].map(withAudio),
 };
 
+// Marche pas à pas (Louis, 5 décembre) : traverser la carte doit prendre du temps. Une case de plaine se traverse
+// en 2 pas, une colline en 3, une forêt ou un marais en 4 ; chaque pas dure 6 à 9 s selon le terrain.
+// La fouille dure 20 s, sur place.
+const MARCHE = { plaine: [2, 6], berge: [2, 6], ruines: [2, 6], gue: [2, 8], colline: [3, 8], foret: [4, 8], marais: [4, 9] };
+world.map.stepSec = 6;
+for (const t of world.map.terrains) {
+  const [steps, sec] = MARCHE[t.id] ?? [];
+  if (steps) Object.assign(t, { steps, stepSec: sec });
+  if (t.investigate) t.investigate.durationSec = 20;
+}
+
 if (RAPIDE) {
   // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.
   world.map.travelSecPerTile = 5;

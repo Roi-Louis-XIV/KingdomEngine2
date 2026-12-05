@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Engine, validateWorld, type WorldDef } from '../src/index.ts';
 import { validateRendered } from '../src/components.ts';
-import { Clock, Player, seeded } from './harness.ts';
+import { Clock, Player, march, seeded } from './harness.ts';
 
 const load = () => JSON.parse(readFileSync(new URL('../../../content/royaume-exploration/world.json', import.meta.url), 'utf8')) as WorldDef;
 
@@ -38,8 +38,26 @@ test('Royaume — exploration : la Place a ses cinq entrées, on marche et on d�
   a.click('Explorer');
   assert.match(a.text, /Place du village/);
   assert.match(a.text, /🌾 La Vallée/);
+  // Pas à pas : un pas ne fait pas changer de case ; on attend la fin de chaque pas.
   a.click('Avancer');
-  assert.match(a.text, /Découverte :/, 'tout de suite, sans attendre');
+  assert.match(a.text, /🚶 Tu avances vers l’inconnu \(🌲 Forêt\)… pas 1\/3\n`▱+` encore \*\*6 s\*\*/, 'plaine (2 pas) puis forêt (4 pas) : 3 pas de 6 s');
+  assert.match(a.text, /Devant\*\* · 🌲 Forêt — ❔ \*à découvrir\* · 👣 1\/3 pas/);
+  assert.equal(a.button('Avancer').disabled, true, 'boutons grisés pendant le pas');
+  for (let i = 0; i < 2; i++) {
+    clock.advance(7);
+    a.refresh().click('Avancer');
+  }
+  assert.doesNotMatch(a.text, /Découverte/, 'pas encore arrivé : le dernier pas dure aussi');
+  clock.advance(7);
+  engine.tick();
+  a.refresh();
+  assert.match(a.text, /Découverte :/, 'après le dernier pas');
+  // Fouiller : 20 s sur place, puis les trouvailles.
+  a.click('Fouiller les environs (20 s)');
+  assert.match(a.text, /🔎 Tu fouilles les environs…[\s\S]*encore \*\*20 s\*\*/);
+  clock.advance(21);
+  engine.tick();
+  assert.match(a.refresh().text, /🔎/);
   const r = engine.interact('a', a.buttonId('Décrire ce lieu'), []);
   assert.ok(r.modal);
   engine.interact('a', r.modal!.customId, ['Le champ du Nord', 'Sortir de la Place, un pas vers le nord.']);
@@ -71,11 +89,11 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.equal(engine.zoneOfBuilding('camp-oree'), 'foret');
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('Explorer');
-  a.click('Tourner à gauche');
-  a.click('Avancer');
+  march(a, clock, 'Tourner à gauche');
+  march(a, clock, 'Avancer');
   assert.match(a.text, /\*\*Devant\*\* · 🌲 la lisière de \*\*La Forêt profonde\*\*/);
-  a.click('Entrer dans la forêt');
-  assert.deepEqual(a.lastEvents.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'foret', from: 'vallee', building: 'camp-oree' });
+  const ev = march(a, clock, 'Entrer dans la forêt');
+  assert.deepEqual(ev.find((e) => e.type === 'player.zone'), { type: 'player.zone', player: 'a', zone: 'foret', from: 'vallee', building: 'camp-oree' });
   assert.match(engine.accessDenied('a', 'place') ?? '', /La Forêt profonde/);
   assert.equal(engine.accessDenied('a', 'camp-oree'), undefined);
   // Le salon de la forêt s'ouvre directement sur la marche, avec le récit de l'arrivée.
@@ -83,16 +101,16 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.match(c.text, /🌲 \*\*La Forêt profonde\*\*/);
   assert.ok(c.buttons.includes('Avancer'));
   // Vers le sud, le long de la lisière (deux sorties possibles : le bouton dit laquelle), puis on ressort de l'autre côté, sur la Côte.
-  c.click('Tourner à gauche');
-  c.click('Avancer');
+  march(c, clock, 'Tourner à gauche');
+  march(c, clock, 'Avancer');
   assert.ok(c.buttons.includes('Sortir de la forêt'), 'une seule lisière ici : la Vallée, à gauche');
-  c.click('Tourner à droite');
-  c.click('Tourner à gauche');
+  march(c, clock, 'Tourner à droite');
+  march(c, clock, 'Tourner à gauche');
   assert.ok(c.buttons.includes('Sortir de la forêt'));
   assert.match(c.text, /\*\*Devant\*\* · 🎣 la lisière de \*\*La Côte du Sud\*\*/);
-  c.click('Sortir de la forêt');
+  const out = march(c, clock, 'Sortir de la forêt');
   assert.equal(engine.zoneOfPlayer('a'), 'cote');
-  assert.equal(c.lastEvents.find((e) => e.type === 'player.zone')?.building, 'ponton');
+  assert.equal(out.find((e) => e.type === 'player.zone')?.building, 'ponton');
 });
 
 test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () => {

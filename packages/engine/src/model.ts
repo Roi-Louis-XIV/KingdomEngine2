@@ -339,6 +339,8 @@ export interface MapDef {
    * région. Absent : tous les lieux de la région sont visibles.
    */
   nearRadius?: number;
+  /** À la marche : secondes par pas (défaut 0 : instantané). Avec des pas qui durent, la fouille dure aussi (investigate.durationSec). */
+  stepSec?: number;
   /** Livre du village (indications écrites par les joueurs). */
   book?: { maxEntries?: number };
   /**
@@ -395,6 +397,12 @@ export interface TerrainDef {
   buildable?: boolean;
   /** Durée d'exploration de la case, hors trajet (défaut 60 s). */
   exploreSec?: number;
+  /**
+   * À la marche : pas qu'il faut pour traverser une case de ce terrain (défaut 1 ; une forêt est grande : 4),
+   * et secondes de marche par pas (défaut map.stepSec).
+   */
+  steps?: number;
+  stepSec?: number;
   /** Coûts de l'exploration (endurance…). */
   exploreCosts?: Action[];
   /** Gains de l'exploration (XP…). */
