@@ -507,7 +507,7 @@ export function walk(ctx: Ctx, s: Step, random: () => number): string {
     pm.stride.done += 1;
     const herein = terrainAt(m, here.x, here.y);
     const target = pm.seen.includes(k) ? placeName(ctx, tileInfo(ctx, t.x, t.y)) : `l’inconnu (${terrain.emoji} ${terrain.name})`;
-    if (pm.stride.done < pm.stride.need) return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Tu avances ${herein.id === 'foret' || herein.id === 'marais' ? 'péniblement ' : ''}vers ${target}… pas ${pm.stride.done}/${pm.stride.need}`, undefined, random);
+    if (pm.stride.done < pm.stride.need) return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Tu avances ${herein.id === 'foret' || herein.id === 'marais' ? 'péniblement ' : ''}vers ${target}…`, undefined, random);
     delete pm.stride;
     return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Encore quelques pas vers ${target}…`, { type: 'move', to: k }, random);
   }
@@ -1005,7 +1005,7 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     const ny = here.y + DIRS[d].dy;
     const go = (disabled: boolean, style: RButton['style']) => button(env.id('step', l.s), l.button, style, l.emoji, disabled || waiting);
     // Pas à pas : le chemin entamé vers cette case.
-    const stride = pm.stride && pm.stride.to === tileKey(nx, ny) ? ` · 👣 ${pm.stride.done}/${pm.stride.need} pas` : '';
+    const stride = pm.stride && pm.stride.to === tileKey(nx, ny) ? ' · 👣 *en chemin*' : '';
     let line: string;
     let acc: RButton;
     if (!inside(m, nx, ny)) {

@@ -416,7 +416,8 @@ test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dur
   const start = pos();
   // Plaine → plaine : 2 pas de 5 s ; on ne quitte la case qu'au bout du dernier.
   a.click('Tourner à droite');
-  assert.match(a.text, /pas 1\/2/);
+  assert.match(a.text, /👣 \*en chemin\*/);
+  assert.doesNotMatch(a.text, /\d+\/\d+ pas|pas \d+\/\d+/);
   assert.equal(a.button('Reculer').disabled, true);
   assert.match(engine.interact('a', a.buttonId('Tourner à droite'), []).notice ?? '', /encore 5 s/);
   clock.advance(5);

@@ -40,8 +40,9 @@ test('Royaume — exploration : la Place a ses cinq entrées, on marche et on d�
   assert.match(a.text, /🌾 La Vallée/);
   // Pas à pas : un pas ne fait pas changer de case ; on attend la fin de chaque pas.
   a.click('Avancer');
-  assert.match(a.text, /🚶 Tu avances vers l’inconnu \(🌲 Forêt\)… pas 1\/3\n`▱+` encore \*\*6 s\*\*/, 'plaine (2 pas) puis forêt (4 pas) : 3 pas de 6 s');
-  assert.match(a.text, /Devant\*\* · 🌲 Forêt — ❔ \*à découvrir\* · 👣 1\/3 pas/);
+  assert.match(a.text, /🚶 Tu avances vers l’inconnu \(🌲 Forêt\)…\n`▱+` encore \*\*6 s\*\*/, 'plaine (2 pas) puis forêt (4 pas) : 3 pas de 6 s');
+  assert.match(a.text, /Devant\*\* · 🌲 Forêt — ❔ \*à découvrir\* · 👣 \*en chemin\*/);
+  assert.doesNotMatch(a.text, /\d+\/\d+ pas/);
   assert.equal(a.button('Avancer').disabled, true, 'boutons grisés pendant le pas');
   for (let i = 0; i < 2; i++) {
     clock.advance(7);
