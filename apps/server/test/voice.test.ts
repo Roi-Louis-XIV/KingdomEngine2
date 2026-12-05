@@ -328,8 +328,8 @@ test('Royaume : Maëlis sur la Place, ambiances calmes de la bêta partout, bien
   const plan = (occupied: string[]) => desiredPresences({ serverId: 's', guildId: 'g1', engine, channels, occupancy: new Map(occupied.map((b) => [`vc-${b}`, 1])) });
   const place = plan(['place']);
   assert.deepEqual(place.map((p) => [p.identity.name, p.holder, p.ambience, p.welcome]), [['Maëlis', true, 'place-calme', 'maelis-accueil']]);
-  // Ambiance à 0,5 × 0,35 ; voix à 0,5 × 0,6 (pas baissées avec les ambiances).
-  assert.ok(Math.abs(place[0]!.volume - 0.175) < 1e-9, `volume ${place[0]!.volume}`);
+  // Ambiance à 0,5 × 0,09 (9 % de la bêta) ; voix à 0,5 × 0,6 (pas baissées avec les ambiances).
+  assert.ok(Math.abs(place[0]!.volume - 0.045) < 1e-9, `volume ${place[0]!.volume}`);
   assert.ok(Math.abs(place[0]!.voiceVolume! - 0.3) < 1e-9);
   // Un point d'arrivée de région, sans personnage : le lieu joue l'ambiance de son genre.
   assert.deepEqual(plan(['camp-oree']).map((p) => [p.identity.name, p.ambience]), [['Camp de l’orée', 'foret-calme']]);

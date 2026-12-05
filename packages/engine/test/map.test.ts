@@ -241,14 +241,22 @@ test('marche : avancer, tourner, reculer sans attendre ; lisière, changement de
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
   const a = new Player(engine, 'a', 'place', 'Alice');
-  assert.match(a.text, /face au nord/);
+  assert.match(a.text, /🧭 Tu regardes \*\*vers le nord\*\*/);
   assert.ok(['Tourner à gauche', 'Avancer', 'Tourner à droite', 'Reculer'].every((b) => a.buttons.includes(b)));
   assert.doesNotMatch(a.text, /[A-G][1-3]\b/, 'aucune coordonnée');
   assert.deepEqual(validateRendered(a.message), []);
-  // Droite : on pivote vers l'est et on avance d'un pas, tout de suite.
+  // Droite : on pivote vers l'est, sur place ; puis on avance d'un pas, tout de suite.
+  const pos0 = engine.player('a')!.map?.pos;
   a.click('Tourner à droite');
+  assert.equal(engine.player('a')!.map?.pos, pos0, 'tourner ne fait pas bouger');
+  assert.match(a.text, /vers l’est/);
+  assert.doesNotMatch(a.text, /Découverte/);
+  a.click('Tourner à gauche');
+  assert.match(a.text, /vers le nord/);
+  a.click('Tourner à droite');
+  a.click('Avancer');
   assert.match(a.text, /Découverte/);
-  assert.match(a.text, /face à l’est/);
+  assert.match(a.text, /vers l’est/);
   assert.doesNotMatch(a.text, /retour dans/);
   // Devant : la lisière du Bois, et le bouton pour y entrer.
   assert.match(a.text, /\*\*Devant\*\* · 🌲 la lisière de \*\*Le Bois\*\*/);
@@ -293,6 +301,7 @@ test('marche : entrer dans un lieu de sa case déplace dans son salon', () => {
   engine.acceptOath('a');
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('Tourner à droite');
+  a.click('Avancer');
   a.click('Entrer dans le bois');
   a.click('Avancer');
   const c = new Player(engine, 'a', 'camp', 'Alice');
@@ -416,10 +425,12 @@ test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dur
   const start = pos();
   // Plaine → plaine : 2 pas de 5 s ; on ne quitte la case qu'au bout du dernier.
   a.click('Tourner à droite');
+  assert.doesNotMatch(a.text, /Tu avances/, 'tourner est immédiat, sans pas');
+  a.click('Avancer');
   assert.match(a.text, /👣 \*en chemin\*/);
   assert.doesNotMatch(a.text, /\d+\/\d+ pas|pas \d+\/\d+/);
   assert.equal(a.button('Reculer').disabled, true);
-  assert.match(engine.interact('a', a.buttonId('Tourner à droite'), []).notice ?? '', /encore 5 s/);
+  assert.match(engine.interact('a', a.buttonId('Avancer'), []).notice ?? '', /encore 5 s/);
   clock.advance(5);
   // Pas intermédiaire fini : rien ne reste grisé, même sans que l'horloge soit passée…
   assert.notEqual(a.refresh().button('Avancer').disabled, true, 'boutons libres dès la fin du pas');
@@ -437,6 +448,7 @@ test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dur
   a.click('Reculer');
   clock.advance(5);
   a.refresh().click('Tourner à gauche');
+  a.click('Avancer');
   assert.equal(engine.player('a')!.map!.stride!.done, 1, 'nouveau chemin');
   clock.advance(5);
   a.refresh();
@@ -445,6 +457,7 @@ test('marche pas à pas : chaque pas dure, une forêt est longue, la fouille dur
   engine.adminPlace('a', 1, 1);
   p2.refresh();
   // Face à l'est depuis (1,1) : la lisière du Bois est devant.
+  p2.click('Tourner à droite');
   engine.player('a');
   const cross = p2.buttons.find((b) => /Entrer dans le bois/.test(b));
   assert.ok(cross, `bouton de lisière : ${p2.buttons.join(', ')}`);

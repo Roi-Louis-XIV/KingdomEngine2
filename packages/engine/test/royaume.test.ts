@@ -90,7 +90,8 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.equal(engine.zoneOfBuilding('camp-oree'), 'foret');
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('Explorer');
-  march(a, clock, 'Tourner à gauche');
+  a.click('Tourner à gauche');
+  march(a, clock, 'Avancer');
   march(a, clock, 'Avancer');
   assert.match(a.text, /\*\*Devant\*\* · 🌲 la lisière de \*\*La Forêt profonde\*\*/);
   const ev = march(a, clock, 'Entrer dans la forêt');
@@ -102,11 +103,16 @@ test('Royaume — exploration : cinq régions avec leur salon ; la forêt par sa
   assert.match(c.text, /🌲 \*\*La Forêt profonde\*\*/);
   assert.ok(c.buttons.includes('Avancer'));
   // Vers le sud, le long de la lisière (deux sorties possibles : le bouton dit laquelle), puis on ressort de l'autre côté, sur la Côte.
-  march(c, clock, 'Tourner à gauche');
+  c.click('Tourner à gauche');
   march(c, clock, 'Avancer');
-  assert.ok(c.buttons.includes('Sortir de la forêt'), 'une seule lisière ici : la Vallée, à gauche');
-  march(c, clock, 'Tourner à droite');
-  march(c, clock, 'Tourner à gauche');
+  march(c, clock, 'Avancer');
+  // La lisière de la Vallée est à gauche : on tourne d'abord pour lui faire face (le bouton de côté ne fait que tourner).
+  assert.match(c.text, /\*\*À gauche\*\* · .*la lisière/);
+  assert.ok(!c.buttons.includes('Sortir de la forêt'), 'une lisière de côté se passe une fois en face');
+  c.click('Tourner à droite');
+  march(c, clock, 'Avancer');
+  c.click('Tourner à gauche');
+  march(c, clock, 'Avancer');
   assert.ok(c.buttons.includes('Sortir de la forêt'));
   assert.match(c.text, /\*\*Devant\*\* · 🎣 la lisière de \*\*La Côte du Sud\*\*/);
   const out = march(c, clock, 'Sortir de la forêt');

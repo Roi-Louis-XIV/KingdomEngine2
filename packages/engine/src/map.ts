@@ -481,13 +481,17 @@ export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): 
   return text;
 }
 
-/** Un pas : gauche et droite font pivoter puis avancer ; reculer garde le regard. */
+/** Avancer ou reculer d'un pas (reculer garde le regard) ; gauche et droite font seulement tourner, sur place. */
 export function walk(ctx: Ctx, s: Step, random: () => number): string {
   const m = ctx.world.map!;
   const pm = playerMap(ctx);
   if (pm.trip) throw new RuleError('Tu es déjà en route : attends d’arriver.');
   notBusy(ctx, pm);
   const facing = pm.facing ?? 'n';
+  if (s === 'gauche' || s === 'droite') {
+    pm.facing = stepDir(facing, s);
+    return '';
+  }
   const d = stepDir(facing, s);
   const here = position(ctx, pm);
   const t = { x: here.x + DIRS[d].dx, y: here.y + DIRS[d].dy };
@@ -943,7 +947,6 @@ const LOOK: { s: Step; label: string; emoji: string; button: string }[] = [
   { s: 'droite', label: 'À droite', emoji: '➡️', button: 'Tourner à droite' },
   { s: 'arriere', label: 'Derrière', emoji: '⬇️', button: 'Reculer' },
 ];
-const CARDINAL_TO: Record<'n' | 'e' | 's' | 'o', string> = { n: 'au nord', e: 'à l’est', s: 'au sud', o: 'à l’ouest' };
 
 /** Écran du déplacement « marche » : ce que l'on voit autour de soi, sans carte ni coordonnées. */
 function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
@@ -978,7 +981,8 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   // 1. Où je suis : le lieu, la région, ce qu'il y a ici (lieu où entrer, passage, chantier).
   const head = [
     `### ${bHere?.emoji ?? info.terrain.emoji} ${placeName(ctx, info)}`,
-    `-# ${zone ? `${zone.emoji ?? '🗺️'} ${zone.name} · ` : ''}🧭 face ${CARDINAL_TO[facing]} · ${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''} découvert${pm.seen.length > 1 ? 's' : ''}`,
+    `🧭 Tu regardes **vers ${CARDINAL[facing]}**`,
+    `-# ${zone ? `${zone.emoji ?? '🗺️'} ${zone.name} · ` : ''}${pm.seen.length} lieu${pm.seen.length > 1 ? 'x' : ''} découvert${pm.seen.length > 1 ? 's' : ''}`,
   ];
   const desc = info.description ?? info.terrain.description;
   if (desc) head.push(`*${desc}*`);
@@ -1005,28 +1009,30 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     const nx = here.x + DIRS[d].dx;
     const ny = here.y + DIRS[d].dy;
     const go = (disabled: boolean, style: RButton['style']) => button(env.id('step', l.s), l.button, style, l.emoji, disabled || waiting);
+    // Gauche et droite : on tourne sur place, quoi qu'il y ait de ce côté (une lisière se passe une fois en face).
+    const side = l.s === 'gauche' || l.s === 'droite';
     // Pas à pas : le chemin entamé vers cette case.
     const stride = pm.stride && pm.stride.to === tileKey(nx, ny) ? ' · 👣 *en chemin*' : '';
     let line: string;
     let acc: RButton;
     if (!inside(m, nx, ny)) {
       line = '🌫️ le bout du Royaume';
-      acc = go(true, 'secondary');
+      acc = go(!side, 'secondary');
     } else {
       const t = tileInfo(ctx, nx, ny);
       const z = zoneAt(m, nx, ny);
       if (isBlocked(m, nx, ny)) {
         line = `${t.terrain.emoji} ${t.terrain.name} — *infranchissable*`;
-        acc = go(true, 'secondary');
+        acc = go(!side, 'secondary');
       } else if (!sameZone(m, here, { x: nx, y: ny })) {
         line = `${z?.emoji ?? '🗺️'} la lisière de **${z?.name ?? 'une autre région'}**`;
-        acc = button(env.id('cross', `${z?.id ?? ''}:${l.s}`), borderLabel(m, zone, z!), 'success', z?.emoji ?? '🗺️', waiting);
+        acc = side ? go(false, 'secondary') : button(env.id('cross', `${z?.id ?? ''}:${l.s}`), borderLabel(m, zone, z!), 'success', z?.emoji ?? '🗺️', waiting);
       } else if (pm.seen.includes(t.key)) {
         line = `${t.terrain.emoji} ${placeName(ctx, t)}${stride}`;
-        acc = go(false, l.s === 'avant' ? 'primary' : 'secondary');
+        acc = go(false, side ? 'secondary' : 'primary');
       } else {
         line = `${t.terrain.emoji} ${t.terrain.name} — ❔ *à découvrir*${stride}`;
-        acc = go(false, 'primary');
+        acc = go(false, side ? 'secondary' : 'primary');
       }
     }
     if (around.children.length) around.children.push({ type: 'separator' });

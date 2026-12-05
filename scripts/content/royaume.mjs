@@ -756,7 +756,7 @@ const world = {
   name: 'Le Royaume — exploration',
   description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
   settings: {
-    bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, ambienceVolume: 0.35, timezone: 'Europe/Paris' },
+    bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, ambienceVolume: 0.09, timezone: 'Europe/Paris' },
   // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
   stats: [...beta.stats, ...stats.filter((x) => !beta.stats.some((y) => y.id === x.id))],
   items: [...beta.items, ...items.filter((x) => !beta.items.some((y) => y.id === x.id))],
