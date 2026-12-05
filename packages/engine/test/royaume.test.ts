@@ -225,3 +225,40 @@ test('Royaume : les échoppes de la Place', () => {
   assert.match(a.text, /L’échoppe d’Alice/);
   assert.deepEqual(validateRendered(a.message), []);
 });
+
+test('Royaume — un bâtiment de chaque sorte par région : chaque région a ses propres chantiers', () => {
+  const w = load();
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const plans = w.map!.plans!;
+  assert.deepEqual(plans.find((p) => p.building === 'ferme')!.zones, ['vallee']);
+  assert.deepEqual(plans.find((p) => p.building === 'ferme-cote')!.zones, ['cote']);
+  assert.ok(!plans.some((p) => p.building === 'port-monts'), 'pas de port sans berge');
+  assert.equal(w.buildings.find((b) => b.id === 'ferme-cote')!.name.includes('La Côte du Sud'), true);
+  // La quête du Royaume « La ferme » est accomplie par n'importe quelle ferme.
+  assert.equal(w.quests!.royal!.find((r) => r.id === 'r-ferme')!.goal.type, 'any');
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  // Dans la Forêt profonde, sur une case de forêt : les chantiers de cette région seulement.
+  let found = false;
+  for (let y = 0; y < 12 && !found; y++)
+    for (let x = 0; x < 4 && !found; x++) {
+      try {
+        engine.adminPlace('a', x, y);
+      } catch {
+        continue;
+      }
+      const p = new Player(engine, 'a', 'camp-oree', 'Alice');
+      let values: string[];
+      try {
+        values = p.options(/chantier/).map((o) => o.value);
+      } catch {
+        continue;
+      }
+      if (!values.includes('camp-foret')) continue;
+      found = true;
+      assert.ok(!values.includes('camp'), 'le camp de la Vallée ne se bâtit pas ici');
+      p.choose(/chantier/, 'camp-foret');
+      assert.ok(Object.values(engine.state.map!.sites!).some((s) => s.plan === 'camp-foret'));
+    }
+  assert.ok(found, 'une case de forêt constructible dans la Forêt profonde');
+});

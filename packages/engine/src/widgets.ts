@@ -1651,7 +1651,9 @@ function royalBoard(env: WidgetEnv, accent?: number): RTopLevel[] {
     if (d) lines.push(d);
     if (q.site) {
       const plan = ctx.world.map?.plans?.find((x) => x.building === q.site);
-      const site = Object.values(ctx.state.map?.sites ?? {}).find((x) => x.plan === q.site);
+      // Le chantier de ce bâtiment, ou de l'une de ses copies dans une autre région (but « l'un d'eux construit »).
+      const alts = new Set([q.site, ...(q.goal.type === 'any' ? q.goal.conditions.flatMap((c) => (c.type === 'built' ? [c.building] : [])) : [])]);
+      const site = Object.values(ctx.state.map?.sites ?? {}).find((x) => alts.has(x.plan));
       const lock = plan?.when ? evaluate(ctx, plan.when) : undefined;
       if (lock && !lock.ok && !site) lines.push(`📜 Pas encore possible : ${lock.reason}.`);
       if (plan && site) lines.push(`🏗️ Chantier ouvert : ${Object.entries(plan.costs).map(([i, n]) => `${itemName(ctx.world, i)} ${Math.min(site.progress[i] ?? 0, n)}/${n}`).join(' · ')}`);

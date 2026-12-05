@@ -793,6 +793,7 @@ export function validateWorld(w: WorldDef): Issue[] {
       if (planned.has(p.building)) err(where, 'ce bâtiment a déjà un plan');
       planned.add(p.building);
       if (m.tiles?.some((t) => t.building === p.building)) err(where, 'ce bâtiment est déjà placé sur une case fixe');
+      for (const z of p.zones ?? []) if (!m.zones?.some((x) => x.id === z)) err(where, `région inconnue : ${z}`);
       for (const t of p.terrains) {
         if (!terrains.has(t)) err(where, `terrain inconnu : ${t}`);
         else if (!m.terrains.find((x) => x.id === t)!.buildable) warn(where, `le terrain ${t} n’est pas constructible`);

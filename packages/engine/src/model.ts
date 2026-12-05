@@ -480,6 +480,8 @@ export interface PlanDef {
   building: Id;
   /** Terrains où il peut s'élever (constructibles). */
   terrains: Id[];
+  /** Régions (map.zones) où il peut s'élever ; toutes si absent. Un plan par région = un bâtiment par région. */
+  zones?: Id[];
   /** Matériaux à livrer sur le chantier (tous les joueurs peuvent livrer). */
   costs: Record<Id, number>;
   description?: string;

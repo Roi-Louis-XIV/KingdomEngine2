@@ -820,6 +820,41 @@ const world = {
   buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings].map(withAudio),
 };
 
+// Un bâtiment de chaque sorte par région (Louis, 5 décembre : « au moins 1 par région »). Chaque plan est copié
+// pour chaque région qui a son terrain : un vrai lieu à part (son salon, sa réserve, son propriétaire), bâti par un
+// chantier de cette région. Le premier (dans l'ordre des régions) garde l'identifiant d'origine et ses personnages.
+{
+  const extraPlans = [];
+  const extraBuildings = [];
+  for (const p of world.map.plans) {
+    const ok = zones.filter((z) => p.terrains.some((t) => (z.terrains[t] ?? 0) > 0));
+    if (!ok.length) continue;
+    const [first, ...rest] = ok;
+    p.zones = [first.id];
+    const b = world.buildings.find((x) => x.id === p.building);
+    for (const z of rest) {
+      const id = `${p.building}-${z.id}`;
+      const c = structuredClone(b);
+      c.id = id;
+      c.name = `${b.name} (${z.name})`;
+      // Le mot d'accueil est la voix d'un personnage, qui reste dans le lieu d'origine.
+      if (c.audio?.welcome) delete c.audio.welcome;
+      for (const m of c.modules) if (m.type === 'lordship' && m.title) m.title = `${m.title} (${z.name})`;
+      extraBuildings.push(c);
+      extraPlans.push({ ...structuredClone(p), building: id, zones: [z.id] });
+    }
+  }
+  world.map.plans.push(...extraPlans);
+  world.buildings.push(...extraBuildings);
+  const copies = (id) => world.map.plans.filter((p) => p.building === id || p.building.startsWith(`${id}-`) && zones.some((z) => p.building === `${id}-${z.id}`)).map((p) => p.building);
+  // Quêtes du Royaume : accomplies au premier bâtiment de la sorte, dans n'importe quelle région.
+  for (const r of world.quests.royal) {
+    const ids = copies(r.goal.building);
+    if (ids.length > 1) r.goal = { type: 'any', conditions: ids.map((building) => ({ type: 'built', building })) };
+  }
+  for (const x of world.quests.quests) for (const st of x.steps ?? []) if (st.tags?.some((t) => t.startsWith('map:build:'))) st.tags = world.map.plans.map((p) => `map:build:${p.building}`);
+}
+
 // Marche pas à pas (Louis, 5 décembre) : traverser la carte doit prendre du temps. Une case de plaine se traverse
 // en 2 pas, une colline en 3, une forêt ou un marais en 4 ; chaque pas dure 6 à 9 s selon le terrain.
 // La fouille dure 20 s, sur place.

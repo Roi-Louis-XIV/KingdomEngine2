@@ -942,6 +942,23 @@ function planEditor(w: WorldDef, m: MapDef, p: PlanDef, changed: () => void, rem
           ),
         ),
       ),
+      ...(m.zones?.length
+        ? [
+            h('b', null, 'Régions où il peut s’élever (aucune cochée : partout)'),
+            h(
+              'div',
+              { class: 'row-fields' },
+              m.zones.map((z) =>
+                h(
+                  'label',
+                  { class: 'check' },
+                  h('input', { type: 'checkbox', checked: !!p.zones?.includes(z.id), onchange: (e: Event) => { const on = (e.target as HTMLInputElement).checked; const next = on ? [...(p.zones ?? []), z.id] : (p.zones ?? []).filter((x) => x !== z.id); p.zones = next.length ? next : undefined; changed(); } }),
+                  `${z.emoji ?? '🗺️'} ${z.name}`,
+                ),
+              ),
+            ),
+          ]
+        : []),
       h('b', null, 'Matériaux à livrer (par tous les joueurs)'),
       qtyMapEditor(w, p.costs, changed, { qty: 'Quantité', add: '+ Matériau' }),
       field(p, 'description', { label: 'Description (facultatif)', type: 'textarea' }, changed),
