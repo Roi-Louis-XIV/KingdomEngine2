@@ -89,6 +89,12 @@ export function knows(state: WorldState, p: PlayerState, id: Id, w: WorldDef): b
   return k?.shared ? !!state.known?.includes(id) : !!p.known?.includes(id);
 }
 
+/**
+ * Un modèle reproductible cité dans ses propres règles (« niveau du camp ≥ 2 ») désigne, dans une instance, cette
+ * instance-là : chaque camp a son niveau, ses objectifs, son propriétaire.
+ */
+export const here = (ctx: { building: BuildingDef }, id: Id): Id => (ctx.building.instanceOf === id ? ctx.building.id : id);
+
 /** Place occupée dans le sac (somme des quantités × encombrement). */
 export function bagLoad(w: WorldDef, p: PlayerState): number {
   let n = 0;
@@ -287,7 +293,7 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       return { ok, reason: `${findVariable(w, c.left)?.name ?? c.left} = ${a}, ${findVariable(w, c.right)?.name ?? c.right} = ${b} (attendu ${OP_LABEL[c.op]})` };
     }
     case 'objective': {
-      const pct = objectivePercent(ctx, c.building, c.objective);
+      const pct = objectivePercent(ctx, here(ctx, c.building), c.objective);
       const ok = compare(c.op, pct, c.value);
       return { ok, reason: `objectif ${c.objective} à ${pct} % (attendu ${OP_LABEL[c.op]} ${c.value} %)` };
     }
@@ -304,8 +310,9 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       return { ok, reason: ok ? `${k?.name ?? c.knowledge} : connu` : `il faut d’abord trouver ${k?.kind === 'plan' ? 'le plan' : 'la recette'} : ${k?.name ?? c.knowledge}` };
     }
     case 'buildingLevel': {
-      const lvl = buildingLevel(ctx.state, c.building);
-      const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
+      const bid = here(ctx, c.building);
+      const lvl = buildingLevel(ctx.state, bid);
+      const name = w.buildings.find((b) => b.id === bid)?.name ?? c.building;
       const ok = compare(c.op, lvl, c.value);
       return { ok, reason: (c.op === 'gte' || c.op === 'gt') && !ok ? `il faut ${name} au niveau ${c.op === 'gt' ? c.value + 1 : c.value} (aujourd’hui ${lvl}) : 🔨 Améliorer` : `${name} est au niveau ${lvl} (attendu ${OP_LABEL[c.op]} ${c.value})` };
     }
@@ -322,7 +329,7 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
     }
     case 'lord': {
       const lords = Object.entries(ctx.state.lords ?? {}).filter(([, l]) => l.player === ctx.playerId);
-      const ok = c.building ? lords.some(([b]) => b === c.building) : lords.length > 0;
+      const ok = c.building ? lords.some(([b]) => b === here(ctx, c.building!)) : lords.length > 0;
       const bname = c.building ? (w.buildings.find((b) => b.id === c.building)?.name ?? c.building) : undefined;
       return { ok, reason: ok ? 'propriétaire' : bname ? `il faut être propriétaire de ${bname}` : 'il faut être propriétaire d’un bâtiment' };
     }
@@ -609,7 +616,7 @@ export function applyAction(ctx: Ctx, a: Action): void {
       return;
     }
     case 'music.play': {
-      const bid = a.building ?? ctx.building.id;
+      const bid = here(ctx, a.building ?? ctx.building.id);
       const b = w.buildings.find((x) => x.id === bid);
       if (!b?.audio?.music) throw new RuleError('Pas de musique dans ce lieu.');
       const cur = (ctx.state.music ??= {})[bid];
@@ -638,13 +645,13 @@ export function applyAction(ctx: Ctx, a: Action): void {
       if (!a.sound) throw new RuleError('Son non défini.');
       if (a.repeat) {
         // Répétée : les Voice Workers la disent quand des joueurs sont là (voir Engine.lineFor), pas d'événement unique.
-        const key = a.character ?? `@${a.building ?? ctx.building.id}`;
+        const key = a.character ?? `@${here(ctx, a.building ?? ctx.building.id)}`;
         // Après un saut dans le temps, la fenêtre court depuis l'heure prévue de l'étape : une réplique déjà passée n'est pas redite.
         const until = ctx.now - (ctx.lagMs ?? 0) + a.repeat.forSec * 1000;
-        if (until > ctx.now) (ctx.state.lines ??= {})[key] = { sound: a.sound, until, every: Math.max(30, a.repeat.everySec), since: ctx.now, building: a.building ?? ctx.building.id };
+        if (until > ctx.now) (ctx.state.lines ??= {})[key] = { sound: a.sound, until, every: Math.max(30, a.repeat.everySec), since: ctx.now, building: here(ctx, a.building ?? ctx.building.id) };
         return;
       }
-      ctx.events.push({ type: 'audio.play', building: a.building ?? ctx.building.id, sound: a.sound, player: ctx.playerId, ...(a.character ? { character: a.character } : {}) });
+      ctx.events.push({ type: 'audio.play', building: here(ctx, a.building ?? ctx.building.id), sound: a.sound, player: ctx.playerId, ...(a.character ? { character: a.character } : {}) });
       return;
     }
     case 'variable.add': {
@@ -675,7 +682,7 @@ export function applyAction(ctx: Ctx, a: Action): void {
       return;
     }
     case 'objective.add': {
-      contributeObjective(ctx, a.building, a.objective, a.item, a.qty);
+      contributeObjective(ctx, here(ctx, a.building), a.objective, a.item, a.qty);
       return;
     }
     case 'variable.set': {

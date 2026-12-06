@@ -16,7 +16,7 @@
 import type { BuildingDef, ExitDef, Id, ZoneDef } from './model.ts';
 import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
 import type { PlayerMapState } from './state.ts';
-import { type Ctx, RuleError, buildingLevel, itemName } from './rules.ts';
+import { type Ctx, RuleError, buildingLevel, evaluate, itemName } from './rules.ts';
 import {
   type MapEnv,
   buildRows,
@@ -249,7 +249,10 @@ function villageLots(ctx: Ctx, z: ZoneDef): { key: string; label: string; descri
       continue;
     }
     const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || p.zones.includes(z.id)));
-    if (plans.length) out.push({ key: info.key, label: t.name ?? info.terrain.name, description: `libre · ${plans.length} bâtiment${plans.length > 1 ? 's' : ''} possible${plans.length > 1 ? 's' : ''}`, site: false });
+    if (!plans.length) continue;
+    const open = plans.filter((p) => evaluate(ctx, p.when).ok);
+    const names = plans.map((p) => ctx.world.buildings.find((b) => b.id === p.building)?.name ?? p.building).join(', ');
+    out.push({ key: info.key, label: t.name ?? info.terrain.name, description: open.length ? `libre · ${names}` : `🔒 ${names} : ${evaluate(ctx, plans[0]!.when).reason}`, site: false });
   }
   return out;
 }
@@ -266,7 +269,12 @@ function lotPanel(env: MapEnv, key: string, accent?: number): RTopLevel[] {
   if (info.site && plan) {
     const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
     lines.push('', `🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`));
-  } else lines.push('📐 Un emplacement libre. Ouvre un chantier : tout le monde pourra y livrer.');
+  } else {
+    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info));
+    const open = plans.filter((p) => evaluate(ctx, p.when).ok);
+    if (open.length) lines.push('📐 Un emplacement libre. Ouvre un chantier : tout le monde pourra y livrer.');
+    for (const p of plans.filter((x) => !open.includes(x))) lines.push(`🔒 **${ctx.world.buildings.find((b) => b.id === p.building)?.name ?? p.building}** : ${evaluate(ctx, p.when).reason}.`);
+  }
   const box: RContainer = { type: 'container', accent, children: [text(lines.join('\n'))] };
   return [box, ...buildRows(env, info, plan), { type: 'row', items: [button(env.id('hub'), 'Revenir', 'secondary', '↩️')] }];
 }

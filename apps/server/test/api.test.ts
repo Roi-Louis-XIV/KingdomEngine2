@@ -244,23 +244,23 @@ test('carte : monde « Royaume — exploration », état en direct, intervention
   assert.equal(d.data.issues.filter((i: any) => i.level === 'error').length, 0);
   const m = await louis.get(`/api/servers/${id}/map`);
   assert.equal(m.status, 200);
-  assert.equal(m.data.map.width, 15);
+  assert.equal(m.data.map.width, 21);
   assert.deepEqual(m.data.book, []);
   // Révéler des cases à un joueur, puis refuser une intervention inconnue ou un chantier absent.
-  const rev = await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 7, y: 6, radius: 1 });
+  const rev = await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 10, y: 9, radius: 1 });
   assert.equal(rev.status, 200);
   assert.match(rev.data.summary, /case\(s\) révélée/);
   const after = await louis.get(`/api/servers/${id}/map`);
-  assert.ok(after.data.players.find((p: any) => p.id === '42').seen.includes('7,6'));
+  assert.ok(after.data.players.find((p: any) => p.id === '42').seen.includes('10,9'));
   assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'finish', x: 0, y: 0 })).status, 400);
   assert.equal((await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'nimporte' })).status, 400);
-  assert.notEqual((await intrus.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 7, y: 6 })).status, 200);
-  // Secours : replacer un joueur (dans la Forêt profonde), case infranchissable refusée, réservé aux gestionnaires.
+  assert.notEqual((await intrus.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 10, y: 9 })).status, 200);
+  // Secours : replacer un joueur (dans la Région Ouest), case infranchissable refusée, réservé aux gestionnaires.
   const placed = await louis.post(`/api/servers/${id}/players/42/place`, { x: 3, y: 8 });
   assert.equal(placed.status, 200);
-  assert.match(placed.data.summary, /La Forêt profonde/);
+  assert.match(placed.data.summary, /La Région Ouest/);
   assert.equal((await louis.get(`/api/servers/${id}/map`)).data.players.find((p: any) => p.id === '42').pos, '3,8');
-  assert.equal((await louis.post(`/api/servers/${id}/players/42/place`, { x: 4, y: 5 })).status, 400);
+  assert.equal((await louis.post(`/api/servers/${id}/players/42/place`, { x: 6, y: 10 })).status, 400);
   assert.notEqual((await intrus.post(`/api/servers/${id}/players/42/place`, { x: 3, y: 8 })).status, 200);
   // Sans bot connecté : le bilan Discord le dit, la resynchronisation échoue proprement.
   const diag = await louis.get(`/api/servers/${id}/discord/diagnose`);

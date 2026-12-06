@@ -18,7 +18,7 @@ import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, checkRoyal, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { finishBuilding, buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, settleWalk, zoneDenied, type ModalRequest } from './map.ts';
+import { finishBuilding, repairPositions, zoneAt as zoneAtMap, buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, settleWalk, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
@@ -105,6 +105,7 @@ export class Engine {
     adoptLegacy(world, this.state);
     this.syncInstances();
     bindWild(world.map, this.state);
+    repairPositions(world, this.state);
     syncStructure(this.world, this.state);
     for (const id of Object.keys(this.state.players)) if (isInternal(id)) delete this.state.players[id];
     this.now = opts.now ?? Date.now;
@@ -259,6 +260,10 @@ export class Engine {
   }
   zoneOfPlayer(playerId: Id): Id | undefined {
     return playerZone(this.world, this.state, playerId);
+  }
+  /** Région d'une case (terres sauvages comprises : la région la plus proche). */
+  zoneAt(x: number, y: number): Id | undefined {
+    return this.world.map ? zoneAtMap(this.world.map, x, y)?.id : undefined;
   }
 
   /** Lieux « de près » (map.nearRadius) : ceux à portée d'un joueur, et si un lieu suit cette règle. */

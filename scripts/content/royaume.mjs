@@ -1,7 +1,9 @@
 // Génère content/royaume-exploration/world.json : « Le Royaume — exploration ».
-// Monde ouvert en continu : une seule Place du village au départ, une carte de 15×15 cases à explorer
-// (brouillard propre à chaque joueur, on avance à la boussole), un Livre du village écrit par les joueurs,
-// et des bâtiments à construire ensemble sur la carte (leurs salons Discord naissent à la construction).
+// Refonte du 6 décembre 2026 (cahier des charges de Louis) : un village prédéfini que l'on développe depuis la
+// Place, quatre sorties améliorables (de simple chemin à porte monumentale) vers quatre régions, des points de
+// collecte où bâtir autant de camps, mines, fermes, carrières et ports qu'il y a de bons emplacements, et des
+// expéditions à la première personne qui font naître le monde au-delà de la carte (terres sauvages persistantes).
+// Au quotidien, on circule par menus ; l'exploration pas à pas est réservée aux expéditions.
 // Lancer : node scripts/content/royaume.mjs
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -42,7 +44,7 @@ const INFO = {
   meteo: '🌦️ **Météo :** {var.meteo.label}',
 };
 /** Couleur de chaque lieu (comme dans la bêta, chacun la sienne). */
-const COLORS = { camp: 0x7a5230, scierie: 0x9a6a2f, moulin: 0xc9a227, port: 0x2f6fa8, place: 0x0a6b45, 'camp-oree': 0x2f7a3a, refuge: 0x6b6b7a, cabane: 0x4a6b3a, ponton: 0x2f5fa8 };
+const COLORS = { charpentier: 0x8b5a2b, carriere: 0x8a7f6a, camp: 0x7a5230, scierie: 0x9a6a2f, moulin: 0xc9a227, port: 0x2f6fa8, place: 0x0a6b45, 'camp-oree': 0x2f7a3a, refuge: 0x6b6b7a, cabane: 0x4a6b3a, ponton: 0x2f5fa8 };
 const loot = (item, chance, min, max = min) => ({ item, chance, min, max });
 
 /** Activité temporisée simple. */
@@ -97,8 +99,30 @@ const items = [
   { id: 'pain', name: 'Pain', emoji: '🍞', category: 'Vivres', consumable: food(25) },
   { id: 'soupe', name: 'Soupe', emoji: '🥣', category: 'Vivres', consumable: food(35) },
   // Sac limité (Louis, 4 décembre) : de quoi l'agrandir.
-  { id: 'sac', name: 'Sac de cuir', emoji: '🎒', category: 'Outils', description: 'Agrandit ton sac de 40 places.', baseValue: 40, bagBonus: 40 },
-  { id: 'charrette', name: 'Charrette à bras', emoji: '🛒', category: 'Outils', description: 'Agrandit ton sac de 100 places.', baseValue: 150, bagBonus: 100, bulk: 0 },
+  // Transport (refonte du 6 décembre) : un sac et une charrette à la fois ; seule la meilleure de chaque sorte compte.
+  { id: 'sac', name: 'Sac de cuir', emoji: '🎒', category: 'Transport', description: 'Agrandit ton sac de 30 places.', baseValue: 40, bagBonus: 30, bagSlot: 'sac', bulk: 0 },
+  { id: 'charrette_rudimentaire', name: 'Charrette rudimentaire', emoji: '🛒', category: 'Transport', description: 'Quatre planches et deux roues : +50 places. Une seule charrette compte à la fois.', baseValue: 80, bagBonus: 50, bagSlot: 'transport', bulk: 0 },
+  { id: 'charrette', name: 'Charrette simple', emoji: '🛒', category: 'Transport', description: 'Une vraie caisse sur un essieu ferré : +100 places.', baseValue: 150, bagBonus: 100, bagSlot: 'transport', bulk: 0 },
+  { id: 'charrette_renforcee', name: 'Charrette renforcée', emoji: '🛒', category: 'Transport', description: 'Chêne et ferrures : +250 places.', baseValue: 500, bagBonus: 250, bagSlot: 'transport', bulk: 0 },
+  { id: 'grande_charrette', name: 'Grande charrette', emoji: '🛻', category: 'Transport', description: 'Chêne et bouleau, quatre roues : +500 places.', baseValue: 1200, bagBonus: 500, bagSlot: 'transport', bulk: 0 },
+  { id: 'charrette_transport', name: 'Charrette de transport', emoji: '🚚', category: 'Transport', description: 'Le chariot des marchands, en sapin léger : +700 places.', baseValue: 2500, bagBonus: 700, bagSlot: 'transport', bulk: 0 },
+  { id: 'charrette_prestige', name: 'Charrette de prestige', emoji: '👑', category: 'Transport', description: 'Bois précieux et dorures : +500 places, et tout le Royaume se retourne sur ton passage.', baseValue: 6000, bagBonus: 500, bagSlot: 'transport', bulk: 0 },
+  // Essences de bois (refonte du 6 décembre) : chaque forêt donne la sienne ; le charpentier en a besoin.
+  { id: 'bois_noble', name: 'Belle bûche', emoji: '🪵', category: 'Ressources', description: 'Un beau tronc d’une essence commune.' },
+  { id: 'buche_chene', name: 'Bûche de chêne', emoji: '🪵', category: 'Ressources', description: 'Dur et lourd : le bois des charrettes solides.', baseValue: 5 },
+  { id: 'buche_bouleau', name: 'Bûche de bouleau', emoji: '🪵', category: 'Ressources', description: 'Clair et souple.', baseValue: 4 },
+  { id: 'buche_sapin', name: 'Bûche de sapin', emoji: '🪵', category: 'Ressources', description: 'Léger et droit.', baseValue: 4 },
+  { id: 'planche_chene', name: 'Planche de chêne', emoji: '🟫', category: 'Matériaux', baseValue: 10 },
+  { id: 'planche_bouleau', name: 'Planche de bouleau', emoji: '🟫', category: 'Matériaux', baseValue: 8 },
+  { id: 'planche_sapin', name: 'Planche de sapin', emoji: '🟫', category: 'Matériaux', baseValue: 8 },
+  // Carrières.
+  { id: 'roche', name: 'Roche brute', emoji: '🪨', category: 'Ressources' },
+  { id: 'argile', name: 'Argile', emoji: '🟤', category: 'Ressources', baseValue: 3 },
+  { id: 'calcaire', name: 'Pierre de taille calcaire', emoji: '🧱', category: 'Matériaux', baseValue: 6 },
+  // Expéditions : de la lumière pour les galeries obscures.
+  { id: 'charbon', name: 'Charbon de bois', emoji: '⚫', category: 'Matériaux', baseValue: 3 },
+  { id: 'torche', name: 'Torche', emoji: '🔥', category: 'Expédition', description: 'Elle éclaire une galerie obscure, le temps d’y descendre.', baseValue: 6 },
+  { id: 'briquet', name: 'Briquet à silex', emoji: '🪨', category: 'Expédition', description: 'Pour allumer une torche, même sous terre.', baseValue: 30, tool: { maxDurability: 10 } },
 ];
 
 // Recettes et plans à découvrir (Louis, 4 décembre : pendant la bêta, personne ne savait comment fabriquer certains
@@ -125,14 +149,17 @@ const jobs = [
   { id: 'pecheur', name: 'Pêcheur', emoji: '🎣', xpPerLevel: 120, maxLevel: 5 },
   { id: 'artisan', name: 'Artisan', emoji: '🔨', xpPerLevel: 120, maxLevel: 5 },
   { id: 'cuisinier', name: 'Cuisinier', emoji: '🧑‍🍳', xpPerLevel: 120, maxLevel: 5 },
+  { id: 'charpentier', name: 'Charpentier', emoji: '🪚', xpPerLevel: 120, maxLevel: 5 },
 ];
 
 // ---------------------------------------------------------------------------
 // Carte
 // ---------------------------------------------------------------------------
-const W = 15;
-const H = 15;
-const ORIGIN = { x: 7, y: 8 };
+// Le Royaume : 21×21 cases. Le village (7×7) au centre, quatre régions autour, séparées par des haies et des
+// fourrés ; au-delà du bord, les terres sauvages se génèrent au fil des expéditions.
+const W = 21;
+const H = 21;
+const ORIGIN = { x: 10, y: 10 };
 
 const terrains = [
   {
@@ -216,63 +243,221 @@ const terrains = [
     investigate: { durationSec: 600, cooldownSec: 7200, costs: [energy(10)], actions: [xp(5)], loot: [loot('piece', 50, 1, 3), loot('carte_tresor', 10, 1), loot('gemme', 8, 1), loot('parchemin-plan-moulin', 18, 1), loot('parchemin-plan-taverne', 15, 1), loot('parchemin-plan-forge', 15, 1), loot('parchemin-plan-port', 12, 1), loot('parchemin-plan-pont', 12, 1), loot('parchemin-plan-eglise', 8, 1), loot('parchemin-rec-soupe', 15, 1), loot('parchemin-rec-corde', 15, 1)] },
     encounters: [{ id: 'tresor-oublie', name: 'Un trésor oublié', emoji: '💰', on: 'investigate', chance: 20, once: true, text: 'Sous une dalle descellée, une bourse oubliée depuis des siècles.', actions: [stat('ecus', 50)] }],
   },
+  {
+    id: 'prairie',
+    name: 'Prairie',
+    emoji: '🌼',
+    description: 'Une herbe grasse et fleurie, où paissent les troupeaux.',
+    weight: 0,
+    buildable: true,
+    exploreSec: 120,
+    exploreCosts: [energy(4)],
+    exploreActions: [xp(3)],
+    investigate: { durationSec: 240, cooldownSec: 1800, costs: [energy(5)], actions: [xp(2)], loot: [loot('herbes', 60, 1, 3), loot('gerbe', 35, 1, 2), loot('baies', 25, 1, 2), loot('plume', 10, 1)] },
+  },
+  { id: 'mer', name: 'Mer', emoji: '🌊', description: 'L’horizon, à perte de vue. Il faudrait un bateau.', weight: 0, blocked: true },
+  { id: 'fourres', name: 'Haies et fourrés', emoji: '🌿', description: 'Des haies épaisses et des ronces : on ne passe pas.', weight: 0, blocked: true },
   { id: 'gue', name: 'Gué', emoji: '🪨', description: 'Des pierres plates permettent de traverser la rivière à pied.', weight: 0, exploreSec: 150, exploreCosts: [energy(5)], exploreActions: [xp(5)] },
   { id: 'riviere', name: 'Rivière', emoji: '🌊', description: 'Un courant trop fort pour être traversé à la nage.', weight: 0, blocked: true },
   { id: 'montagne', name: 'Montagne', emoji: '🏔️', description: 'Des parois à pic. Impossible de passer… sauf peut-être par un col.', weight: 8, blocked: true },
   { id: 'lac', name: 'Lac', emoji: '🏞️', description: 'Un grand lac aux eaux sombres.', weight: 4, blocked: true },
 ];
 
-// Régions (Louis, 3 et 4 décembre) : on se déplace pas à pas (avancer, gauche, droite, reculer), sans temps de trajet.
-// Chaque région a son salon : en passant sa lisière (« Entrer dans la forêt »), le joueur est emmené dans le salon
-// vocal de la région et ne voit plus que les salons de celle-ci. Lisières ouvertes : Vallée ↔ Forêt, Forêt ↔ Côte.
-// Les autres régions ne s'atteignent que par un passage : le pont (visible), le gué (une corde), le col (caché),
-// l'éboulis (caché, une pioche).
-//   Forêt (A1:D12 + E7:E11) │ Monts du Nord (F1:O5)
-//                           ├──── montagnes (ligne 6) ────
-//                           │ Vallée (F7:J11) ┊ rivière ┊ Marais (L7:O15)
-//   ── lisière ──  rivière (F12:J12)          ┊ (col. K)┊
-//   Côte du Sud (A13:J15)                     ┊
+// Régions (refonte du 6 décembre) : le village au centre (7×7), une région de chaque côté. On passe du village à
+// une région par sa sortie (menus), et d'une région à l'autre seulement par un passage (col caché, gué avec une
+// corde, éboulis avec une pioche). Chaque région mêle plusieurs terrains.
+//        x 0 ────────────────────── 20
+//   y 0  │        Région Nord         │   collines, chênes, gisements de fer ; montagnes au-delà
+//   y 5  │__________ relais __________│
+//   y 7  │ Ouest │  ┊ VILLAGE ┊ │ Est │   Ouest : chênes, bouleaux, lac, carrière ; Est : prairies, sapins, argile
+//   y 13 │ (orée)│  ┊ (Place) ┊ │(halte)
+//   y 15 │‾‾‾‾‾‾‾‾‾‾ ponton ‾‾‾‾‾‾‾‾‾‾│
+//   y 20 │        Région Sud          │   plaine fertile, bouleaux, rivière, littoral ; la mer au-delà
+const VILLAGE = { x: 7, y: 7, w: 7, h: 7 };
 const zones = [
-  { id: 'vallee', name: 'La Vallée', emoji: '🌾', description: 'Le berceau du Royaume : des champs, quelques bosquets, et le village.', areas: [{ x: 5, y: 6, w: 5, h: 5 }], terrains: { plaine: 55, foret: 20, berge: 10, colline: 10 }, home: ORIGIN, building: 'place', enterLabel: 'Rejoindre la vallée' },
-  { id: 'foret', name: 'La Forêt profonde', emoji: '🌲', description: 'Des arbres à perte de vue : du bois, du gibier, et des ruines oubliées.', areas: [{ x: 0, y: 0, w: 4, h: 12 }, { x: 4, y: 6, w: 1, h: 5 }], terrains: { foret: 70, marais: 8, plaine: 8, ruines: 4, lac: 6 }, home: { x: 3, y: 8 }, building: 'camp-oree', enterLabel: 'Entrer dans la forêt', exitLabel: 'Sortir de la forêt' },
-  { id: 'monts', name: 'Les Monts du Nord', emoji: '⛰️', description: 'Des pentes rocheuses : pierre, minerai… et des sommets infranchissables.', areas: [{ x: 5, y: 0, w: 10, h: 5 }], terrains: { colline: 55, montagne: 14, plaine: 10, foret: 10, ruines: 4 }, home: { x: 7, y: 4 }, building: 'refuge', enterLabel: 'Monter vers les Monts', exitLabel: 'Redescendre des Monts' },
-  { id: 'marais', name: 'Le Marais', emoji: '🐸', description: 'Une eau stagnante, des herbes rares et des trésors engloutis.', areas: [{ x: 11, y: 6, w: 4, h: 9 }], terrains: { marais: 50, berge: 15, lac: 10, foret: 10, ruines: 5 }, home: { x: 11, y: 9 }, building: 'cabane', enterLabel: 'Entrer dans le marais', exitLabel: 'Sortir du marais' },
-  { id: 'cote', name: 'La Côte du Sud', emoji: '🎣', description: 'Des berges et des prés salés : la pêche et le commerce par l’eau.', areas: [{ x: 0, y: 12, w: 10, h: 3 }], terrains: { berge: 45, plaine: 30, marais: 5, ruines: 3 }, home: { x: 7, y: 12 }, building: 'ponton', enterLabel: 'Descendre vers la côte' },
+  { id: 'village', name: 'Le Village', emoji: '🏘️', description: 'La Place, ses maisons, et les terrains où bâtir le Royaume.', areas: [VILLAGE], terrains: { plaine: 1 }, home: ORIGIN, building: 'place', enterLabel: 'Rentrer au village' },
+  { id: 'nord', name: 'La Région Nord', emoji: '⛰️', description: 'Plaines, forêts de chênes et collines rocheuses ; plus loin, les montagnes et leurs gisements.', areas: [{ x: 0, y: 0, w: 21, h: 6 }], terrains: { plaine: 25, foret: 30, colline: 35, montagne: 6, ruines: 2 }, home: { x: 10, y: 5 }, building: 'refuge', enterLabel: 'Monter vers le Nord', wild: { elevation: 0.35, moisture: 0 } },
+  { id: 'sud', name: 'La Région Sud', emoji: '🌾', description: 'Une plaine fertile, des bouleaux, la rivière et le littoral ; plus loin, la mer.', areas: [{ x: 0, y: 15, w: 21, h: 6 }], terrains: { plaine: 40, foret: 20, berge: 25, marais: 6, ruines: 2 }, home: { x: 10, y: 15 }, building: 'ponton', enterLabel: 'Descendre vers le Sud', wild: { elevation: -0.4, moisture: 0.1 } },
+  { id: 'est', name: 'La Région Est', emoji: '🌼', description: 'Des prairies, des collines et des forêts de sapins ; on y trouve de l’argile.', areas: [{ x: 15, y: 7, w: 6, h: 7 }], terrains: { prairie: 40, colline: 30, foret: 25, ruines: 2 }, home: { x: 15, y: 10 }, building: 'cabane', enterLabel: 'Partir vers l’Est', wild: { elevation: 0.1, moisture: -0.15 } },
+  { id: 'ouest', name: 'La Région Ouest', emoji: '🌲', description: 'Forêts de chênes et de bouleaux, une plaine, un lac et une carrière de pierre.', areas: [{ x: 0, y: 7, w: 6, h: 7 }], terrains: { foret: 50, plaine: 25, colline: 10, ruines: 2 }, home: { x: 5, y: 10 }, building: 'camp-oree', enterLabel: 'Partir vers l’Ouest', wild: { elevation: 0, moisture: 0.3 } },
 ];
 
 const tiles = [
   { ...ORIGIN, terrain: 'plaine', name: 'Place du village', description: 'Le cœur du Royaume : tout part d’ici.', building: 'place' },
-  // Points d'arrivée des zones.
-  { x: 3, y: 8, terrain: 'foret', name: 'Camp de l’orée', description: 'Quelques tentes au bord de la Forêt profonde.', building: 'camp-oree' },
-  { x: 7, y: 4, terrain: 'colline', name: 'Refuge du col', description: 'Une cabane de pierre adossée à la montagne.', building: 'refuge' },
-  { x: 11, y: 9, terrain: 'berge', name: 'Cabane du passeur', description: 'Une cabane sur pilotis, au bord du marais.', building: 'cabane' },
-  { x: 7, y: 12, terrain: 'berge', name: 'Le Ponton', description: 'Un ponton de bois où accostent les barques.', building: 'ponton' },
-  // Lisière de la forêt, départs des passages.
-  { x: 5, y: 8, terrain: 'foret', name: 'L’orée des chênes' },
-  { x: 7, y: 6, terrain: 'colline', name: 'Le pied des Crocs' },
-  { x: 9, y: 9, terrain: 'berge', name: 'Le Gué aux Saules' },
-  { x: 7, y: 10, terrain: 'plaine', name: 'La tête du pont' },
-  { x: 1, y: 10, terrain: 'foret', name: 'Le vieux chêne creux' },
-  { x: 1, y: 12, terrain: 'berge', name: 'La crique des contrebandiers' },
-  { x: 13, y: 4, terrain: 'colline', name: 'Le bord de l’éboulis' },
-  { x: 13, y: 6, terrain: 'marais', name: 'Le pied de l’éboulis' },
+  // Les sorties du village (bâtiments améliorables).
+  { x: 10, y: 7, terrain: 'plaine', name: 'Sortie Nord', building: 'sortie-nord' },
+  { x: 10, y: 13, terrain: 'plaine', name: 'Sortie Sud', building: 'sortie-sud' },
+  { x: 13, y: 10, terrain: 'plaine', name: 'Sortie Est', building: 'sortie-est' },
+  { x: 7, y: 10, terrain: 'plaine', name: 'Sortie Ouest', building: 'sortie-ouest' },
+  // Les lots du village : chaque bâtiment a sa place prévue (organisation prédéfinie), à bâtir par les joueurs.
+  { x: 9, y: 9, terrain: 'plaine', name: 'Le terrain de la taverne', description: 'Au coin de la Place, là où l’on se retrouvera le soir.' },
+  { x: 11, y: 9, terrain: 'plaine', name: 'Le terrain de la forge', description: 'À l’écart des maisons, à cause des étincelles.' },
+  { x: 9, y: 11, terrain: 'plaine', name: 'Le terrain de la scierie', description: 'Près de la sortie de l’Ouest, d’où vient le bois.' },
+  { x: 11, y: 11, terrain: 'plaine', name: 'Le terrain du charpentier', description: 'À côté de la scierie, pour les planches.' },
+  { x: 10, y: 8, terrain: 'plaine', name: 'Le terrain de l’église', description: 'Face à la Place : le grand œuvre du Royaume.' },
+  { x: 8, y: 8, terrain: 'plaine', name: 'Le terrain du moulin', description: 'Sur la butte, là où le vent souffle.' },
+  // Les lieux d'arrivée des régions.
+  { x: 10, y: 5, terrain: 'colline', name: 'Le relais du Nord', description: 'Un abri de pierre au pied des collines.', building: 'refuge' },
+  { x: 10, y: 15, terrain: 'berge', name: 'Le ponton du Sud', description: 'Un ponton de bois sur la rivière.', building: 'ponton' },
+  { x: 15, y: 10, terrain: 'prairie', name: 'La halte de l’Est', description: 'Une grange ouverte au milieu des prairies.', building: 'cabane' },
+  { x: 5, y: 10, terrain: 'foret', name: 'Le camp de l’orée', description: 'Quelques tentes à l’orée des grandes forêts.', building: 'camp-oree' },
+  // Le lot du pont (Région Sud), sur la rivière.
+  { x: 8, y: 18, terrain: 'berge', name: 'Le vieux gué', description: 'La rivière y est large et peu profonde : on pourrait y jeter un pont.' },
+  // Départs et arrivées des passages entre régions.
+  { x: 17, y: 5, terrain: 'colline', name: 'Le pied des Crocs' },
+  { x: 17, y: 7, terrain: 'colline', name: 'Le versant des sapins' },
+  { x: 3, y: 13, terrain: 'berge', name: 'La rive des saules' },
+  { x: 3, y: 15, terrain: 'berge', name: 'Le gué aux Saules' },
+  { x: 19, y: 13, terrain: 'colline', name: 'Le bord de l’éboulis' },
+  { x: 19, y: 15, terrain: 'plaine', name: 'Le pied de l’éboulis' },
   // Ruines à découvrir.
-  { x: 1, y: 2, terrain: 'ruines', name: 'La tour de guet effondrée' },
-  { x: 13, y: 1, terrain: 'ruines', name: 'Le temple des cimes' },
-  { x: 13, y: 13, terrain: 'ruines', name: 'Le temple englouti' },
-  // La rivière sépare la Côte de la Vallée (sous la forêt, on passe à pied : la lisière).
-  ...Array.from({ length: 5 }, (_, i) => ({ x: 5 + i, y: 11, terrain: 'riviere' })),
-  { x: 4, y: 11, terrain: 'riviere' },
-  ...Array.from({ length: 9 }, (_, i) => ({ x: 10, y: 6 + i, terrain: 'riviere' })),
+  { x: 1, y: 1, terrain: 'ruines', name: 'La tour de guet effondrée' },
+  { x: 19, y: 19, terrain: 'ruines', name: 'Le temple englouti' },
+  // La rivière du Sud.
+  ...Array.from({ length: 21 }, (_, i) => i).filter((x) => ![3, 8, 10, 19].includes(x)).map((x) => ({ x, y: 17, terrain: 'riviere' })),
+  { x: 3, y: 17, terrain: 'gue', name: 'Le gué des pêcheurs' },
+  { x: 10, y: 17, terrain: 'gue', name: 'Les pierres du passeur' },
+  { x: 19, y: 17, terrain: 'gue', name: 'Le gué du levant' },
+  { x: 8, y: 17, terrain: 'berge', name: 'La berge du vieux gué' },
+  // Le lac de l'Ouest.
+  { x: 2, y: 10, terrain: 'lac', name: 'Le lac de l’Ouest' },
+  { x: 2, y: 11, terrain: 'lac' },
+  { x: 1, y: 10, terrain: 'lac' },
 ];
 
 const PASSAGE_SEC = 60;
 const passages = [
-  { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 7, y: 6 }, to: { x: 7, y: 4 }, twoWay: true, hidden: true, chance: 35, travelSec: PASSAGE_SEC * 2, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres grimpe entre deux pics, vers les Monts du Nord.' },
-  { id: 'gue', name: 'Le gué aux Saules', emoji: '🪨', from: { x: 9, y: 9 }, to: { x: 11, y: 9 }, twoWay: true, travelSec: PASSAGE_SEC, requires: { type: 'item', item: 'corde', op: 'gte', value: 1 }, requiresText: 'Le courant est fort : il te faut une corde pour traverser le gué.' },
-  { id: 'pont', name: 'Le vieux pont de bois', emoji: '🌉', from: { x: 7, y: 10 }, to: { x: 7, y: 12 }, twoWay: true, travelSec: PASSAGE_SEC },
-  { id: 'eboulis', name: 'L’éboulis', emoji: '🪨', from: { x: 13, y: 4 }, to: { x: 13, y: 6 }, twoWay: true, hidden: true, chance: 30, travelSec: PASSAGE_SEC, requires: { type: 'tool', item: 'pioche' }, requiresText: 'Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.', text: '🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Marais.' },
+  { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 17, y: 5 }, to: { x: 17, y: 7 }, twoWay: true, hidden: true, chance: 35, travelSec: PASSAGE_SEC * 2, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres franchit les fourrés, du Nord vers l’Est.' },
+  { id: 'gue', name: 'Le gué aux Saules', emoji: '🪨', from: { x: 3, y: 13 }, to: { x: 3, y: 15 }, twoWay: true, travelSec: PASSAGE_SEC, requires: { type: 'item', item: 'corde', op: 'gte', value: 1 }, requiresText: 'Le courant est fort : il te faut une corde pour traverser le gué.' },
+  { id: 'eboulis', name: 'L’éboulis', emoji: '🪨', from: { x: 19, y: 13 }, to: { x: 19, y: 15 }, twoWay: true, hidden: true, chance: 30, travelSec: PASSAGE_SEC, requires: { type: 'tool', item: 'pioche' }, requiresText: 'Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.', text: '🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Sud.' },
 ];
+
+// ---------------------------------------------------------------------------
+// Points de collecte (refonte du 6 décembre)
+// ---------------------------------------------------------------------------
+// Chacun a sa récolte à la main, les bâtiments que l'on peut y bâtir, son rendement et ce qu'il donne : deux forêts
+// de chênes n'ont pas le même rendement, une mine donne du fer ou du cuivre selon son gisement.
+const GATHER = {
+  foret: (extra = []) => ({ label: 'Ramasser du bois', emoji: '🪵', durationSec: 60, cooldownSec: 900, costs: [energy(4)], actions: [xp(1)], loot: [loot('buche', 100, 2, 3), loot('bois_noble', 40, 1), loot('champignon', 30, 1, 2), ...extra] }),
+  colline: (extra = []) => ({ label: 'Ramasser des pierres', emoji: '🪨', durationSec: 60, cooldownSec: 900, costs: [energy(5)], actions: [xp(1)], loot: [loot('pierre', 100, 2, 3), loot('roche', 40, 1, 2), ...extra] }),
+  plaine: (extra = []) => ({ label: 'Glaner', emoji: '🌾', durationSec: 60, cooldownSec: 900, costs: [energy(3)], actions: [xp(1)], loot: [loot('gerbe', 80, 1, 3), loot('herbes', 40, 1, 2), ...extra] }),
+  eau: (extra = []) => ({ label: 'Pêcher à la ligne', emoji: '🎣', durationSec: 60, cooldownSec: 900, costs: [energy(4)], actions: [xp(1)], loot: [loot('poisson', 85, 1, 2), loot('herbes', 20, 1), ...extra] }),
+};
+const ESSENCE = { chene: { bois_noble: 'buche_chene' }, bouleau: { bois_noble: 'buche_bouleau' }, sapin: { bois_noble: 'buche_sapin' } };
+const spots = [
+  // Région Nord.
+  { id: 'chenes-nord', name: 'Forêt de chênes du Nord', emoji: '🌳', x: 6, y: 3, kind: 'foret-chene', rarity: 'commun', description: 'De vieux chênes noueux, serrés comme une armée.', plans: ['camp', 'foret'], produce: ESSENCE.chene, gather: GATHER.foret() },
+  { id: 'collines-nord', name: 'Collines rocheuses', emoji: '🪨', x: 14, y: 3, kind: 'carriere-pierre', rarity: 'commun', description: 'La roche affleure partout : de quoi tailler des pierres.', plans: ['carriere'], yield: 1.2, produce: { roche: 'pierre' }, gather: GATHER.colline() },
+  {
+    id: 'fer-nord',
+    name: 'Gisement de fer',
+    emoji: '⛏️',
+    x: 17,
+    y: 1,
+    kind: 'gisement-fer',
+    rarity: 'précieux',
+    description: 'Des veines rouille courent dans la roche.',
+    plans: ['mine'],
+    produce: { minerai_cuivre: 'minerai', minerai_etain: 'minerai' },
+    gather: GATHER.colline([loot('minerai', 35, 1)]),
+    secrets: [
+      {
+        id: 'galerie-obscure',
+        name: 'La galerie obscure',
+        emoji: '🔦',
+        description: 'Une vieille galerie s’enfonce dans le noir. Sans lumière, impossible d’avancer.',
+        requires: { type: 'all', conditions: [{ type: 'item', item: 'torche', op: 'gte', value: 1 }, { type: 'tool', item: 'briquet' }] },
+        requiresText: 'Il fait noir comme dans un four : il te faut une torche (charpentier) et un briquet pour l’allumer (colporteur).',
+        durationSec: 120,
+        costs: [take('torche'), { type: 'tool.wear', item: 'briquet', amount: 1 }, energy(8)],
+        actions: [xp(10)],
+        loot: [loot('minerai', 100, 2, 4), loot('minerai_argent', 40, 1, 2)],
+        text: 'Ta torche crépite. Au fond de la galerie, la roche scintille…',
+        reveals: { spot: 'argent-nord' },
+      },
+    ],
+  },
+  { id: 'argent-nord', name: 'Filon d’argent profond', emoji: '🥈', x: 18, y: 1, kind: 'gisement-argent', rarity: 'rare', hidden: true, chance: 0, description: 'Tout au fond de la galerie obscure, un filon d’argent.', plans: ['mine'], produce: { minerai: 'minerai_argent', minerai_cuivre: 'minerai_argent', minerai_etain: 'minerai_argent' }, gather: { label: 'Détacher du minerai', emoji: '🥈', durationSec: 120, cooldownSec: 3600, costs: [energy(10)], loot: [loot('minerai_argent', 100, 1, 2)] } },
+  { id: 'plaine-nord', name: 'Plaine du Nord', emoji: '🌾', x: 3, y: 4, kind: 'plaine', rarity: 'commun', description: 'Une terre caillouteuse : on y cultive, sans plus.', plans: ['ferme'], yield: 0.9, gather: GATHER.plaine() },
+  // Région Sud.
+  { id: 'plaine-sud', name: 'Plaine fertile du Sud', emoji: '🌾', x: 5, y: 19, kind: 'plaine-fertile', rarity: 'recherché', description: 'Une terre noire et grasse : le grenier du Royaume.', plans: ['ferme'], yield: 1.3, gather: GATHER.plaine([loot('gerbe', 40, 1, 2)]) },
+  { id: 'bouleaux-sud', name: 'Forêt de bouleaux du Sud', emoji: '🌳', x: 14, y: 19, kind: 'foret-bouleau', rarity: 'commun', description: 'Des troncs blancs à perte de vue.', plans: ['camp', 'foret'], produce: ESSENCE.bouleau, gather: GATHER.foret() },
+  { id: 'riviere-sud', name: 'Rivière poissonneuse', emoji: '🐟', x: 12, y: 18, kind: 'riviere', rarity: 'commun', description: 'Le courant ralentit ici : les poissons s’y attardent.', plans: ['port'], yield: 1.1, gather: GATHER.eau() },
+  { id: 'littoral', name: 'Le littoral', emoji: '🏖️', x: 2, y: 20, kind: 'littoral', rarity: 'recherché', description: 'Le sable, les rochers et la mer au loin.', plans: ['port'], yield: 1.3, gather: GATHER.eau([loot('plume', 30, 1)]) },
+  // Région Est.
+  { id: 'prairie-est', name: 'Prairie de l’Est', emoji: '🌼', x: 17, y: 8, kind: 'prairie', rarity: 'commun', description: 'Une herbe grasse : orge et troupeaux.', plans: ['ferme'], produce: { gerbe: 'orge' }, gather: GATHER.plaine() },
+  { id: 'sapins-est', name: 'Forêt de sapins', emoji: '🌲', x: 19, y: 11, kind: 'foret-sapin', rarity: 'commun', description: 'Des sapins droits comme des mâts.', plans: ['camp', 'foret'], produce: ESSENCE.sapin, gather: GATHER.foret() },
+  { id: 'argile-est', name: 'Gisement d’argile', emoji: '🟤', x: 17, y: 12, kind: 'argiliere', rarity: 'commun', description: 'Une terre collante et rouge : de l’argile à foison.', plans: ['carriere'], produce: { roche: 'argile' }, gather: GATHER.colline([loot('argile', 70, 1, 2)]) },
+  { id: 'cuivre-est', name: 'Collines de cuivre', emoji: '🟠', x: 20, y: 8, kind: 'gisement-cuivre', rarity: 'précieux', description: 'La roche verdit au soleil : du cuivre.', plans: ['mine'], produce: { minerai: 'minerai_cuivre' }, gather: GATHER.colline([loot('minerai_cuivre', 35, 1)]) },
+  // Région Ouest.
+  { id: 'chenes-ouest', name: 'Forêt de chênes de l’Ouest', emoji: '🌳', x: 1, y: 8, kind: 'foret-chene', rarity: 'recherché', description: 'Les plus beaux chênes du Royaume : un rendement remarquable.', plans: ['camp', 'foret'], yield: 1.25, produce: ESSENCE.chene, gather: GATHER.foret() },
+  { id: 'bouleaux-ouest', name: 'Forêt de bouleaux de l’Ouest', emoji: '🌳', x: 1, y: 12, kind: 'foret-bouleau', rarity: 'commun', description: 'Un bois clair où chantent les oiseaux.', plans: ['camp', 'foret'], produce: ESSENCE.bouleau, gather: GATHER.foret([loot('plume', 20, 1)]) },
+  { id: 'lac-ouest', name: 'Les rives du lac', emoji: '🏞️', x: 3, y: 10, kind: 'lac', rarity: 'commun', description: 'Un grand lac sombre et calme.', plans: ['port'], gather: GATHER.eau() },
+  { id: 'carriere-ouest', name: 'Carrière de pierre', emoji: '🪨', x: 4, y: 12, kind: 'carriere-pierre', rarity: 'recherché', description: 'Une belle pierre grise, facile à tailler.', plans: ['carriere'], yield: 1.3, produce: { roche: 'pierre' }, gather: GATHER.colline() },
+  { id: 'plaine-ouest', name: 'Plaine de l’Ouest', emoji: '🌾', x: 4, y: 8, kind: 'plaine', rarity: 'commun', description: 'Des champs coincés entre deux forêts.', plans: ['ferme'], gather: GATHER.plaine() },
+];
+
+// Terres sauvages (refonte du 6 décembre) : au-delà du bord, le monde se génère au fil des expéditions. Plus de
+// montagnes au nord, la mer au sud, des forêts humides à l'ouest, des collines sèches à l'est.
+const wild = {
+  radius: 150,
+  scale: 7,
+  seaLevel: 0.25,
+  sea: 'mer',
+  coast: 'berge',
+  river: 'riviere',
+  riverWidth: 0.025,
+  biomes: [
+    { terrain: 'montagne', elevation: [0.8, 1] },
+    { terrain: 'colline', elevation: [0.62, 0.8] },
+    { terrain: 'marais', elevation: [0, 0.42], moisture: [0.72, 1] },
+    { terrain: 'foret', moisture: [0.52, 1] },
+    { terrain: 'prairie', moisture: [0.4, 0.52] },
+    { terrain: 'plaine' },
+  ],
+  spotChance: 8,
+  spots: [
+    { id: 'chenaie', name: 'Chênaie sauvage', emoji: '🌳', kind: 'foret-chene', rarity: 'sauvage', terrains: ['foret'], weight: 3, plans: ['camp', 'foret'], produce: ESSENCE.chene, yieldRange: [0.8, 1.8], gather: GATHER.foret() },
+    { id: 'boulaie', name: 'Boulaie sauvage', emoji: '🌳', kind: 'foret-bouleau', rarity: 'sauvage', terrains: ['foret'], weight: 3, plans: ['camp', 'foret'], produce: ESSENCE.bouleau, yieldRange: [0.8, 1.6], gather: GATHER.foret() },
+    { id: 'sapiniere', name: 'Sapinière sauvage', emoji: '🌲', kind: 'foret-sapin', rarity: 'sauvage', terrains: ['foret', 'colline'], weight: 2, plans: ['camp', 'foret'], produce: ESSENCE.sapin, yieldRange: [0.8, 1.6], gather: GATHER.foret() },
+    { id: 'filon-fer', name: 'Filon de fer', emoji: '⛏️', kind: 'gisement-fer', rarity: 'précieux', terrains: ['colline'], weight: 3, plans: ['mine'], produce: { minerai_cuivre: 'minerai', minerai_etain: 'minerai' }, yieldRange: [1, 2], gather: GATHER.colline([loot('minerai', 40, 1)]) },
+    { id: 'filon-etain', name: 'Filon d’étain', emoji: '⚪', kind: 'gisement-etain', rarity: 'précieux', terrains: ['colline'], weight: 1.5, plans: ['mine'], produce: { minerai: 'minerai_etain', minerai_cuivre: 'minerai_etain' }, yieldRange: [0.9, 1.6], gather: GATHER.colline([loot('minerai_etain', 40, 1)]) },
+    { id: 'filon-argent', name: 'Filon d’argent', emoji: '🥈', kind: 'gisement-argent', rarity: 'rare', terrains: ['colline'], weight: 0.5, plans: ['mine'], produce: { minerai: 'minerai_argent', minerai_cuivre: 'minerai_argent', minerai_etain: 'minerai_argent' }, yieldRange: [0.8, 1.4], gather: GATHER.colline([loot('minerai_argent', 30, 1)]) },
+    { id: 'filon-or', name: 'Filon d’or', emoji: '🥇', kind: 'gisement-or', rarity: 'légendaire', terrains: ['colline'], weight: 0.15, plans: ['mine'], produce: { minerai: 'minerai_or', minerai_cuivre: 'minerai_or', minerai_etain: 'minerai_or' }, yieldRange: [0.7, 1.2], gather: GATHER.colline([loot('minerai_or', 20, 1)]) },
+    { id: 'terres-fertiles', name: 'Terres très fertiles', emoji: '🌾', kind: 'plaine-fertile', rarity: 'recherché', terrains: ['plaine'], weight: 3, plans: ['ferme'], yieldRange: [1.2, 2], gather: GATHER.plaine() },
+    { id: 'prairie-grasse', name: 'Prairie grasse', emoji: '🌼', kind: 'prairie', rarity: 'commun', terrains: ['prairie'], weight: 3, plans: ['ferme'], produce: { gerbe: 'orge' }, yieldRange: [1, 1.6], gather: GATHER.plaine() },
+    { id: 'eaux-poissonneuses', name: 'Eaux poissonneuses', emoji: '🐟', kind: 'peche', rarity: 'recherché', terrains: ['berge'], weight: 3, plans: ['port'], yieldRange: [1, 1.8], gather: GATHER.eau() },
+    { id: 'calcaire', name: 'Carrière de calcaire', emoji: '🧱', kind: 'carriere-calcaire', rarity: 'recherché', terrains: ['colline', 'plaine'], weight: 1.5, plans: ['carriere'], produce: { roche: 'calcaire' }, yieldRange: [1, 1.6], gather: GATHER.colline([loot('calcaire', 50, 1)]) },
+    { id: 'argiliere', name: 'Argilière', emoji: '🟤', kind: 'argiliere', rarity: 'commun', terrains: ['marais', 'berge'], weight: 2, plans: ['carriere'], produce: { roche: 'argile' }, yieldRange: [1, 1.5], gather: GATHER.colline([loot('argile', 70, 1, 2)]) },
+    {
+      id: 'ruines-oubliees',
+      name: 'Ruines oubliées',
+      emoji: '🏚️',
+      kind: 'ruines',
+      rarity: 'mystérieux',
+      terrains: ['plaine', 'foret', 'colline', 'prairie'],
+      weight: 0.6,
+      description: 'Des pierres taillées sous la mousse : quelqu’un vivait ici, bien avant le Royaume.',
+      gather: { label: 'Fouiller les décombres', emoji: '🏚️', durationSec: 120, cooldownSec: 7200, costs: [energy(8)], actions: [xp(5)], loot: [loot('piece', 60, 1, 3), loot('parchemin-plan-moulin', 12, 1), loot('parchemin-plan-taverne', 10, 1), loot('parchemin-plan-forge', 10, 1), loot('parchemin-plan-port', 10, 1), loot('parchemin-plan-pont', 8, 1), loot('parchemin-plan-eglise', 6, 1), loot('carte_tresor', 8, 1)] },
+      secrets: [
+        {
+          id: 'crypte',
+          name: 'La crypte',
+          emoji: '🕯️',
+          description: 'Un escalier descend sous les dalles, dans le noir complet.',
+          requires: { type: 'all', conditions: [{ type: 'item', item: 'torche', op: 'gte', value: 1 }, { type: 'tool', item: 'briquet' }] },
+          requiresText: 'Il fait noir : il te faut une torche et un briquet.',
+          durationSec: 180,
+          costs: [take('torche'), { type: 'tool.wear', item: 'briquet', amount: 1 }, energy(10)],
+          actions: [xp(20)],
+          loot: [loot('gemme', 60, 1), loot('piece', 100, 3, 6), loot('parchemin-plan-eglise', 25, 1)],
+          text: 'Des tombeaux de pierre, et dans une niche, un coffret oublié.',
+          once: true,
+        },
+      ],
+    },
+  ],
+};
 
 // ---------------------------------------------------------------------------
 // Bâtiments
@@ -321,17 +506,23 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
           notice(),
           widget({ kind: 'activity.board', activity: 'travaux', accent: ACCENT }),
           ...(extra.blocks ?? []),
-          buttons([go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
+          buttons([moveButton, go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
+          ...(extra.lifeButtons ? [buttons(extra.lifeButtons)] : []),
         ],
       },
       upgradeScreen(ACCENT),
+      navScreen(ACCENT),
       ...commonScreens(ACCENT),
       ...(extra.screens ?? []),
     ],
     homeScreen: 'accueil',
     ...(extra.levels ? { levels: extra.levels } : {}),
+    ...(extra.repeatable ? { repeatable: true } : {}),
   };
 }
+/** Écran « Se déplacer » (vie quotidienne) : où l'on est, et où aller d'ici, par menus. */
+const navScreen = (accent, back = 'accueil') => ({ id: 'deplacer', name: 'Se déplacer', blocks: [notice(), widget({ kind: 'nav', accent }), buttons([go('↩️ Retour', back), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'deplacer')])] });
+const moveButton = go('🧭 Se déplacer', 'deplacer', { style: 'primary' });
 /** Écran « Améliorer » : chantier collectif vers le niveau suivant. */
 const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'ameliorer')])] });
 /**
@@ -357,7 +548,15 @@ const workshopLevels = (l2, l3, max) => [
   { name: 'Renommé', description: 'Le meilleur de la région : encore plus vite, encore plus.', costs: l3, speed: 0.6, yield: 1.5, ...(max ? { max: max(3) } : {}) },
 ];
 
-// Camp de bûcherons (demandé par Louis) : seulement couper du bois, en forêt. Peu cher : c'est souvent le premier chantier.
+// Bâtiments de collecte reproductibles (refonte du 6 décembre) : autant d'instances que de points de collecte
+// où on les bâtit, chacune son stock, son propriétaire, son niveau. Leur titre de propriété porte le nom de
+// l'instance (« Propriétaire de Camp de bûcherons — Forêt de chênes du Nord »).
+const collectLife = (accent) => ({
+  modules: [lordship(undefined, 8000, 80)],
+  lifeButtons: [go('👑 Propriété', 'seigneurie')],
+  screens: lifeScreens(accent, 'accueil', '↩️ Retour', { contracts: false }),
+});
+// Camp de bûcherons : couper du bois ; le bois de belle essence dépend de la forêt où il s'élève.
 const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un billot et des haches plantées dans les souches : ici, on coupe du bois.', [
   activity('couper', 'Couper du bois', '🪓', {
     duration: 120,
@@ -368,20 +567,47 @@ const camp = workshop('camp', 'Camp de bûcherons', '🪓', 'Quelques tentes, un
       { weight: 30, label: '5 bûches', actions: [give('buche', 5)] },
     ],
   }),
-  activity('grand-chene', 'Abattre un grand chêne', '🌳', {
+  activity('essence', 'Abattre un bel arbre', '🌳', {
+    duration: 180,
+    costs: [energy(7)],
+    job: 'bucheron',
+    description: 'Le bois de la forêt où s’élève le camp (chêne, bouleau, sapin…)',
+    results: [
+      { weight: 70, label: '2 bûches de la forêt', actions: [give('bois_noble', 2)] },
+      { weight: 30, label: '3 bûches de la forêt', actions: [give('bois_noble', 3)] },
+    ],
+  }),
+  activity('grand-chene', 'Abattre un grand arbre', '🌲', {
     duration: 240,
     costs: [energy(10)],
     job: 'bucheron',
     when: atLevel('camp', 2),
     results: [
-      { weight: 80, label: '10 bûches', actions: [give('buche', 10)] },
-      { weight: 20, label: '10 bûches et un nid de plumes', actions: [give('buche', 10), give('plume', 2)] },
+      { weight: 80, label: '8 bûches et 2 de la forêt', actions: [give('buche', 8), give('bois_noble', 2)] },
+      { weight: 20, label: '8 bûches, 2 de la forêt et un nid de plumes', actions: [give('buche', 8), give('bois_noble', 2), give('plume', 2)] },
     ],
   }),
-], { levels: workshopLevels({ buche: 40, pierre: 20 }, { planche: 100, pierre: 100 }) });
+], { levels: workshopLevels({ buche: 40, pierre: 20 }, { planche: 100, pierre: 100 }), repeatable: true, ...collectLife(COLORS.camp) });
+// Carrière : tailler la pierre ; ce qu'on en extrait dépend du gisement (pierre, argile, calcaire).
+const carriere = workshop('carriere', 'Carrière', '⛏️', 'Des blocs taillés, de la poussière et le chant des burins.', [
+  activity('tailler', 'Tailler la pierre', '🪨', {
+    duration: 120,
+    costs: [energy(6)],
+    job: 'mineur',
+    results: [
+      { weight: 70, label: '3 pierres', actions: [give('pierre', 3)] },
+      { weight: 30, label: '5 pierres', actions: [give('pierre', 5)] },
+    ],
+  }),
+  activity('extraire', 'Extraire le gisement', '⛏️', { duration: 180, costs: [energy(8)], job: 'mineur', description: 'Ce que donne le gisement (pierre, argile, calcaire…)', results: [{ weight: 1, label: '3 blocs du gisement', actions: [give('roche', 3)] }] }),
+  activity('front', 'Ouvrir un nouveau front', '💥', { duration: 300, costs: [energy(12)], job: 'mineur', when: atLevel('carriere', 2), results: [{ weight: 1, label: '8 blocs du gisement et des pierres', actions: [give('roche', 8), give('pierre', 4)] }] }),
+], { levels: workshopLevels({ buche: 40, pierre: 40 }, { planche: 100, pierre: 150, lingot: 5 }), repeatable: true, ...collectLife(0x8a7f6a) });
 const scierie = workshop('scierie', 'Scierie', '🪚', 'Le ronflement de la scie : ici, les bûches deviennent des planches.', [
   activity('scier', 'Scier des planches', '🪚', { duration: 120, costs: [energy(6), take('buche', 2)], job: 'artisan', actions: [give('planche', 2)], label: '2 planches', description: '2 bûches → 2 planches' }),
   activity('serie', 'Scier en série', '🪚', { duration: 240, costs: [energy(8), take('buche', 6)], job: 'artisan', actions: [give('planche', 8)], label: '8 planches', description: '6 bûches → 8 planches', when: atLevel('scierie', 2) }),
+  activity('chene', 'Scier du chêne', '🌳', { duration: 150, costs: [energy(6), take('buche_chene', 2)], job: 'artisan', actions: [give('planche_chene', 2)], label: '2 planches de chêne', description: '2 bûches de chêne → 2 planches de chêne' }),
+  activity('bouleau', 'Scier du bouleau', '🌳', { duration: 150, costs: [energy(6), take('buche_bouleau', 2)], job: 'artisan', actions: [give('planche_bouleau', 2)], label: '2 planches de bouleau', description: '2 bûches de bouleau → 2 planches de bouleau' }),
+  activity('sapin', 'Scier du sapin', '🌲', { duration: 150, costs: [energy(6), take('buche_sapin', 2)], job: 'artisan', actions: [give('planche_sapin', 2)], label: '2 planches de sapin', description: '2 bûches de sapin → 2 planches de sapin' }),
 ], { levels: workshopLevels({ buche: 100, pierre: 50 }, { planche: 250, pierre: 200, lingot: 10 }) });
 const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent : farine et pain chaud.', [
   activity('moudre', 'Moudre le blé', '🌀', { duration: 90, costs: [energy(3), take('gerbe', 2)], job: 'fermier', actions: [give('farine', 1)], label: '1 sac de farine', description: '2 gerbes → 1 sac de farine' }),
@@ -389,6 +615,20 @@ const moulin = workshop('moulin', 'Moulin', '🌀', 'Les ailes tournent au vent 
   activity('soupe', 'Cuire une soupe du marais', '🥣', { duration: 120, costs: [energy(3), take('herbes', 2), take('champignon', 2), take('poisson', 1)], job: 'cuisinier', actions: [give('soupe', 2)], label: '2 soupes', description: '2 herbes + 2 champignons + 1 poisson → 2 soupes', when: knows('rec-soupe') }),
   activity('fournee', 'Grande fournée', '🥖', { duration: 300, costs: [energy(6), take('farine', 3), take('buche', 2)], job: 'cuisinier', actions: [give('pain', 12)], label: '12 pains', description: '3 farines + 2 bûches → 12 pains', when: atLevel('moulin', 2) }),
 ], { levels: workshopLevels({ planche: 150, pierre: 150 }, { planche: 400, pierre: 400, lingot: 20 }) });
+// Le charpentier (refonte du 6 décembre) : charrettes de plus en plus grandes, torches, charbon de bois. Les
+// meilleures demandent de l'expérience (métier de charpentier), un atelier amélioré et des bois précis.
+const lvlJob = (job, level) => ({ type: 'jobLevel', job, op: 'gte', value: level });
+const both = (...conditions) => ({ type: 'all', conditions });
+const charpentier = workshop('charpentier', 'Charpentier', '🪚', 'Des copeaux plein le sol et l’odeur du bois frais : ici naissent les charrettes du Royaume.', [
+  activity('charbon', 'Faire du charbon de bois', '⚫', { duration: 120, costs: [energy(4), take('buche', 3)], job: 'charpentier', jobXp: 4, actions: [give('charbon', 2)], label: '2 charbons de bois', description: '3 bûches → 2 charbons' }),
+  activity('torche', 'Fabriquer des torches', '🔥', { duration: 90, costs: [energy(3), take('buche', 1), take('charbon', 1)], job: 'charpentier', jobXp: 4, actions: [give('torche', 3)], label: '3 torches', description: '1 bûche + 1 charbon → 3 torches' }),
+  activity('rudimentaire', 'Charrette rudimentaire', '🛒', { duration: 300, costs: [energy(10), take('buche', 20), take('planche', 10)], job: 'charpentier', jobXp: 15, actions: [give('charrette_rudimentaire')], label: 'une charrette rudimentaire (+50)', description: '20 bûches + 10 planches → +50 places' }),
+  activity('simple', 'Charrette simple', '🛒', { duration: 450, costs: [energy(12), take('planche', 30), take('lingot', 2)], job: 'charpentier', jobXp: 25, actions: [give('charrette')], label: 'une charrette simple (+100)', description: '30 planches + 2 lingots → +100 places · charpentier niv. 2', when: lvlJob('charpentier', 2) }),
+  activity('renforcee', 'Charrette renforcée', '🛒', { duration: 600, costs: [energy(15), take('planche_chene', 40), take('lingot', 6)], job: 'charpentier', jobXp: 40, actions: [give('charrette_renforcee')], label: 'une charrette renforcée (+250)', description: '40 planches de chêne + 6 lingots → +250 places · charpentier niv. 3, atelier agrandi', when: both(lvlJob('charpentier', 3), atLevel('charpentier', 2)) }),
+  activity('grande', 'Grande charrette', '🛻', { duration: 900, costs: [energy(20), take('planche_chene', 60), take('planche_bouleau', 40), take('lingot', 12)], job: 'charpentier', jobXp: 60, actions: [give('grande_charrette')], label: 'une grande charrette (+500)', description: '60 planches de chêne + 40 de bouleau + 12 lingots → +500 places · charpentier niv. 4, atelier renommé', when: both(lvlJob('charpentier', 4), atLevel('charpentier', 3)) }),
+  activity('transport', 'Charrette de transport', '🚚', { duration: 1200, costs: [energy(25), take('planche_sapin', 80), take('planche_chene', 60), take('lingot', 20), take('corde', 4)], job: 'charpentier', jobXp: 80, actions: [give('charrette_transport')], label: 'une charrette de transport (+700)', description: '80 planches de sapin + 60 de chêne + 20 lingots + 4 cordes → +700 places · charpentier niv. 5', when: both(lvlJob('charpentier', 5), atLevel('charpentier', 3)) }),
+  activity('prestige', 'Charrette de prestige', '👑', { duration: 1200, costs: [energy(25), take('planche_chene', 50), take('lingot_or', 3), take('banniere', 1)], job: 'charpentier', jobXp: 80, actions: [give('charrette_prestige')], label: 'une charrette de prestige (+500)', description: '50 planches de chêne + 3 lingots d’or + 1 bannière → +500 places, et du panache · charpentier niv. 5', when: both(lvlJob('charpentier', 5), atLevel('charpentier', 3)) }),
+], { levels: workshopLevels({ planche: 80, pierre: 40 }, { planche_chene: 120, pierre: 150, lingot: 15 }) });
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
   activity('pecher', 'Pêcher depuis le ponton', '🎣', {
     duration: 150,
@@ -412,8 +652,11 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
       { weight: 5, label: 'Un coffret remonté dans le filet !', actions: [give('piece', 2), give('gemme', 1)] },
     ],
   }),
-], { levels: workshopLevels({ planche: 150, buche: 100 }, { planche: 400, pierre: 250, corde: 10 }) });
-/** Point d'arrivée d'une zone : explorer, inventaire, Livre, quêtes, échange (pas de commerce). */
+], { levels: workshopLevels({ planche: 150, buche: 100 }, { planche: 400, pierre: 250, corde: 10 }), repeatable: true, ...collectLife(COLORS.port) });
+/**
+ * Lieu d'arrivée d'une région (refonte du 6 décembre) : ses points de collecte et ses bâtiments par menus, les
+ * expéditions, les quêtes, le Livre ; on revient au village par sa sortie.
+ */
 function hub(id, name, emoji, intro) {
   const ACCENT = COLORS[id] ?? 0x0a6b45;
   return {
@@ -430,32 +673,73 @@ function hub(id, name, emoji, intro) {
         blocks: [
           header(`${emoji} ${name.toUpperCase()}`, intro, [INFO.region, `${INFO.bourse} · ${INFO.endurance}`, INFO.sac], ACCENT),
           notice(),
-          menu(
-            `📋 ${name}`,
-            [
-              section('🧭 Explorer', 'Marcher dans la région, fouiller, découvrir des lieux et des passages', 'Explorer', 'explorer', { style: 'success' }),
-              section('📜 Quêtes', 'Les quêtes du Royaume, communes à tous, et la tienne', 'Mes quêtes', 'quetes'),
-              section('📖 Livre du village', 'Les lieux décrits par les habitants, et comment y aller', 'Lire', 'livre'),
-            ],
-            ACCENT,
-          ),
-          buttons([go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔄 Actualiser', 'accueil')]),
+          widget({ kind: 'nav', accent: ACCENT }),
+          buttons([go('🧭 Expéditions', 'expedition', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'accueil')]),
         ],
       },
-      { id: 'explorer', name: 'Explorer', blocks: [text(`-# ${emoji} ${name} · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go(`${emoji} ${name}`, 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
+      { id: 'expedition', name: 'Expéditions', blocks: [text(`-# ${emoji} ${name} · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'expedition', accent: ACCENT }), buttons([go(`${emoji} ${name}`, 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'expedition')])] },
       { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
-      { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Explorer', 'explorer')])] },
+      { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Expéditions', 'expedition')])] },
       ...commonScreens(ACCENT),
     ],
-    // On arrive dans la région en marchant : l'écran s'ouvre sur la marche (avec le récit de l'arrivée).
-    homeScreen: 'explorer',
+    homeScreen: 'accueil',
   };
 }
 const hubs = [
-  hub('camp-oree', 'Camp de l’orée', '⛺', 'Quelques tentes au bord de la Forêt profonde. D’ici partent les expéditions sous les arbres.'),
-  hub('refuge', 'Refuge du col', '🛖', 'Une cabane de pierre adossée à la montagne, un feu qui ne s’éteint jamais.'),
-  hub('cabane', 'Cabane du passeur', '🏚️', 'Une cabane sur pilotis. Le passeur connaît chaque chenal du marais.'),
-  hub('ponton', 'Le Ponton', '⛵', 'Un ponton de bois où accostent les barques de la côte.'),
+  hub('refuge', 'Le relais du Nord', '🛖', 'Un abri de pierre au pied des collines. D’ici partent les routes des forêts de chênes et des gisements.'),
+  hub('ponton', 'Le ponton du Sud', '⛵', 'Un ponton de bois sur la rivière. Au sud, les champs fertiles et le littoral.'),
+  hub('cabane', 'La halte de l’Est', '🏚️', 'Une grange ouverte au milieu des prairies, face aux sapins.'),
+  hub('camp-oree', 'Le camp de l’orée', '⛺', 'Quelques tentes à l’orée des grandes forêts de l’Ouest.'),
+];
+
+// Les sorties du village (refonte du 6 décembre) : au départ de simples chemins, que l'on améliore par des
+// chantiers collectifs, de la porte en bois rudimentaire à la porte monumentale (elles protégeront un jour le village).
+const GATE_LEVELS = [
+  { name: 'Porte en bois rudimentaire', description: 'Deux poteaux et une barrière : le village a une entrée.', costs: { buche: 40, pierre: 10 } },
+  { name: 'Porte en bois renforcée', description: 'Des battants épais, ferrés aux gonds.', costs: { buche: 80, planche: 40, lingot: 2 } },
+  { name: 'Porte fortifiée en bois', description: 'Une palissade, un chemin de ronde, une barre de chêne.', costs: { planche: 150, planche_chene: 40, lingot: 6 } },
+  { name: 'Porte en pierre', description: 'Un arc de pierre taillée : on vient de loin pour la voir.', costs: { pierre: 300, calcaire: 40, planche: 100, lingot: 10 } },
+  { name: 'Porte fortifiée en pierre', description: 'Une herse, des créneaux, des archères.', costs: { pierre: 600, calcaire: 120, lingot: 25, planche_chene: 100 } },
+  { name: 'Porte monumentale avec tours', description: 'Deux tours et un blason sculpté : l’orgueil du Royaume.', costs: { pierre: 1200, calcaire: 300, lingot: 60, planche_chene: 200, gemme: 2 } },
+];
+function gate(id, name, emoji, intro) {
+  const ACCENT = 0x6b5b3e;
+  return {
+    id,
+    name,
+    emoji,
+    accentColor: ACCENT,
+    entrance: { text: intro, button: `Aller à la ${name}`, buttonEmoji: emoji },
+    modules: [tradeModule()],
+    screens: [
+      {
+        id: 'accueil',
+        name: 'Accueil',
+        blocks: [
+          header(`${emoji} ${name.toUpperCase()}`, intro, [INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, INFO.sac], ACCENT),
+          notice(),
+          widget({ kind: 'nav', accent: ACCENT }),
+          buttons([go('🔨 Améliorer la sortie', 'ameliorer'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'accueil')]),
+        ],
+      },
+      upgradeScreen(ACCENT),
+      ...commonScreens(ACCENT),
+    ],
+    homeScreen: 'accueil',
+    levels: GATE_LEVELS,
+  };
+}
+const gates = [
+  gate('sortie-nord', 'Sortie Nord', '🚪', 'Un chemin de terre file vers les collines du Nord.'),
+  gate('sortie-sud', 'Sortie Sud', '🚪', 'Un chemin descend vers la rivière et les champs du Sud.'),
+  gate('sortie-est', 'Sortie Est', '🚪', 'Un sentier s’enfonce dans les prairies de l’Est.'),
+  gate('sortie-ouest', 'Sortie Ouest', '🚪', 'Une piste mène à l’orée des grandes forêts de l’Ouest.'),
+];
+const exits = [
+  { id: 'nord', building: 'sortie-nord', to: 'nord', label: 'Prendre la route du Nord' },
+  { id: 'sud', building: 'sortie-sud', to: 'sud', label: 'Prendre la route du Sud' },
+  { id: 'est', building: 'sortie-est', to: 'est', label: 'Prendre la route de l’Est' },
+  { id: 'ouest', building: 'sortie-ouest', to: 'ouest', label: 'Prendre la route de l’Ouest' },
 ];
 
 // La Place du village : le seul lieu au départ.
@@ -464,12 +748,12 @@ const place = {
   name: 'Place du village',
   emoji: '⛲',
   accentColor: ACCENT,
-  entrance: { text: 'Le cœur du Royaume : d’ici partent toutes les expéditions.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
+  entrance: { text: 'Le cœur du Royaume : d’ici on va partout, par les rues du village et ses quatre sorties.', button: 'Entrer sur la Place', buttonEmoji: '⛲' },
   modules: [
     // La Monnaie royale : le métal à frapper (world.economy.mint).
     { type: 'inventory', id: 'coffre', name: 'Coffre de la Monnaie', emoji: '⚒️', max: 400, initial: { lingot: 20, minerai: 30 }, targets: { minerai_cuivre: 60, minerai_etain: 60, minerai: 90, lingot: 30, minerai_argent: 30, minerai_or: 15 } },
     { type: 'contracts', id: 'commandes-monnaie', name: 'Commandes de la Monnaie', emoji: '⚒️', inventory: 'coffre', currency: 'ecus', batch: 20, maxOpen: 4, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
-    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, blason: 10, banniere: 5, statue: 2 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
+    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, briquet: 5, blason: 10, banniere: 5, statue: 2 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
       id: 'colporteur',
@@ -480,8 +764,9 @@ const place = {
       offers: [
         { id: 'pain', name: 'Pain', emoji: '🍞', category: 'Vivres', stockItem: 'pain', price: 6, effects: [], takeaway: { item: 'pain', surcharge: 0 } },
         { id: 'corde', name: 'Corde', emoji: '🪢', category: 'Outils', stockItem: 'corde', price: 20, effects: [], takeaway: { item: 'corde', surcharge: 0 } },
-        { id: 'sac', name: 'Sac de cuir (+40 places)', emoji: '🎒', category: 'Outils', stockItem: 'sac', price: 40, effects: [], takeaway: { item: 'sac', surcharge: 0 } },
-        { id: 'charrette', name: 'Charrette à bras (+100 places)', emoji: '🛒', category: 'Outils', stockItem: 'charrette', price: 150, effects: [], takeaway: { item: 'charrette', surcharge: 0 }, when: atLevel('place', 2) },
+        { id: 'briquet', name: 'Briquet à silex', emoji: '🪨', category: 'Expédition', stockItem: 'briquet', price: 30, effects: [], takeaway: { item: 'briquet', surcharge: 0 } },
+        { id: 'sac', name: 'Sac de cuir (+30 places)', emoji: '🎒', category: 'Outils', stockItem: 'sac', price: 40, effects: [], takeaway: { item: 'sac', surcharge: 0 } },
+        { id: 'charrette', name: 'Charrette simple (+100 places)', emoji: '🛒', category: 'Outils', stockItem: 'charrette', price: 150, effects: [], takeaway: { item: 'charrette', surcharge: 0 }, when: atLevel('place', 2) },
         { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Matériaux', stockItem: 'buche', price: 4, effects: [], takeaway: { item: 'buche', surcharge: 0 } },
         { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Matériaux', stockItem: 'pierre', price: 4, effects: [], takeaway: { item: 'pierre', surcharge: 0 } },
         { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux', stockItem: 'planche', price: 8, effects: [], takeaway: { item: 'planche', surcharge: 0 } },
@@ -521,31 +806,47 @@ const place = {
       blocks: [
         header(
           '⛲ PLACE DU VILLAGE',
-          'Une fontaine, quelques maisons, et tout autour l’inconnu. Le Royaume ne demande qu’à grandir : explorez, décrivez ce que vous trouvez dans le Livre du village, et bâtissez ensemble.',
+          'Une fontaine, quelques maisons, et des terrains qui attendent leurs bâtisseurs. Quatre sorties mènent aux régions ; au-delà, l’inconnu.',
           ['👑 **Roi du Royaume :** {king.name}', INFO.niveau, `${INFO.bourse} · ${INFO.endurance}`, `${INFO.sac} · ${INFO.meteo}`],
           COLORS.place,
         ),
         notice(),
+        widget({ kind: 'nav', accent: COLORS.place }),
         menu(
           '📋 Sur la Place',
           [
-            section('🧭 Explorer le Royaume', 'Sortir du village pas à pas, fouiller, trouver des lieux, des plans et des passages', 'Explorer', 'explorer', { style: 'success' }),
+            section('🧭 Expéditions', 'Préparer son équipement, partir explorer l’inconnu, voir ses découvertes', 'Expéditions', 'expedition', { style: 'success' }),
             section('📜 Quêtes', 'Les quêtes du Royaume, communes à tous, et ta quête personnelle', 'Mes quêtes', 'quetes'),
-            section('🛒 Le colporteur', 'Pain, cordes, matériaux, sac de cuir… pris dans la réserve du village', 'Acheter', 'colporteur'),
-            section('💰 Le comptoir', 'Vends tes ressources au village : il paie mieux ce qui manque', 'Vendre', 'vendre'),
-            section('🏪 Les échoppes', 'Les étals des habitants : ranger ses affaires, vendre, acheter aux autres', 'Échoppes', 'echoppes'),
-            section('📌 Petites annonces', 'Je cherche, je vends : on te répond même quand tu n’es pas là', 'Annonces', 'annonces'),
-            section('📜 Commandes du village', 'La réserve manque de quelque chose ? Livre-le et sois payé', 'Commandes', 'commandes'),
+            section('🏪 Marché et annonces', 'Le colporteur, le comptoir, les échoppes, les annonces et les commandes', 'Marché', 'marche'),
             section('🏛️ La Monnaie royale', 'Le Trésor de la Couronne, le métal à frapper, la presse', 'Monnaie', 'monnaie'),
-            section('🔨 Améliorer la Place', 'Une réserve plus grande, des charrettes chez le colporteur', 'Améliorer', 'ameliorer'),
           ],
           COLORS.place,
         ),
-        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve du village', 'stock'), go('🔄 Actualiser', 'accueil')]),
+        buttons([go('🎒 Mon inventaire', 'inventaire'), go('📖 Livre du village', 'livre'), go('📦 Réserve', 'stock'), go('🔨 Améliorer la Place', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
         // La salle du trône : le bouton n'apparaît qu'au Roi.
         buttons([{ ...go('👑 Salle du trône', 'trone', { style: 'primary' }), visibleIf: { type: 'king' } }]),
       ],
     },
+    {
+      id: 'marche',
+      name: 'Marché et annonces',
+      blocks: [
+        notice(),
+        menu(
+          '🏪 Marché et annonces',
+          [
+            section('🛒 Le colporteur', 'Pain, cordes, matériaux, sac de cuir, briquet… pris dans la réserve du village', 'Acheter', 'colporteur'),
+            section('💰 Le comptoir', 'Vends tes ressources au village : il paie mieux ce qui manque', 'Vendre', 'vendre'),
+            section('🏪 Les échoppes', 'Les étals des habitants : ranger ses affaires, vendre, acheter aux autres', 'Échoppes', 'echoppes'),
+            section('📌 Petites annonces', 'Je cherche, je vends : on te répond même quand tu n’es pas là', 'Annonces', 'annonces'),
+            section('📜 Commandes du village', 'La réserve manque de quelque chose ? Livre-le et sois payé', 'Commandes', 'commandes'),
+          ],
+          COLORS.place,
+        ),
+        buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')]),
+      ],
+    },
+    { id: 'expedition', name: 'Expéditions', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'expedition', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'expedition')])] },
     { id: 'trone', name: 'Salle du trône', blocks: [notice(), widget({ kind: 'crown.throne', accent: 0xe0b04f }), buttons([go('↩️ Place', 'accueil'), go('🏛️ La Monnaie', 'monnaie'), go('🔄 Actualiser', 'trone')])] },
     upgradeScreen(ACCENT),
     ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true, lord: false }),
@@ -553,10 +854,9 @@ const place = {
     { id: 'monnaie-commandes', name: 'Commandes de la Monnaie', blocks: [notice(), widget({ kind: 'contracts.board', contracts: 'commandes-monnaie', accent: ACCENT }), buttons([go('↩️ La Monnaie', 'monnaie'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'monnaie-commandes')])] },
     // Échoppes des joueurs (Louis, 4 décembre) : chacun bâtit la sienne, y range ses affaires et vend aux autres.
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
-    { id: 'explorer', name: 'Explorer', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'map', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'explorer')])] },
     { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
     { id: 'stock', name: 'Stock', blocks: [notice(), widget({ kind: 'inventory.stock', views: [{ label: 'Réserve du village', emoji: '📦', inventory: 'reserve', buyback: 'comptoir' }] }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'stock')])] },
-    { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🧭 Explorer', 'explorer')])] },
+    { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🧭 Expéditions', 'expedition')])] },
     { id: 'colporteur', name: 'Le colporteur', blocks: [notice(), widget({ kind: 'shop.catalog', shop: 'colporteur', checkoutScreen: 'colporteur-achat', accent: ACCENT, filters: false }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')])] },
     { id: 'colporteur-achat', name: 'Achat', blocks: [widget({ kind: 'shop.checkout', backScreen: 'colporteur', prompt: '« Bonne route, voyageur ! »', accent: ACCENT }), notice()] },
     { id: 'vendre', name: 'Vendre', blocks: [notice(), widget({ kind: 'buyback.sell', buyback: 'comptoir', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')])] },
@@ -587,10 +887,14 @@ const LORDS = {
   taverne: ['Propriétaire de la Taverne', 25000, 250, ['Le brasseur ambulant', '🛒']],
   forge: ['Propriétaire de la Forge', 20000, 200, ['Le marchand de fer', '⚒️']],
   pont: ['Propriétaire du Pont', 12000, 120],
-  mine: ['Propriétaire de la Mine', 10000, 100],
-  foret: ['Propriétaire de la Forêt', 10000, 100],
-  ferme: ['Propriétaire de la Ferme', 10000, 100],
+  // Bâtiments de collecte reproductibles : le titre porte le nom de chaque instance.
+  mine: [undefined, 10000, 100],
+  foret: [undefined, 10000, 100],
+  ferme: [undefined, 10000, 100],
 };
+// Refonte du 6 décembre : la mine, la ferme et la forêt deviennent des modèles reproductibles (une par point de
+// collecte) ; leurs personnages habitent la première bâtie.
+const REPEATABLE = ['mine', 'ferme', 'foret'];
 // Les lieux de la bêta n'acceptent qu'un métier à la fois (« Devenir forgeron »… seulement sans métier) : le monde fait de même.
 const betaBuildings = beta.buildings
   .filter((b) => BETA_LIEUX.includes(b.id))
@@ -603,11 +907,10 @@ const betaBuildings = beta.buildings
     // Commandes : la réserve qui a des cibles (la taverne : sa grande réserve ; les autres : leur étal).
     const stock = b.modules.filter((m) => m.type === 'inventory' && Object.keys(m.targets ?? {}).length).sort((x, y) => Object.keys(y.targets).length - Object.keys(x.targets).length)[0];
     const lord = LORDS[b.id];
-    const life = [...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Propriété', 'seigneurie')] : [])];
-    if (life.length) {
-      const i = home.blocks.indexOf(rows.at(-1));
-      home.blocks.splice(i + 1, 0, buttons(life));
-    }
+    // Se déplacer (vie quotidienne, par menus) : en tête de la rangée des commandes et de la propriété.
+    const life = [moveButton, ...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Propriété', 'seigneurie')] : [])];
+    const i = home.blocks.indexOf(rows.at(-1));
+    home.blocks.splice(i + 1, 0, buttons(life));
     const accent = b.accentColor ?? ACCENT;
     const inv = b.screens.find((s) => s.id === 'inventaire');
     const invRow = inv?.blocks.filter((x) => x.type === 'buttons').at(-1);
@@ -616,7 +919,8 @@ const betaBuildings = beta.buildings
     return {
       ...b,
       modules: [...b.modules.map((m) => (m.type === 'inventory' ? { ...m, max: base[m.id] } : m)), ...(stock ? [contracts(stock.id)] : []), ...(lord ? [lordship(lord[0], lord[1], lord[2], stock?.id, lord[3])] : [])],
-      screens: [...b.screens, { ...upgradeScreen(accent), blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }, ...lifeScreens(accent, b.homeScreen, '↩️ Retour', { lord: !!lord, contracts: !!stock })],
+      ...(REPEATABLE.includes(b.id) ? { repeatable: true } : {}),
+      screens: [...b.screens, navScreen(accent, b.homeScreen), { ...upgradeScreen(accent), blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', b.homeScreen), go('🔄 Actualiser', 'ameliorer')])] }, ...lifeScreens(accent, b.homeScreen, '↩️ Retour', { lord: !!lord, contracts: !!stock })],
       levels: workshopLevels({ planche: 60, pierre: 60 }, { planche: 200, pierre: 200, lingot: 15 }, (lvl) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * lvl]))),
     };
   });
@@ -642,6 +946,12 @@ const AMBIENCE = {
   ponton: 'pont-calme',
   cabane: 'pont-calme', // marais : l'eau
   eglise: 'eglise-calme',
+  carriere: 'mine-calme',
+  charpentier: 'forge-calme',
+  'sortie-nord': 'place-calme',
+  'sortie-sud': 'place-calme',
+  'sortie-est': 'place-calme',
+  'sortie-ouest': 'place-calme',
 };
 const betaAudio = Object.fromEntries((beta.buildings ?? []).map((b) => [b.id, b.audio ?? {}]));
 // La musique du lieu reste (Edgar en joue quand on la lui demande), mais plus de moments de musique au hasard.
@@ -653,22 +963,27 @@ const withAudio = (b) => {
 
 // Coûts (Louis, 4 décembre) : seuls le camp de bûcherons et la mine sont bon marché (ils donnent les matières
 // premières) ; ensuite, chaque palier de construction et d'amélioration coûte bien plus que le précédent.
+// Refonte du 6 décembre : les bâtiments de collecte se bâtissent sur les points de collecte (autant que de bons
+// emplacements) ; ceux du village, sur leur terrain réservé (organisation prédéfinie du village).
+const lot = (x, y) => [{ x, y }];
 const plans = [
-  // Bon marché : les matières premières.
-  { building: 'camp', terrains: ['foret'], costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)] },
-  { building: 'mine', terrains: ['colline'], costs: { buche: 8, pierre: 3 }, onBuilt: [xp(15)] },
+  // Bon marché : les matières premières, sur les points de collecte.
+  { building: 'camp', terrains: [], atSpots: true, costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)] },
+  { building: 'mine', terrains: [], atSpots: true, costs: { buche: 8, pierre: 3 }, onBuilt: [xp(15)] },
+  { building: 'carriere', terrains: [], atSpots: true, costs: { buche: 8, pierre: 2 }, onBuilt: [xp(15)] },
   // Premier palier : quelques dizaines de matériaux.
-  { building: 'foret', terrains: ['foret'], costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)] },
-  { building: 'ferme', terrains: ['plaine'], costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)] },
-  { building: 'scierie', terrains: ['foret'], costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)] },
+  { building: 'foret', terrains: [], atSpots: true, costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)] },
+  { building: 'ferme', terrains: [], atSpots: true, costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)] },
+  { building: 'scierie', terrains: [], at: lot(9, 11), costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)] },
+  { building: 'charpentier', terrains: [], at: lot(11, 11), costs: { buche: 50, planche: 30, pierre: 20 }, onBuilt: [xp(40)], when: { type: 'built', building: 'scierie' } },
   // Deuxième palier : planches, minerai, et le plan à trouver.
-  { building: 'forge', terrains: ['colline', 'plaine'], costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], when: knows('plan-forge') },
-  { building: 'moulin', terrains: ['plaine'], costs: { planche: 60, pierre: 80, gerbe: 30 }, onBuilt: [xp(50)], when: knows('plan-moulin') },
-  { building: 'port', terrains: ['berge'], costs: { planche: 70, buche: 60, corde: 3 }, onBuilt: [xp(50)], when: knows('plan-port') },
-  { building: 'pont', terrains: ['berge'], costs: { planche: 80, pierre: 100, corde: 4 }, onBuilt: [xp(60)], when: knows('plan-pont') },
-  { building: 'taverne', terrains: ['plaine', 'foret'], costs: { planche: 100, pierre: 80, buche: 60 }, onBuilt: [xp(60)], when: knows('plan-taverne') },
+  { building: 'forge', terrains: [], at: lot(11, 9), costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], when: knows('plan-forge') },
+  { building: 'moulin', terrains: [], at: lot(8, 8), costs: { planche: 60, pierre: 80, gerbe: 30 }, onBuilt: [xp(50)], when: knows('plan-moulin') },
+  { building: 'port', terrains: [], atSpots: true, costs: { planche: 70, buche: 60, corde: 3 }, onBuilt: [xp(50)], when: knows('plan-port') },
+  { building: 'pont', terrains: [], at: lot(8, 18), costs: { planche: 80, pierre: 100, corde: 4 }, onBuilt: [xp(60)], when: knows('plan-pont') },
+  { building: 'taverne', terrains: [], at: lot(9, 9), costs: { planche: 100, pierre: 80, buche: 60 }, onBuilt: [xp(60)], when: knows('plan-taverne') },
   // Le grand œuvre.
-  { building: 'eglise', terrains: ['plaine', 'colline'], costs: { pierre: 300, planche: 200, lingot: 20, gemme: 3 }, onBuilt: [xp(150)], when: knows('plan-eglise') },
+  { building: 'eglise', terrains: [], at: lot(10, 8), costs: { pierre: 300, planche: 200, lingot: 20, gemme: 3 }, onBuilt: [xp(150)], when: knows('plan-eglise') },
 ];
 
 // ---------------------------------------------------------------------------
@@ -701,7 +1016,7 @@ const quests = {
   ],
   rewards: { 1: [stat('ecus', 15), xp(10)], 2: [stat('ecus', 30), xp(25)], 3: [stat('ecus', 60), xp(50)] },
   quests: [
-    q('q01', 'Premiers pas hors du village', 'Le Roi', 1, [count('explorer', 'Explorer 3 lieux', 'map:explore', 3)], { featured: true, description: 'Place du village → 🧭 Explorer : Avancer, Gauche, Droite… chaque lieu nouveau se découvre au premier pas.' }),
+    q('q01', 'Premiers pas hors du village', 'Le Roi', 1, [count('recolter', 'Récolter 3 fois sur un point de collecte', 'spot:gather', 3)], { featured: true, description: 'Place du village → une sortie → la région : choisis une forêt, une plaine ou une colline, puis Récolter.' }),
     q('q02', 'Une page dans le Livre', 'Le Roi', 1, [count('livre', 'Décrire un lieu dans le Livre du village', 'map:book', 1)], { featured: true, description: 'Explore un lieu, puis « Décrire ce lieu » : nom et indications pour y aller.' }),
     q('q03', 'Fouiller les environs', 'Le Roi', 1, [count('fouiller', 'Fouiller 3 fois', 'map:investigate', 3)]),
     q('q04', 'Du bois pour l’hiver', 'Le Roi', 1, [count('foret', 'Fouiller 2 fois une forêt', 'map:investigate:foret', 2)]),
@@ -714,12 +1029,16 @@ const quests = {
     q('q11', 'Le chroniqueur', 'Le Roi', 2, [count('livre', 'Écrire 3 pages dans le Livre du village', 'map:book', 3)]),
     q('q12', 'Chercheur de trésors', 'Le Roi', 3, [count('ruines', 'Fouiller des ruines', 'map:investigate:ruines', 1)], { rewards: [give('gemme')] }),
     q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:eboulis'], 1)]),
-    q('q15', 'Au-delà de la lisière', 'Le Roi', 1, [count('foret', 'Entrer dans la Forêt profonde', 'map:zone:foret', 1)], { description: 'Depuis la Place, marche vers l’ouest jusqu’à la lisière : « Entrer dans la forêt ».' }),
+    q('q15', 'La route de l’Ouest', 'Le Roi', 1, [count('ouest', 'Rejoindre la Région Ouest', 'map:zone:ouest', 1)], { description: 'Place du village → 🚪 Sorties du village → Sortie Ouest → Prendre la route.' }),
     q('q16', 'Fouineur', 'Le Roi', 1, [count('fouiller', 'Fouiller 5 fois', 'map:investigate', 5)], { description: 'Branchages, cailloux, et parfois mieux : 🔎 Fouiller partout où tu passes.' }),
     q('q17', 'Main-d’œuvre', 'Le Roi', 1, [count('livrer', 'Livrer 5 matériaux sur un chantier', 'map:deliver', 5)], { description: 'Rejoins un chantier des quêtes du Royaume et livre-lui ce qu’il attend.' }),
-    q('q18', 'De l’autre côté des arbres', 'Le Roi', 2, [count('cote', 'Gagner la Côte du Sud', 'map:zone:cote', 1)], { description: 'Traverse la Forêt profonde vers le sud… ou trouve le pont.' }),
-    q('q19', 'Le passeur', 'Le Roi', 2, [count('marais', 'Entrer dans le Marais', 'map:zone:marais', 1)], { description: 'Au bord de la rivière, à l’est de la Vallée, un gué. Il te faudra une corde.' }),
-    q('q20', 'Les cimes', 'Le Roi', 3, [count('monts', 'Atteindre les Monts du Nord', 'map:zone:monts', 1)], { description: 'Au pied des Crocs, au nord de la Vallée, un col se cache. Fouille.' }),
+    q('q18', 'Les quatre routes', 'Le Roi', 2, [count('sud', 'Rejoindre la Région Sud', 'map:zone:sud', 1), count('est', 'Rejoindre la Région Est', 'map:zone:est', 1), count('nord', 'Rejoindre la Région Nord', 'map:zone:nord', 1)], { description: 'Chaque sortie du village mène à une région : va voir les trois autres.' }),
+    q('q19', 'Le passeur', 'Le Roi', 2, [count('gue', 'Traverser le gué aux Saules', 'map:zone:sud', 1)], { description: 'En expédition dans la Région Ouest, au sud, un gué mène au Sud. Il te faudra une corde.' }),
+    q('q20', 'Le col des Brumes', 'Le Roi', 3, [count('col', 'Découvrir le col des Brumes', 'map:passage:col', 1)], { description: 'En expédition dans la Région Nord, au pied des Crocs (à l’est), un col se cache. Fouille.' }),
+    q('q29', 'Au-delà de la carte', 'Le Roi', 2, [count('sauvage', 'Explorer 5 lieux des terres inconnues', 'map:wild', 5)], { description: '🧭 Expéditions : pars d’une région et marche droit devant, au-delà de ses limites. Le monde se dessine sous tes pas.' }),
+    q('q30', 'Découvreur', 'Le Roi', 3, [count('point', 'Découvrir un point de collecte', 'map:spot', 1)], { description: 'En expédition, fouille les terres inconnues : forêts, filons et terres fertiles s’y cachent.' }),
+    q('q31', 'Lumière sous la roche', 'Le Roi', 3, [count('galerie', 'Explorer la galerie obscure du gisement de fer', 'spot:secret:galerie-obscure', 1)], { description: 'Il te faut une torche (charpentier) et un briquet (colporteur). Région Nord → Gisement de fer.', rewards: [give('gemme')] }),
+    q('q32', 'Les bonnes essences', 'Le Roi', 2, [count('essence', 'Abattre 3 beaux arbres dans un camp de bûcherons', 'activity:camp/essence', 3)], { description: 'Chaque forêt a son bois : chêne, bouleau, sapin. Le charpentier en aura besoin.' }),
     q('q21', 'Pignon sur place', 'Le Roi', 2, [count('echoppe', 'Bâtir son échoppe sur la Place', 'stall:build', 1)], { description: 'Place du village → 🏪 Les échoppes : bâtis la tienne, range-y tes affaires.' }),
     q('q22', 'Le sens du commerce', 'Le Roi', 2, [count('vendre', 'Vendre 10 objets dans son échoppe', 'stall:sell', 10)], { description: 'Mets en vente ce que tu trouves : les autres t’achètent même quand tu n’es pas là.' }),
     q('q23', 'Le bon fournisseur', 'Le Roi', 1, [count('commande', 'Remplir une commande', 'contract:done', 1)], { description: 'Place du village → 📜 Commandes du village : accepte une commande, livre-la depuis ton sac.' }),
@@ -733,16 +1052,17 @@ const quests = {
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le
   // bâtiment est construit ; chaque habitant récupère sa part au panneau des quêtes.
   royal: [
-    royal('r-camp', 'Le camp de bûcherons', '🪓', 'camp', [], 'Marchez vers l’ouest jusqu’à la forêt, ouvrez un chantier sur une case de forêt (🏗️) et livrez-y bûches et pierres. Fouillez pour ramasser branchages et cailloux ; la réserve de la Place peut aussi aider.'),
-    royal('r-foret', 'La Forêt de Sylvain', '🌳', 'foret', ['r-camp'], 'Un vrai domaine forestier : un chantier en forêt, encore du bois et de la pierre.'),
-    royal('r-mine', 'La mine', '⛏️', 'mine', [], 'Trouvez une colline (au nord de la Vallée) et ouvrez-y le chantier de la mine.'),
-    royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'Dans la plaine : du bois, de la pierre et quelques gerbes, ramassées en fouillant les champs.'),
-    royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'En forêt : avec elle, les bûches deviennent des planches.'),
+    royal('r-camp', 'Le camp de bûcherons', '🪓', 'camp', [], 'Sortez par l’Ouest ou le Nord, choisissez une forêt (chênes, bouleaux, sapins…) et ouvrez-y un chantier (🏗️) : bûches et pierres. Chaque forêt peut avoir son camp.'),
+    royal('r-foret', 'La Forêt de Sylvain', '🌳', 'foret', ['r-camp'], 'Un vrai domaine forestier, sur une autre forêt : encore du bois et de la pierre.'),
+    royal('r-mine', 'La mine', '⛏️', 'mine', [], 'Un gisement de fer au Nord, de cuivre à l’Est : la mine donne le minerai de son gisement.'),
+    royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'La plaine fertile du Sud rend le mieux ; la prairie de l’Est donne de l’orge. Du bois, de la pierre et quelques gerbes.'),
+    royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'Sur son terrain du village (Place → 🏗️ Lots à bâtir) : avec elle, les bûches deviennent des planches.'),
+    royal('r-charpentier', 'Le charpentier', '🪚', 'charpentier', ['r-scierie'], 'Sur son terrain du village : charrettes, torches et charbon de bois.'),
     royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine', 'r-scierie'], 'Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.'),
-    royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Il faut d’abord trouver le plan du moulin (dans des ruines). Puis planches de la scierie, pierre et gerbes de la ferme.'),
-    royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Il faut d’abord trouver le plan de la taverne (dans des ruines). Un toit pour se retrouver : planches, pierre et bois.'),
-    royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Il faut d’abord trouver le plan du port (ruines, berges). Sur une berge de la Côte du Sud (de l’autre côté de la forêt) : planches, bois et une corde.'),
-    royal('r-pont', 'Le pont', '🌉', 'pont', ['r-scierie'], 'Il faut d’abord trouver le plan du pont (dans des ruines). Sur une berge : planches, pierre et une corde.'),
+    royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Il faut d’abord trouver le plan du moulin (ruines). Puis planches de la scierie, pierre et gerbes de la ferme.'),
+    royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Il faut d’abord trouver le plan de la taverne (ruines). Un toit pour se retrouver : planches, pierre et bois.'),
+    royal('r-port', 'Le port de pêche', '⚓', 'port', ['r-scierie'], 'Il faut d’abord trouver le plan du port (ruines, berges). Sur une rivière, un lac ou le littoral : planches, bois et une corde.'),
+    royal('r-pont', 'Le pont', '🌉', 'pont', ['r-scierie'], 'Il faut d’abord trouver le plan du pont (ruines). Région Sud, au vieux gué : planches, pierre et une corde.'),
     royal('r-eglise', 'L’église', '⛪', 'eglise', ['r-moulin', 'r-forge', 'r-taverne'], 'Le grand œuvre : il faut le plan de l’église (ruines, rare), beaucoup de pierre, des planches… et une gemme trouvée dans les collines ou les ruines.', 3),
   ],
 };
@@ -754,7 +1074,7 @@ const world = {
   format: 'kingdom-world@1',
   id: 'royaume-exploration',
   name: 'Le Royaume — exploration',
-  description: 'Monde ouvert en continu : une seule Place du village, une carte de 15×15 cases à explorer à la boussole (brouillard propre à chacun), un Livre du village écrit par les joueurs, et des bâtiments à construire ensemble.',
+  description: 'Monde ouvert en continu : un village prédéfini à développer depuis la Place, quatre sorties améliorables vers quatre régions et leurs points de collecte, et des expéditions qui font naître le monde au-delà de la carte.',
   settings: {
     bag: { capacity: 60 }, maxActiveJobs: 1, maxActivities: 1, hideAboveLevel: true, voiceVolume: beta.settings.voiceVolume ?? 0.6, ambienceVolume: 0.09, timezone: 'Europe/Paris' },
   // Ce qui vient de la bêta l'emporte ; on ajoute ce qui n'existe que dans l'exploration.
@@ -816,49 +1136,14 @@ const world = {
     outro: '-# La gazette paraît chaque soir à 20 h. Vos exploits feront peut-être la une de demain !',
     channel: 'la-gazette-du-royaume',
   },
-  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'montagne', terrains, tiles, passages, plans },
-  buildings: [place, ...hubs, camp, scierie, moulin, port, ...betaBuildings].map(withAudio),
+  map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'fourres', terrains, tiles, passages, plans, spots, wild, village: 'village', exits },
+  buildings: [place, ...gates, ...hubs, camp, carriere, scierie, charpentier, moulin, port, ...betaBuildings].map(withAudio),
 };
-
-// Un bâtiment de chaque sorte par région (Louis, 5 décembre : « au moins 1 par région »). Chaque plan est copié
-// pour chaque région qui a son terrain : un vrai lieu à part (son salon, sa réserve, son propriétaire), bâti par un
-// chantier de cette région. Le premier (dans l'ordre des régions) garde l'identifiant d'origine et ses personnages.
-{
-  const extraPlans = [];
-  const extraBuildings = [];
-  for (const p of world.map.plans) {
-    const ok = zones.filter((z) => p.terrains.some((t) => (z.terrains[t] ?? 0) > 0));
-    if (!ok.length) continue;
-    const [first, ...rest] = ok;
-    p.zones = [first.id];
-    const b = world.buildings.find((x) => x.id === p.building);
-    for (const z of rest) {
-      const id = `${p.building}-${z.id}`;
-      const c = structuredClone(b);
-      c.id = id;
-      c.name = `${b.name} (${z.name})`;
-      // Le mot d'accueil est la voix d'un personnage, qui reste dans le lieu d'origine.
-      if (c.audio?.welcome) delete c.audio.welcome;
-      for (const m of c.modules) if (m.type === 'lordship' && m.title) m.title = `${m.title} (${z.name})`;
-      extraBuildings.push(c);
-      extraPlans.push({ ...structuredClone(p), building: id, zones: [z.id] });
-    }
-  }
-  world.map.plans.push(...extraPlans);
-  world.buildings.push(...extraBuildings);
-  const copies = (id) => world.map.plans.filter((p) => p.building === id || p.building.startsWith(`${id}-`) && zones.some((z) => p.building === `${id}-${z.id}`)).map((p) => p.building);
-  // Quêtes du Royaume : accomplies au premier bâtiment de la sorte, dans n'importe quelle région.
-  for (const r of world.quests.royal) {
-    const ids = copies(r.goal.building);
-    if (ids.length > 1) r.goal = { type: 'any', conditions: ids.map((building) => ({ type: 'built', building })) };
-  }
-  for (const x of world.quests.quests) for (const st of x.steps ?? []) if (st.tags?.some((t) => t.startsWith('map:build:'))) st.tags = world.map.plans.map((p) => `map:build:${p.building}`);
-}
 
 // Marche pas à pas (Louis, 5 décembre) : traverser la carte doit prendre du temps. Une case de plaine se traverse
 // en 2 pas, une colline en 3, une forêt ou un marais en 4 ; chaque pas dure 6 à 9 s selon le terrain.
 // La fouille dure 20 s, sur place.
-const MARCHE = { plaine: [2, 6], berge: [2, 6], ruines: [2, 6], gue: [2, 8], colline: [3, 8], foret: [4, 8], marais: [4, 9] };
+const MARCHE = { plaine: [2, 6], prairie: [2, 6], berge: [2, 6], ruines: [2, 6], gue: [2, 8], colline: [3, 8], foret: [4, 8], marais: [4, 9] };
 world.map.stepSec = 6;
 for (const t of world.map.terrains) {
   const [steps, sec] = MARCHE[t.id] ?? [];
@@ -882,6 +1167,8 @@ if (RAPIDE) {
     Object.values(o).forEach(fast);
   };
   for (const b of world.buildings) fast(b.modules);
+  fast(world.map.spots);
+  fast(world.map.wild.spots);
   world.description += ' (Mode test rapide : environ 20 secondes pour chaque action.)';
 }
 

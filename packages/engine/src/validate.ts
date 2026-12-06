@@ -802,6 +802,8 @@ export function validateWorld(w: WorldDef): Issue[] {
       }
       Object.keys(p.costs).forEach((i) => checkItem(where, i));
       for (const a of p.onBuilt ?? []) checkAction(where, a);
+      for (const t of p.at ?? []) if (!inside(t)) err(where, `emplacement réservé hors de la carte : ${t.x},${t.y}`);
+        else if (m.tiles?.some((x) => x.x === t.x && x.y === t.y && x.building)) err(where, `l’emplacement ${t.x},${t.y} porte déjà un bâtiment`);
       if (p.atSpots && !(m.spots ?? []).some((s) => s.plans?.includes(p.building)) && !(m.wild?.spots ?? []).some((s) => s.plans?.includes(p.building))) warn(where, 'réservé aux points de collecte, mais aucun point ne le permet');
     }
     // Refonte du monde : bâtiments reproductibles, points de collecte, village et sorties, terres sauvages.

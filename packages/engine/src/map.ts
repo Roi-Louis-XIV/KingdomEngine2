@@ -621,6 +621,30 @@ function arrive(ctx: Ctx, pm: PlayerMapState, to: TileRef, random: () => number)
   return text;
 }
 
+/**
+ * Migration douce (la carte a changé à la publication) : un joueur resté sur une case qui n'existe plus, ou devenue
+ * infranchissable, revient à la case de départ (le village). Rien d'autre ne change (inventaire, découvertes…).
+ * Renvoie le nombre de joueurs replacés.
+ */
+export function repairPositions(world: WorldDef, state: WorldState): number {
+  const m = world.map;
+  if (!m) return 0;
+  let n = 0;
+  for (const p of Object.values(state.players)) {
+    const pm = p.map;
+    if (!pm?.pos) continue;
+    const t = parseKey(pm.pos);
+    if (inside(m, t.x, t.y) && !isBlocked(m, t.x, t.y)) continue;
+    pm.pos = tileKey(m.origin.x, m.origin.y);
+    delete pm.busy;
+    delete pm.stride;
+    delete pm.expedition;
+    delete pm.trip;
+    n++;
+  }
+  return n;
+}
+
 /** Studio (secours) : replacer un joueur sur une case (connue d'office) ; s'il change de région, le bot suit. */
 export function placePlayer(ctx: Ctx, x: number, y: number): string {
   const m = ctx.world.map!;
@@ -719,6 +743,7 @@ export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
  * le terrain ; sinon sur un terrain constructible qu'il accepte (pas pour un plan réservé aux points de collecte).
  */
 export function canPlanHere(ctx: Ctx, plan: PlanDef, info: TileInfo): boolean {
+  if (plan.at?.length) return plan.at.some((t) => t.x === info.x && t.y === info.y);
   const spot = spotAt(ctx.world, ctx.state, info.key);
   if (spot?.def.plans?.includes(plan.building)) return true;
   if (plan.atSpots) return false;

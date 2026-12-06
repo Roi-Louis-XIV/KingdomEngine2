@@ -626,6 +626,8 @@ export interface PlanDef {
   when?: Condition;
   /** Seulement sur un point de collecte qui le permet (SpotDef.plans), quel que soit le terrain. */
   atSpots?: boolean;
+  /** Emplacements réservés (lots du village prédéfini) : seulement sur ces cases, quel que soit le terrain. */
+  at?: TileRef[];
 }
 
 /** Créature combattue au tour par tour (loup, brigand…). */
