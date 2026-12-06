@@ -163,8 +163,12 @@ export const isRegionHub = (world: WorldDef, buildingId: Id) => !!world.map?.zon
 
 /** Lieu « visible seulement de près » (map.nearRadius) : sur la carte, construit, pas un lieu d'arrivée de région. */
 export function isProximityBuilding(world: WorldDef, state: WorldState, buildingId: Id): boolean {
-  // Par salon vocal : tout lieu est caché sauf le lieu de départ (chacun ne voit que ce qui est visible d'où il est).
-  if (salonsMode(world)) return buildingId !== originBuilding(world) && (world.buildings.some((b) => b.id === buildingId) || !!state.map?.instances?.[buildingId]);
+  // Par salon vocal : chacun ne voit que ce qui est visible d'où il est, le lieu de départ compris (depuis une forêt,
+  // on ne voit pas la Place). Sans serment, le lieu de départ reste ouvert à tous : c'est la porte d'entrée du jeu.
+  if (salonsMode(world)) {
+    if (buildingId === originBuilding(world) && !world.onboarding?.enabled) return false;
+    return world.buildings.some((b) => b.id === buildingId) || !!state.map?.instances?.[buildingId];
+  }
   if (world.map?.nearRadius === undefined || isRegionHub(world, buildingId)) return false;
   return !!buildingTile(world, state, buildingId);
 }

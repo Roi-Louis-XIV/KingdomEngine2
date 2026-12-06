@@ -915,6 +915,8 @@ export class CoreBot implements DiscordBridge {
     this.platform.touchPlayer(serverId, player.id, player.name, player.avatarUrl);
     const r = engine.acceptOath(player.id);
     this.runtimes.persist(serverId);
+    // Lieux visibles seulement de près : le nouvel habitant voit tout de suite ceux de la Place (où il commence).
+    await this.onNear(serverId, player.id, engine.nearOf(player.id)).catch((e) => console.warn('Lieux visibles :', (e as Error).message));
     // Salons par région : le rôle de la région où il se trouve (la région de départ pour un nouveau venu).
     await this.ensureZoneRoles(i.guild, serverId).catch(() => {});
     await this.setRegion(i.guild, serverId, player.id, engine.zoneOfPlayer(player.id)).catch((e) => console.warn('Rôle de région :', (e as Error).message));

@@ -54,7 +54,7 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 6 }, { type: 'item.give', item: 'pierre', qty: 2 }, { type: 'item.give', item: 'parchemin-plan-camp', qty: 1 }]);
   // Sur la Place : on voit les salons du village (les quatre portes ; le reste est à bâtir), pas ceux des régions.
   assert.equal(engine.placeOf('a'), 'place');
-  assert.deepEqual(engine.nearOf('a').sort(), ['sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
+  assert.deepEqual(engine.nearOf('a').sort(), ['place', 'sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
   const a = new Player(engine, 'a', 'place', 'Alice');
   for (const b of ['Mes quêtes', 'Marché', 'Monnaie', '🎒 Mon inventaire']) assert.ok(a.buttons.includes(b), b);
   // Les lots n'apparaissent qu'avec le plan d'un bâtiment en main (ici, celui de la scierie).
@@ -73,8 +73,11 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   const g = new Player(engine, 'a', 'sortie-ouest', 'Alice');
   assert.ok(g.buttons.includes('Voyager vers les grandes forêts'));
   // Dans la forêt de chênes (en vocal).
+  assert.ok(near.includes('place'), 'depuis une porte, on voit la Place');
   engine.arrive('a', 'lieu-chenes-ouest');
   assert.equal(engine.zoneOfPlayer('a'), 'ouest');
+  assert.ok(!engine.nearOf('a').includes('place'), 'depuis la forêt, on ne voit pas la Place : seulement la Porte Ouest');
+  assert.ok(engine.nearOf('a').includes('sortie-ouest'));
   const h = new Player(engine, 'a', 'lieu-chenes-ouest', 'Alice');
   assert.match(h.text, /📍 🌲 La Région Ouest › 🌳 Forêt de chênes de l’Ouest/);
   assert.match(h.text, /rendement \+25 %/);
