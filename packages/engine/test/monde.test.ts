@@ -283,3 +283,22 @@ test('terres sauvages : un point de collecte se découvre en fouillant ; deux d�
   a.goto('expe').click('Mes découvertes');
   assert.match(a.text, /📜 Mes découvertes[\s\S]*Chênaie sauvage/);
 });
+
+test('migration douce : un joueur resté sur une case disparue ou infranchissable revient au village ; le reste est gardé', () => {
+  const w = mondeWorld();
+  const e0 = new Engine(w);
+  e0.acceptOath('a');
+  e0.adminApply('a', undefined, [{ type: 'item.give', item: 'pierre', qty: 3 }]);
+  const state = e0.snapshot();
+  state.players.a!.map = { seen: ['3,3', '40,40'], pos: '40,40', expedition: { zone: 'nord', from: '3,0', since: 1 } };
+  state.players.b = JSON.parse(JSON.stringify(state.players.a));
+  state.players.b!.map = { seen: ['0,3'], pos: '0,3' }; // fourrés (hors de toute région)
+  state.players.c = JSON.parse(JSON.stringify(state.players.a));
+  state.players.c!.map = { seen: ['1,0'], pos: '1,0' };
+  const e = new Engine(w, state);
+  assert.equal(e.player('a')!.map!.pos, '3,3');
+  assert.equal(e.player('a')!.map!.expedition, undefined);
+  assert.equal(e.player('a')!.items.pierre, 3, 'inventaire intact');
+  assert.equal(e.player('b')!.map!.pos, '3,3');
+  assert.equal(e.player('c')!.map!.pos, '1,0', 'une case toujours valable ne bouge pas');
+});

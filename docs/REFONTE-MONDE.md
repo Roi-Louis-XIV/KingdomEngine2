@@ -1,0 +1,217 @@
+# Refonte du monde persistant et de l'exploration — rapport (6 décembre 2026)
+
+Cahier des charges de Louis : « KingdomEngine 4 — Refonte du monde persistant et de l'exploration ». Philosophie : **simple à prendre en main, complexe à maîtriser**. Branche `kingdomengine4-exploration` ; `kingdomengine4` préservée, rien de fusionné dans `main`.
+
+Commits : `2ad5e08` (moteur), `a6193e1` (contenu du Royaume), `bf32efd` (Studio), puis la validation et la documentation.
+
+## 1. Ce qui est fait
+
+### Vie quotidienne : navigation par menus
+- **Widget « Se déplacer » (`nav`)**. Il s'adapte au lieu où il est affiché :
+  - **au village** : des menus pour aller dans un bâtiment, prendre une sortie (avec le niveau de sa porte) ou voir les lots à bâtir. Un lot verrouillé dit pourquoi (« il faut le plan de la taverne ») ;
+  - **dans une sortie** : l'état de la porte, puis « Prendre la route du Nord » ou le retour au village ;
+  - **dans le salon d'une région** : la description, puis un menu de ses points de collecte et de ses bâtiments, et le retour au village par sa sortie ;
+  - **sur un point de collecte** : récolter (on attend sur place), explorer ses secrets, entrer dans le bâtiment qui s'y élève ou en bâtir un ;
+  - **ailleurs** : où l'on est, et le bouton de retour.
+- **Localisation** : chaque écran commence par un fil d'Ariane, par exemple « 📍 🌲 La Région Ouest › 🌳 Forêt de chênes de l'Ouest ».
+- **Aucun pas à faire au quotidien.** Le bot suit toujours :
+  - changer de région donne le rôle de la région et emmène le joueur dans son salon vocal ;
+  - entrer dans un bâtiment emmène dans son salon.
+- **Pendant une expédition**, les menus du quotidien sont fermés. Le joueur doit d'abord rentrer.
+
+### Village et sorties
+- **Village prédéfini** (`map.village`, une région) : la Place et des **terrains réservés**, un par bâtiment (`PlanDef.at`). Ce sont toujours les joueurs qui bâtissent ces bâtiments.
+- **Sorties** (`map.exits`) : chaque sortie est un bâtiment avec ses salons et ses **niveaux**, améliorés par chantier collectif. Elle mène à une région.
+- **Royaume** : quatre sorties, chacune avec six niveaux réglables :
+  1. porte en bois rudimentaire ;
+  2. porte en bois renforcée ;
+  3. porte fortifiée en bois ;
+  4. porte en pierre ;
+  5. porte fortifiée en pierre ;
+  6. porte monumentale avec tours.
+
+  Les niveaux n'ont pas encore d'effet de jeu : la défense du village viendra plus tard.
+
+### Régions et points de collecte
+- **Régions mixtes** : chaque région mêle plusieurs terrains.
+- **Points de collecte** (`map.spots`), chacun avec :
+  - **sa récolte à la main** : durée, délai, coûts, butin et condition ;
+  - **son rendement**, appliqué à la récolte et aux travaux des bâtiments qui s'y élèvent ;
+  - **ce qu'il donne** : par exemple, la « bûche de belle essence » devient du chêne dans une chênaie, et le minerai de cuivre devient du fer sur un gisement de fer ;
+  - **les bâtiments qu'on peut y bâtir** ;
+  - **une rareté** ;
+  - **ses secrets** ;
+  - **une qualité**, prévue pour plus tard.
+- **Secrets** (investigation approfondie) : une condition générique (objet, outil, recette, métier, niveau, quête…), des coûts, une attente, un butin et un récit. Un secret peut révéler un point caché, pour tout le Royaume, ou un passage.
+  - Exemple dans le Royaume : la **galerie obscure** du gisement de fer. Il faut une torche, fabriquée chez le charpentier, et un briquet, vendu par le colporteur. Elle révèle le **filon d'argent profond**.
+- **Points cachés** : ils se découvrent en fouillant leur case ou grâce à un secret.
+
+### Plusieurs bâtiments identiques
+- **Modèle reproductible** (`BuildingDef.repeatable`) : chaque chantier achevé crée une **instance indépendante**.
+  - Identifiant : `camp~1`, `camp~2`…
+  - Nom d'après l'endroit : « Camp de bûcherons — Forêt de chênes du Nord ».
+  - Chaque instance a son emplacement, son point de collecte, son niveau, son propriétaire, son stock, ses commandes, ses chantiers d'amélioration et ses salons Discord.
+- **Plusieurs exemplaires dans une même région** : possible, à raison d'un bâtiment par point de collecte.
+- **Règles des modèles** : une règle qui cite le modèle (« niveau du camp ≥ 2 ») vise l'instance où l'on se trouve.
+- **Quêtes du Royaume** : elles sont accomplies par la première instance construite.
+- **Personnages** : un personnage logé dans un modèle (Roland, Agathe, Sylvain) habite la première instance construite.
+- **Royaume** :
+  - reproductibles : camp de bûcherons, carrière (nouvelle), mine, ferme, forêt de Sylvain, port de pêche ;
+  - uniques : taverne, forge, scierie, charpentier (nouveau), église et moulin, au village, et le pont, au vieux gué de la Région Sud.
+
+### Expéditions et monde généré
+- **Menu Expéditions** (widget `expedition`) :
+  - **préparer** : le sac, le transport, les outils avec leur usure, les provisions ;
+  - **choisir sa région de départ** ;
+  - **partir** ;
+  - **reprendre** une expédition en cours, depuis n'importe quel salon ;
+  - **consulter ses découvertes** : points trouvés avec leur rendement, passages, lieux explorés dont ceux en terres inconnues ;
+  - **rentrer au point de départ** : le retour prend du temps selon la distance.
+- **Exploration** : le déplacement à la première personne existant est réutilisé tel quel (pas à pas, fouille, passages, lisières, chantiers).
+- **Terres sauvages** (`map.wild`) : au-delà du bord de la carte, le monde se génère sous les pas.
+  - **Cohérence géographique** : deux champs continus, le relief et l'humidité, issus d'un bruit reproductible. Les forêts s'étendent, les montagnes forment des massifs, la mer garde son littoral et les rivières serpentent.
+  - **Tendance par région** : le Nord est plus montagneux, le Sud descend vers la mer, l'Ouest est humide et l'Est plus sec.
+  - **Persistance** : une case vue est gardée dans l'état et ne change plus, même si les réglages changent. Deux joueurs au même endroit voient la même chose.
+  - **Voix et rôles** : chaque case sauvage appartient à la région la plus proche (son salon vocal, son rôle).
+  - **Points à découvrir** : tirés une fois pour toutes sur certaines cases, révélés par la fouille. Le Royaume en a 13 sortes, dont les ruines oubliées et leur crypte.
+  - **Découvertes** : communes au Royaume et annoncées. Si deux joueurs trouvent le même point, il n'est créé qu'une fois et le premier est crédité.
+
+### Charpentier et charrettes
+- **Pas de cumul** (`ItemDef.bagSlot`) : parmi les objets du même emplacement (« transport », « sac »), seul le meilleur compte.
+- **Pas d'abus** : on ne peut pas se défaire de sa charrette si le sac déborderait sans elle.
+- **Le charpentier fabrique** :
+  - du charbon de bois et des torches ;
+  - six charrettes :
+
+  | Charrette | Places en plus | Il faut |
+  |---|---|---|
+  | Rudimentaire | +50 | rien de particulier |
+  | Simple | +100 | charpentier niveau 2 |
+  | Renforcée | +250 | charpentier niveau 3, atelier agrandi, planches de chêne |
+  | Grande | +500 | charpentier niveau 4, atelier renommé, chêne et bouleau |
+  | De transport | +700 | charpentier niveau 5, sapin et chêne |
+  | De prestige | +500 | charpentier niveau 5, lingots d'or, une bannière |
+
+  Le sac de cuir donne +30 places.
+- **Essences de bois** : chaque camp de bûcherons donne l'essence de sa forêt, et la scierie la débite en planches de chêne, de bouleau ou de sapin.
+
+### Studio (KingdomWeb)
+- **Page Carte** :
+  - Village et sorties ;
+  - Points de collecte : récolte, essences, bâtiments possibles, secrets ;
+  - Terres sauvages : étendue, échelle, mer, littoral, rivières, règles de terrain selon le relief et l'humidité, points à découvrir avec leur fourchette de rendement ;
+  - Plans : reproductible ou unique, réservé aux points de collecte, terrains réservés ;
+  - Zones : tendance de chaque région pour les terres sauvages.
+- **Grille de la carte** : elle s'étend aux terres découvertes et montre les points de collecte (même cachés, en grisé), les instances, et les joueurs en expédition (pastille laiton).
+- **« En direct »** : les bâtiments reproductibles construits, les points découverts (par qui et quand) et les expéditions en cours.
+- **Page Bâtiment** : case « reproductible ».
+- **Objets** : champ « emplacement » de transport.
+- **API** : `GET /map` donne aussi `instances`, `spots`, `wild` et l'expédition de chaque joueur.
+
+## 2. Ce qui a changé dans l'architecture
+Les nouvelles notions sont séparées, chacune dans son module : `instances.ts`, `spots.ts`, `nav.ts`, `expedition.ts`, `wild.ts`. Le détail est dans `docs/ARCHITECTURE.md`, section « Refonte du monde persistant ».
+
+**Choix central** : la grille de cases reste la géographie sous-jacente. Chaque lieu (bâtiment, lot, point de collecte) a sa case. Se déplacer par menu place le joueur sur cette case. Ainsi les régions, les salons visibles seulement de près, les rôles et la voix fonctionnent sans changement. Le pas à pas n'est plus qu'une façon de se déplacer, réservée aux expéditions.
+
+**Matérialisation des instances** : le monde publié ne contient que les modèles. `Engine.world` ajoute une définition par instance. Le bot, les écrans et tous les modules les voient comme des bâtiments ordinaires, sans changer une ligne des modules (propriété, commandes, Couronne…).
+
+Les deux nouveaux widgets (`nav`, `expedition`) et tous les nouveaux champs sont facultatifs. Un monde qui ne les utilise pas, comme La Nuit de la Sainte Pelle ou le Royaume actuellement publié, fonctionne exactement comme avant.
+
+## 3. Décisions prises sans ta validation
+1. **Déplacements du quotidien instantanés**, sans temps de trajet, à l'intérieur du village comme vers une région. Le retour d'expédition, lui, prend du temps.
+2. **Carte du Royaume** :
+   - 21 × 21 cases, avec le village (7 × 7) au centre ;
+   - une région de chaque côté, séparées par des haies infranchissables ;
+   - entre régions, on passe seulement par des passages : le col des Brumes (Nord → Est, caché), le gué aux Saules (Ouest → Sud, avec une corde) et l'éboulis (Est → Sud, avec une pioche).
+3. **Lieux d'arrivée des régions** : j'ai repris les quatre lieux existants (refuge, ponton, cabane, camp de l'orée) pour garder leurs salons Discord, avec de nouveaux noms : le relais du Nord, le ponton du Sud, la halte de l'Est, le camp de l'orée.
+4. **Un seul bâtiment par point de collecte.** Plusieurs camps dans une région demandent donc plusieurs forêts.
+5. **Noms des instances** : « Modèle — Point de collecte ».
+6. **Essences** : la bûche ordinaire reste celle des coûts de construction. Les essences viennent d'un travail à part, « Abattre un bel arbre », et d'une partie de la récolte à la main. Ainsi, aucune construction existante ne devient impossible. Pour le minerai, c'est le gisement qui décide : une mine sur du fer donne du fer à la place du cuivre.
+7. **Terres sauvages** :
+   - le monde peut s'étendre jusqu'à 150 cases au-delà du bord ;
+   - 8 % des cases cachent un point de collecte ;
+   - une case sauvage appartient à la région la plus proche ;
+   - un point découvert apparaît dans le menu de sa région, et on peut s'y rendre directement ensuite.
+8. **Charrettes** : les valeurs de ton tableau, plus la charrette de transport (+700) et celle de prestige (+500). La « charrette à bras » devient la « charrette simple » (+100). Le colporteur vend le briquet. Nouveau métier : charpentier.
+9. **Titres des bâtiments de collecte** : 8 000 écus (10 000 pour la mine, la ferme et la forêt). La règle d'un seul titre par joueur est inchangée.
+10. **Quêtes** :
+    - quêtes personnelles réécrites pour les nouvelles régions (q01, q15, q18, q19, q20) ;
+    - quatre nouvelles : au-delà de la carte, découvreur, lumière sous la roche, les bonnes essences ;
+    - une nouvelle quête du Royaume : le charpentier.
+11. **Le mode test rapide est toujours actif**, comme demandé le 3 décembre : chaque action dure au plus environ 20 s, récolte et secrets compris.
+
+## 4. Migrations
+Aucune réinitialisation, aucune donnée de joueur supprimée. Au chargement du monde, sans aucune action de ta part :
+- **Joueurs** : un joueur resté sur une case qui n'existe plus ou qui est devenue infranchissable revient au village, et son éventuelle expédition est annulée. Son inventaire, son argent, ses quêtes et ses découvertes ne bougent pas.
+- **Bâtiments devenus reproductibles** (camp, mine, ferme, forêt) déjà construits : ils deviennent des instances. Leur réserve, leur niveau et leur propriétaire suivent le nouvel identifiant (`camp` devient `camp~1`).
+- **Copies d'hier** (« camp-foret »…) : elles deviennent des instances sans changer d'identifiant.
+- **Ce qui ne bouge pas** :
+  - les bâtiments déjà construits restent sur leurs anciennes cases. Dans la nouvelle géographie, ils peuvent se retrouver loin d'un point de collecte, voire dans une haie ;
+  - un ancien bâtiment devenu instance a besoin de nouveaux salons : « Créer les salons » les fait, et les anciens salons restent orphelins.
+
+J'ai vérifié tout cela avec l'ancien Royaume et un état de jeu simulé : un camp, une mine et une ferme construits, un propriétaire, des joueurs dans l'ancienne forêt et l'ancien marais. Tout se charge, les écrans s'affichent sans dépasser les limites de Discord, et le monde n'a aucune erreur de validation.
+
+## 5. Tests
+Les **250 tests** passent : les 237 d'avant, réécrits là où la géographie du Royaume a changé, et 13 nouveaux.
+- **Navigation** :
+  - menus du village (sorties, lots, verrouillages expliqués) ;
+  - sortie puis route vers une région, avec le bot qui suit ;
+  - récolte avec rendement et essence ;
+  - retour au village ;
+  - interdiction de sauter d'une région à une autre.
+- **Instances** :
+  - deux camps sur deux forêts d'une même région, chacun avec son nom, son stock, son essence, son rendement et son propriétaire ;
+  - persistance après redémarrage ;
+  - adoption des anciennes copies ;
+  - niveau propre à chaque instance (les travaux du niveau 2 s'ouvrent seulement dans le camp amélioré).
+- **Secrets** : un point caché découvert en fouillant ; une galerie qui exige une torche, la consomme et révèle un filon.
+- **Expéditions** : départ, marche au-delà du bord, case gardée, région conservée, retour.
+- **Terres sauvages** :
+  - le même monde pour tous ;
+  - cohérent : plus de 60 % de voisins semblables, contre environ 30 % pour un tirage au hasard ;
+  - figé une fois vu, même si les réglages changent ;
+  - deux découvreurs du même point : un seul point, au nom du premier.
+- **Charrettes** : la meilleure seule compte ; impossible de s'en défaire si le sac déborde.
+- **Migration** : positions réparées, inventaire intact.
+- **Limites Discord** : chaque écran de chaque bâtiment du Royaume, avec un joueur qui possède tous les objets.
+
+Le Studio compile sans erreur de typage. Je l'ai ouvert dans un vrai navigateur sur un serveur local : la carte, avec un joueur au-delà du bord, et les sections Village et sorties, Points de collecte et Terres sauvages, sans erreur dans la console.
+
+## 6. Ce qui reste à faire
+- **Studio** :
+  - déplacer, renommer ou supprimer une instance ;
+  - retoucher une case des terres sauvages ;
+  - une vue « expéditions » plus riche (tracé des parcours) ;
+  - la version téléphone ne montre pas encore ces nouveautés.
+- **Jeu** :
+  - effets des niveaux de portes (défense du village, événements) ;
+  - épuisement et qualité des ressources (le champ `quality` est prévu) ;
+  - temps de trajet facultatifs pour la vie quotidienne.
+- **Plus tard** : plusieurs villages, villes, routes commerciales, expéditions maritimes, conflits. L'architecture le permet, mais rien n'est construit.
+- **Équilibrage** : coûts des portes, des charrettes et des titres, progression du métier de charpentier.
+- **Sur Discord** : la refonte n'a pas encore été essayée.
+
+## 7. Mise en service sur le serveur expérimental
+1. **Mise à jour** : le serveur se met à jour tout seul en 5 minutes au plus, seulement si `npm test` passe. Tu peux aussi lancer `deploy/update.sh`. Fais d'abord une sauvegarde avec `deploy/backup.sh`.
+2. **Studio › Publier** : « Reprendre le modèle », vérifie qu'il n'y a pas d'erreur, puis **Publier**.
+3. **Discord & voix** :
+   - **Créer les salons**, pour les quatre sorties et les nouveaux noms des lieux d'arrivée ;
+   - vérifier dans le Bilan Discord que le bot a le droit « Déplacer des membres ».
+4. **Parcours de test**, avec un compte joueur (un administrateur voit tous les salons) :
+   1. Place : menus des sorties et des lots ;
+   2. Sortie Ouest, puis « Prendre la route de l'Ouest » : on arrive au camp de l'orée ;
+   3. « Forêt de chênes de l'Ouest », puis « Ramasser du bois » ;
+   4. bâtir un camp de bûcherons sur cette forêt : 6 bûches et 2 pierres ;
+   5. « Entrer », puis « Abattre un bel arbre » : on obtient des bûches de chêne ;
+   6. 🧭 Expéditions, partir vers le nord jusqu'au-delà du bord, fouiller, puis « Rentrer au point de départ » ;
+   7. au charpentier (une fois construit) : charbon, torches, charrette rudimentaire.
+5. **L'état de jeu actuel** : il est gardé. Si tu préfères repartir de zéro sur la carte, sans toucher aux inventaires, dis-le-moi et je prépare l'outil.
+
+## 8. Ce que je te demande de valider
+1. **Trajets du quotidien** : on les garde instantanés, ou on ajoute un petit temps de trajet vers les régions ?
+2. **Géographie du Royaume** : le village 7 × 7, les quatre régions et les passages entre régions te conviennent ?
+3. **Carte du serveur de test** : on la remet à zéro (les bâtiments déjà construits sont à leurs anciennes cases), ou on garde tout ?
+4. **Titres de propriété** : un seul titre par joueur, maintenant qu'il y aura beaucoup de bâtiments de collecte ?
+5. **Valeurs** : coûts des six niveaux de porte, et conditions des charrettes (niveau de charpentier, niveau de l'atelier, essences).
+6. **Points découverts au loin** : on peut s'y rendre directement par le menu de la région. Ou faut-il refaire le chemin en expédition ?
+7. **Noms** : régions, lieux d'arrivée, points de collecte.
