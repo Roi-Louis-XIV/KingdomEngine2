@@ -13,6 +13,7 @@ import {
   reconcileAccess,
   textChannelBase,
   voiceMove,
+  removedBuildings,
 } from '../src/discord/access.ts';
 import { toDiscord } from '../src/discord/render.ts';
 import { loadWorld, makeEngine } from '../../../packages/engine/test/harness.ts';
@@ -130,4 +131,15 @@ test('lieu visible seulement de près : caché à tous, ouvert au bot, aux Voice
   assert.ok(everyone.deny & P.ViewChannel);
   assert.ok(o.find((x) => x.id === 'workers')!.allow & P.Connect);
   assert.deepEqual(o.filter((x) => x.type === 'member').map((x) => x.id), ['bot', 'vw1', 'alice', 'bob']);
+});
+
+test('bâtiment disparu : ses salons sont à supprimer (retiré du monde ou plus construit), pas les autres', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { Engine } = await import('../../../packages/engine/src/index.ts');
+  const w = JSON.parse(readFileSync(new URL('../../../content/royaume-exploration/world.json', import.meta.url), 'utf8'));
+  const e = new Engine(w);
+  const known = ['place', 'sortie-nord', 'taverne', 'camp', 'camp~3', 'ancien-lieu'];
+  const exists = (id: string) => e.world.buildings.some((b) => b.id === id);
+  // La taverne n'est pas construite, le camp est un modèle (sans salon), camp~3 et l'ancien lieu n'existent plus.
+  assert.deepEqual(removedBuildings(known, exists, (id) => e.isUnbuilt(id)), ['taverne', 'camp', 'camp~3', 'ancien-lieu']);
 });

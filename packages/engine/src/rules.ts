@@ -36,6 +36,8 @@ export type EngineEvent =
   | { type: 'announce'; text: string; source: string }
   /** Bâtiment construit sur la carte : ses salons doivent être créés. */
   | { type: 'building.built'; building: Id; x: number; y: number }
+  /** Un bâtiment n'existe plus (réinitialisation, retrait) : le bot supprime sa catégorie et ses salons. */
+  | { type: 'building.removed'; building: Id }
   /** Le joueur change de région : le bot lui donne le rôle de la région et le déplace dans son salon vocal. */
   | { type: 'player.zone'; player: Id; zone: Id; from?: Id; building?: Id }
   /** Le joueur entre dans un bâtiment de sa case : le bot le déplace dans son salon vocal. */
@@ -178,6 +180,21 @@ export const itemName = (w: WorldDef, id: Id) => {
   const it = findItem(w, id);
   return it ? `${it.emoji ? it.emoji + ' ' : ''}${it.name}` : id;
 };
+
+/** XP totale pour atteindre un niveau de métier (niveau 1 : 0), selon `xpPerLevel` et `xpGrowth`. */
+export function jobXpFor(job: { xpPerLevel: number; xpGrowth?: number }, level: number): number {
+  const base = Math.max(1, job.xpPerLevel);
+  const g = job.xpGrowth && job.xpGrowth > 1 ? job.xpGrowth : 1;
+  let total = 0;
+  for (let l = 1; l < level; l++) total += Math.round(base * g ** (l - 1));
+  return total;
+}
+/** Niveau de métier atteint avec cette XP (sans limite : le niveau maximum s'applique à part). */
+export function jobLevelFor(job: { xpPerLevel: number; xpGrowth?: number }, xp: number): number {
+  let level = 1;
+  while (level < 1000 && xp >= jobXpFor(job, level + 1)) level++;
+  return level;
+}
 
 export function jobProgress(p: PlayerState, job: Id) {
   return p.jobs[job] ?? { xp: 0, level: 1 };
@@ -564,7 +581,7 @@ export function applyAction(ctx: Ctx, a: Action): void {
       const prog = (p.jobs[a.job] ??= { xp: 0, level: 1 });
       const levelBefore = prog.level;
       prog.xp += a.amount;
-      const computed = 1 + Math.floor(prog.xp / Math.max(1, job.xpPerLevel));
+      const computed = jobLevelFor(job, prog.xp);
       // Le niveau ne redescend jamais.
       prog.level = Math.min(job.maxLevel ?? Infinity, Math.max(prog.level, computed));
       ctx.changes.push({ kind: 'xp', job: a.job, amount: a.amount, levelBefore, levelAfter: prog.level });
@@ -576,7 +593,7 @@ export function applyAction(ctx: Ctx, a: Action): void {
       const prog = (p.jobs[a.job] ??= { xp: 0, level: 1 });
       const levelBefore = prog.level;
       prog.level = a.level;
-      prog.xp = (a.level - 1) * job.xpPerLevel;
+      prog.xp = jobXpFor(job, a.level);
       ctx.changes.push({ kind: 'xp', job: a.job, amount: 0, levelBefore, levelAfter: a.level });
       return;
     }

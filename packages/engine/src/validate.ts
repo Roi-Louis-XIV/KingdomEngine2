@@ -803,7 +803,7 @@ export function validateWorld(w: WorldDef): Issue[] {
       Object.keys(p.costs).forEach((i) => checkItem(where, i));
       for (const a of p.onBuilt ?? []) checkAction(where, a);
       for (const t of p.at ?? []) if (!inside(t)) err(where, `emplacement réservé hors de la carte : ${t.x},${t.y}`);
-        else if (m.tiles?.some((x) => x.x === t.x && x.y === t.y && x.building)) err(where, `l’emplacement ${t.x},${t.y} porte déjà un bâtiment`);
+        else if (m.tiles?.some((x) => x.x === t.x && x.y === t.y && x.building && !w.buildings.find((b) => b.id === x.building)?.natural)) err(where, `l’emplacement ${t.x},${t.y} porte déjà un bâtiment`);
       if (p.atSpots && !(m.spots ?? []).some((s) => s.plans?.includes(p.building)) && !(m.wild?.spots ?? []).some((s) => s.plans?.includes(p.building))) warn(where, 'réservé aux points de collecte, mais aucun point ne le permet');
     }
     // Refonte du monde : bâtiments reproductibles, points de collecte, village et sorties, terres sauvages.
@@ -875,6 +875,28 @@ export function validateWorld(w: WorldDef): Issue[] {
       }
     }
   }
+  for (const b of w.buildings) {
+    for (const l of b.links ?? []) if (!w.buildings.some((x) => x.id === l)) err(`Bâtiment ${b.name}`, `salon lié inconnu : ${l}`);
+    for (const t of b.travel ?? []) {
+      const dest = w.buildings.find((x) => x.id === t.to);
+      if (!dest) err(`Bâtiment ${b.name}`, `voyage vers un lieu inconnu : ${t.to}`);
+      else if (!dest.hidden) warn(`Bâtiment ${b.name}`, `voyage vers ${dest.name}, qui n’est pas caché (on peut y aller directement)`);
+      checkCondition(`Bâtiment ${b.name}`, t.when);
+    }
+  }
+  if (w.map?.expeditions?.length) ids(w.map.expeditions, 'Carte › explorations');
+  for (const x of w.map?.expeditions ?? []) {
+    const where = `Carte › exploration ${x.name}`;
+    if (!w.buildings.some((b) => b.id === x.from)) err(where, `salon d’expédition inconnu : ${x.from}`);
+    for (const i of x.provisions?.items ?? []) checkItem(where, i);
+    for (const i of Object.keys(x.items ?? {})) checkItem(where, i);
+    for (const slot of x.equipment ?? []) if (!w.items.some((i) => i.equipment?.slot === slot)) warn(where, `aucun objet ne va dans l’emplacement « ${slot} »`);
+    if (x.minLevel && x.minLevel > (w.quests?.levels.length ?? 1)) err(where, `niveau ${x.minLevel} inexistant (il y en a ${w.quests?.levels.length ?? 1})`);
+    x.costs?.forEach((a) => checkAction(where, a));
+    checkCondition(where, x.when);
+  }
+  if (w.map?.navigation === 'salons' && !w.map.tiles?.some((t) => t.x === w.map!.origin.x && t.y === w.map!.origin.y && t.building)) err('Carte', 'déplacements par salon vocal : la case de départ doit porter un bâtiment (le lieu visible de tous)');
+  for (const j of w.jobs) if (j.xpGrowth !== undefined && !(j.xpGrowth >= 1)) err(`Métier ${j.name}`, 'la hausse par niveau doit être d’au moins 1');
   for (const it of w.items) if (it.bagSlot && !it.bagBonus) warn(`Objet ${it.name}`, 'emplacement de transport sans bonus de sac');
 
   return issues;

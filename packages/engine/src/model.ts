@@ -215,7 +215,13 @@ export interface JobDef {
   id: Id;
   name: string;
   emoji?: string;
+  /** XP pour passer du niveau 1 au niveau 2. */
   xpPerLevel: number;
+  /**
+   * Chaque niveau coûte `xpGrowth` fois plus d'XP que le précédent (1.2 = +20 % par niveau). Absent ou 1 : le même
+   * nombre d'XP à chaque niveau.
+   */
+  xpGrowth?: number;
   maxLevel?: number;
 }
 

@@ -380,6 +380,7 @@ export class Engine {
   adminReset(opts: { keepMoney?: boolean } = {}): { summary: string; events: EngineEvent[] } {
     const keepMoney = opts.keepMoney !== false;
     return this.transact((draft) => {
+      const removed = Object.keys(draft.map?.built ?? {});
       const fresh = createInitialState(this.base);
       const money = this.base.stats.filter((st) => st.kind === 'currency').map((st) => st.id);
       const players: WorldState['players'] = {};
@@ -420,6 +421,7 @@ export class Engine {
         events.push({ type: 'player.near', player: pid, buildings: list } as EngineEvent);
         if (origin) events.push({ type: 'player.goto', player: pid, building: origin });
       }
+      for (const id of removed) events.push({ type: 'building.removed', building: id });
       events.push({ type: 'announce', text: '🔄 **Le Royaume repart de zéro.** Chacun retrouve la Place du village, son sac et sa bourse ; tout le reste est à rebâtir.', source: 'Studio' });
       return { summary: `Jeu réinitialisé : ${n} joueur(s) à la Place, inventaires${keepMoney ? ' et argent' : ''} gardés, plus aucun bâtiment construit.`, events };
     });

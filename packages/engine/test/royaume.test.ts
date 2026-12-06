@@ -12,8 +12,15 @@ test('Royaume — exploration : monde valide ; la Place, les quatre sorties et l
   assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
   const e = new Engine(w, undefined, { now: new Clock().now });
   assert.equal(e.isUnbuilt('place'), false);
+  const natural = new Set(w.buildings.filter((b) => b.natural).map((b) => b.id));
   const fixed = new Set(w.map!.tiles!.flatMap((t) => (t.building ? [t.building] : [])));
-  assert.deepEqual([...fixed].sort(), ['cabane', 'camp-oree', 'place', 'ponton', 'refuge', 'sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
+  assert.deepEqual([...fixed].filter((id) => !natural.has(id)).sort(), ['cabane', 'camp-oree', 'place', 'ponton', 'refuge', 'sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
+  // Un salon par point de collecte placé à la main, plus le vieux gué (lot du pont).
+  assert.equal(natural.size, w.map!.spots!.length + 1);
+  // Par salon vocal ; les salons d'expédition sont cachés (on y va en voyageant depuis une porte).
+  assert.equal(w.map!.navigation, 'salons');
+  for (const id of ['refuge', 'ponton', 'cabane', 'camp-oree']) assert.equal(w.buildings.find((b) => b.id === id)!.hidden, true, id);
+  assert.equal(w.map!.expeditions!.length, 12);
   for (const b of w.buildings.filter((x) => !fixed.has(x.id))) assert.equal(e.isUnbuilt(b.id), true, b.id);
   assert.deepEqual(w.buildings.filter((b) => b.repeatable).map((b) => b.id).sort(), ['camp', 'carriere', 'ferme', 'foret', 'mine', 'port']);
   assert.deepEqual(w.map!.zones!.map((z) => z.id), ['village', 'nord', 'sud', 'est', 'ouest']);
@@ -38,85 +45,91 @@ test('Royaume — exploration : chaque écran de chaque bâtiment respecte les l
   }
 });
 
-test('Royaume — la vie quotidienne par menus : Place → Sortie Ouest → région → forêt ; récolter, bâtir un camp, travailler', () => {
+test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de chênes ; récolter, bâtir un camp, travailler', () => {
   const w = load();
   const clock = new Clock();
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 6 }, { type: 'item.give', item: 'pierre', qty: 2 }]);
+  // Sur la Place : on voit les salons du village (les quatre portes ; le reste est à bâtir), pas ceux des régions.
+  assert.equal(engine.placeOf('a'), 'place');
+  assert.deepEqual(engine.nearOf('a').sort(), ['sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
   const a = new Player(engine, 'a', 'place', 'Alice');
-  for (const b of ['Expéditions', 'Mes quêtes', 'Marché', 'Monnaie', '🎒 Mon inventaire']) assert.ok(a.buttons.includes(b), b);
-  assert.match(a.text, /📍 🏘️ Le Village/);
-  assert.deepEqual(a.options(/Sorties du village/).map((o) => o.value), ['sortie-nord', 'sortie-sud', 'sortie-est', 'sortie-ouest']);
+  for (const b of ['Mes quêtes', 'Marché', 'Monnaie', '🎒 Mon inventaire']) assert.ok(a.buttons.includes(b), b);
   const lots = a.options(/Lots à bâtir/);
   assert.ok(lots.some((l) => l.label === 'Le terrain de la scierie' && /libre · Scierie/.test(l.description ?? '')));
   assert.ok(lots.some((l) => l.label === 'Le terrain de la taverne' && /🔒 .*plan/.test(l.description ?? '')), 'la taverne attend son plan');
   assert.deepEqual(validateRendered(a.message), []);
-  // Sortie Ouest, puis la route : la Région Ouest et son salon.
-  engine.interact('a', a.selectId(/Sorties du village/), ['sortie-ouest']);
+  // À la Porte Ouest (en vocal) : le village et les lieux de l'Ouest ; l'expédition reste cachée.
+  engine.arrive('a', 'sortie-ouest');
+  const near = engine.nearOf('a');
+  for (const id of ['lieu-chenes-ouest', 'lieu-bouleaux-ouest', 'lieu-lac-ouest', 'lieu-carriere-ouest', 'lieu-plaine-ouest', 'sortie-nord']) assert.ok(near.includes(id), id);
+  assert.ok(!near.includes('camp-oree'), 'le salon d’expédition est caché');
+  assert.ok(!near.includes('lieu-chenes-nord'), 'pas les lieux du Nord');
   const g = new Player(engine, 'a', 'sortie-ouest', 'Alice');
-  assert.match(g.text, /Simple sortie du village/);
-  g.click('Prendre la route de l’Ouest');
-  assert.ok(g.lastEvents.some((e) => e.type === 'player.zone' && e.building === 'camp-oree'));
+  assert.ok(g.buttons.includes('Voyager vers les grandes forêts'));
+  // Dans la forêt de chênes (en vocal).
+  engine.arrive('a', 'lieu-chenes-ouest');
   assert.equal(engine.zoneOfPlayer('a'), 'ouest');
-  const h = new Player(engine, 'a', 'camp-oree', 'Alice');
-  assert.match(h.text, /📍 🌲 La Région Ouest/);
-  const spots = h.options(/Aller vers un lieu de la région/).map((o) => o.label);
-  assert.ok(spots.includes('Forêt de chênes de l’Ouest') && spots.includes('Carrière de pierre') && spots.includes('Les rives du lac'), spots.join(', '));
-  h.choose(/Aller vers un lieu de la région/, 't:1,8');
+  const h = new Player(engine, 'a', 'lieu-chenes-ouest', 'Alice');
+  assert.match(h.text, /📍 🌲 La Région Ouest › 🌳 Forêt de chênes de l’Ouest/);
   assert.match(h.text, /rendement \+25 %/);
   h.click(/Ramasser du bois/);
   clock.advance(21);
   engine.tick();
   assert.ok((engine.player('a')!.items.buche ?? 0) >= 6 + 2);
-  // Un camp de bûcherons sur cette forêt : une instance à son nom, qui donne du chêne.
   h.refresh().choose(/Ouvrir un chantier ici/, 'camp');
   engine.interact('a', h.refresh().selectId(/Livrer au chantier/), ['sac:buche']);
   const r = engine.interact('a', h.refresh().selectId(/Livrer au chantier/), ['sac:pierre']);
-  const built = r.events?.find((e) => e.type === 'building.built');
-  assert.equal(built?.building, 'camp~1');
-  const inst = engine.world.buildings.find((b) => b.id === 'camp~1')!;
-  assert.equal(inst.name, 'Camp de bûcherons — Forêt de chênes de l’Ouest');
-  h.refresh();
-  assert.ok(h.buttons.includes('Entrer'));
+  assert.equal(r.events?.find((e) => e.type === 'building.built')?.building, 'camp~1');
+  assert.equal(engine.world.buildings.find((b) => b.id === 'camp~1')!.name, 'Camp de bûcherons — Forêt de chênes de l’Ouest');
+  assert.ok(engine.nearOf('a').includes('camp~1'), 'le camp se voit depuis la forêt');
+  // Dans le camp (en vocal) : son travail donne du chêne.
+  engine.arrive('a', 'camp~1');
+  assert.ok(engine.nearOf('a').includes('lieu-chenes-ouest') && engine.nearOf('a').includes('sortie-ouest'));
   const c = new Player(engine, 'a', 'camp~1', 'Alice');
-  // Le deuxième travail (« Abattre un bel arbre ») : son bouton Lancer.
   const launch = JSON.stringify(c.message).match(/"customId":"([^"]+)","label":"Lancer"/g)!.map((x) => x.match(/"customId":"([^"]+)"/)![1]!);
   engine.interact('a', launch[1]!, []);
   clock.advance(21);
   c.refresh();
   if (c.buttons.some((x) => /Récupérer|Terminer|Ramasser/.test(x))) c.click(/Récupérer|Terminer|Ramasser/);
   assert.ok((engine.player('a')!.items.buche_chene ?? 0) >= 2, JSON.stringify(engine.player('a')!.items));
-  // La quête du Royaume « Le camp de bûcherons » est accomplie.
   assert.ok(engine.snapshot().royal?.['r-camp']);
-  // « Niveau du camp ≥ 2 » vise ce camp-là : au niveau 2, son grand arbre s'ouvre (pas celui d'un autre camp).
   assert.match(c.refresh().text, /🔒 Il faut Camp de bûcherons — Forêt de chênes de l’Ouest au niveau 2/);
   engine.adminLevel('camp~1', 2);
   assert.doesNotMatch(c.refresh().text, /🔒 Il faut Camp de bûcherons/);
 });
 
-test('Royaume — expédition depuis le Nord : au-delà de la carte, des terres générées ; retour au relais', () => {
+test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
-  engine.adminPlace('a', 10, 5);
-  const a = new Player(engine, 'a', 'refuge', 'Alice');
-  a.click('🧭 Expéditions');
-  assert.match(a.text, /🧭 Expéditions/);
-  a.click(/Partir en exploration depuis La Région Nord/);
-  assert.match(a.text, /Expédition en cours/);
-  // Vers le nord, pas à pas, jusqu'au-delà du bord.
-  engine.adminPlace('a', 10, 0);
-  for (let i = 0; i < 3 && engine.player('a')!.map!.pos!.endsWith(',0'); i++) march(a.refresh(), clock, 'Avancer');
-  const pos = engine.player('a')!.map!.pos!;
-  if (Number(pos.split(',')[1]) < 0) assert.ok(engine.snapshot().map!.wild![pos], 'la case des terres inconnues est gardée');
+  // Sans vivres au départ (le serment en donne : on les retire pour voir la condition).
+  const pains = engine.player('a')!.items.pain ?? 0;
+  if (pains) engine.adminApply('a', undefined, [{ type: 'item.take', item: 'pain', qty: pains }]);
+  engine.arrive('a', 'sortie-nord');
+  const g = new Player(engine, 'a', 'sortie-nord', 'Alice');
+  g.click('Voyager vers les montagnes');
+  assert.equal(engine.placeOf('a'), 'refuge');
+  const x = new Player(engine, 'a', 'refuge', 'Alice');
+  assert.match(x.text, /EXPÉDITION NORD/);
+  assert.match(x.text, /Les contreforts[\s\S]*❌ Vivres : 2 à emporter/);
+  assert.match(x.text, /Le col des Brumes[\s\S]*❌ Niveau : 🧭 Éclaireur au moins[\s\S]*❌ 1 × 🪢 Corde/);
+  assert.match(x.text, /Les cimes[\s\S]*❌ ⚔️ Une arme/);
+  assert.deepEqual(validateRendered(x.message), []);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
+  x.refresh().click('Partir');
+  assert.equal(engine.player('a')!.items.pain ?? 0, 0, 'les vivres sont emportés');
+  assert.match(x.text, /Expédition en cours/);
+  assert.ok(Number(engine.player('a')!.map!.pos!.split(',')[1]) < 0, 'au-delà du bord');
+  march(x.refresh(), clock, 'Avancer');
   assert.equal(engine.zoneOfPlayer('a'), 'nord');
-  a.refresh().click(/Rentrer au point de départ/);
+  x.refresh().click(/Rentrer au point de départ/);
   clock.advance(700);
   engine.tick();
-  assert.equal(engine.player('a')!.map!.pos, '10,5');
   assert.equal(engine.player('a')!.map!.expedition, undefined);
+  assert.equal(engine.player('a')!.map!.pos, '10,5', 'de retour au salon d’expédition');
 });
 
 test('acheter et vendre une quantité exacte (fenêtre « Quantité… »)', () => {

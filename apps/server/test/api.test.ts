@@ -263,6 +263,13 @@ test('carte : monde « Royaume — exploration », état en direct, intervention
   assert.equal((await louis.get(`/api/servers/${id}/map`)).data.players.find((p: any) => p.id === '42').pos, '3,8');
   assert.equal((await louis.post(`/api/servers/${id}/players/42/place`, { x: 6, y: 10 })).status, 400);
   assert.notEqual((await intrus.post(`/api/servers/${id}/players/42/place`, { x: 3, y: 8 })).status, 200);
+  // Réinitialiser le jeu : phrase de confirmation exigée, réservé aux gestionnaires ; le joueur revient à la Place.
+  assert.equal((await louis.post(`/api/servers/${id}/reset`, { confirm: 'oui' })).status, 400);
+  assert.notEqual((await intrus.post(`/api/servers/${id}/reset`, { confirm: 'RÉINITIALISER' })).status, 200);
+  const reset = await louis.post(`/api/servers/${id}/reset`, { confirm: 'RÉINITIALISER' });
+  assert.equal(reset.status, 200);
+  assert.match(reset.data.summary, /Jeu réinitialisé/);
+  assert.equal((await louis.get(`/api/servers/${id}/map`)).data.players.find((p: any) => p.id === '42').pos, null);
   // Sans bot connecté : le bilan Discord le dit, la resynchronisation échoue proprement.
   const diag = await louis.get(`/api/servers/${id}/discord/diagnose`);
   assert.equal(diag.status, 200);

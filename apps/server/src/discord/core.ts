@@ -47,7 +47,7 @@ import {
   type Overwrite,
 } from './access.ts';
 import { splitMessage } from './split.ts';
-import { nearOverwrites } from './access.ts';
+import { nearOverwrites, removedBuildings } from './access.ts';
 
 const EPHEMERAL = 64;
 /** Un jeton d'interaction Discord vit 15 minutes : au-delà, on ne peut plus modifier ni effacer l'interface. */
@@ -133,6 +133,8 @@ export class CoreBot implements DiscordBridge {
           if (e.type === 'announce') void this.announce(sig.serverId, e.text).catch((err) => console.warn('Annonce :', err.message));
           // Bâtiment construit sur la carte : création de sa catégorie, de ses salons et de son panneau d'entrée.
           if (e.type === 'building.built') void this.openBuilt(sig.serverId, e.building).catch((err) => console.warn('Bâtiment construit :', err.message));
+          // Bâtiment disparu : sa catégorie, son salon texte et son salon vocal sont supprimés.
+          if (e.type === 'building.removed') void this.pruneRemoved(sig.serverId).catch((err) => console.warn('Bâtiment supprimé :', err.message));
           // Changement de région : rôle de la région (ses salons seuls visibles) et déplacement dans son salon vocal.
           if (e.type === 'player.zone') void this.onRegion(sig.serverId, e.player, e.zone, e.building).catch((err) => console.warn('Changement de région :', err.message));
           // Lieux « de près » : le joueur voit les salons des lieux à sa portée, plus les autres.
@@ -595,12 +597,43 @@ export class CoreBot implements DiscordBridge {
     return next;
   }
 
+  /**
+   * Salons des bâtiments qui n'existent plus (retirés du monde, ou plus construits après une réinitialisation) :
+   * leur catégorie, leur salon texte et leur salon vocal sont supprimés, et oubliés. Les salons créés à la main,
+   * que KingdomEngine ne connaît pas, ne sont jamais touchés.
+   */
+  async pruneRemoved(serverId: string): Promise<string[]> {
+    const s = this.platform.server(serverId);
+    const engine = this.runtimes.engine(serverId);
+    const g = s?.guildId && this.client.isReady() ? this.client.guilds.cache.get(s.guildId) : undefined;
+    if (!g || !engine) return [];
+    const channels = { ...this.channelsOf(serverId) };
+    const categories = { ...this.platform.setting<Record<string, string>>(serverId, 'discord.categories', {}) };
+    const gone = removedBuildings([...new Set([...Object.keys(channels), ...Object.keys(categories)])], (id) => engine.world.buildings.some((b) => b.id === id), (id) => engine.isUnbuilt(id));
+    for (const id of gone) {
+      for (const cid of [channels[id]?.text, channels[id]?.voice, categories[id]]) {
+        const ch = cid ? g.channels.cache.get(cid) : undefined;
+        if (ch) await ch.delete('KingdomEngine : ce bâtiment n’existe plus').catch((e) => console.warn(`Suppression du salon ${cid} :`, (e as Error).message));
+      }
+      delete channels[id];
+      delete categories[id];
+    }
+    if (gone.length) {
+      this.platform.setSetting(serverId, 'discord.channels', channels);
+      this.platform.setSetting(serverId, 'discord.categories', categories);
+      this.platform.audit(serverId, null, 'discord.prune', `Salons supprimés (bâtiments disparus) : ${gone.join(', ')}`);
+    }
+    return gone;
+  }
+
   private async doSyncBuildings(serverId: string, force: boolean): Promise<void> {
     const s = this.platform.server(serverId);
     if (!s?.guildId || !this.client.isReady()) return;
     const g = this.client.guilds.cache.get(s.guildId);
     const engine = this.runtimes.engine(serverId);
     if (!g || !engine) return;
+    // Les bâtiments disparus d'abord : leurs salons sont supprimés.
+    await this.pruneRemoved(serverId).catch((e) => console.warn('Salons des bâtiments disparus :', (e as Error).message));
     if (force) {
       const cmds = await g.commands.fetch().catch(() => null);
       if (cmds?.size) await g.commands.set([]).catch(() => {});

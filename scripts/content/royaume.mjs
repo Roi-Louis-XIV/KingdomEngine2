@@ -654,8 +654,9 @@ const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et
   }),
 ], { levels: workshopLevels({ planche: 150, buche: 100 }, { planche: 400, pierre: 250, corde: 10 }), repeatable: true, ...collectLife(COLORS.port) });
 /**
- * Lieu d'arrivée d'une région (refonte du 6 décembre) : ses points de collecte et ses bâtiments par menus, les
- * expéditions, les quêtes, le Livre ; on revient au village par sa sortie.
+ * Salon d'expédition (Louis, 6 décembre, après-midi) : caché, on n'y arrive qu'en voyageant depuis une porte du
+ * village (« Voyager vers les montagnes »). On y voit les explorations à faire dans cette direction et leurs
+ * conditions (niveau, arme, vivres) ; partir lance la marche à la première personne, au-delà de la carte.
  */
 function hub(id, name, emoji, intro) {
   const ACCENT = COLORS[id] ?? 0x0a6b45;
@@ -664,6 +665,7 @@ function hub(id, name, emoji, intro) {
     name,
     emoji,
     accentColor: ACCENT,
+    hidden: true,
     entrance: { text: intro, button: `Entrer : ${name}`, buttonEmoji: emoji },
     modules: [tradeModule()],
     screens: [
@@ -671,26 +673,60 @@ function hub(id, name, emoji, intro) {
         id: 'accueil',
         name: 'Accueil',
         blocks: [
-          header(`${emoji} ${name.toUpperCase()}`, intro, [INFO.region, `${INFO.bourse} · ${INFO.endurance}`, INFO.sac], ACCENT),
+          text(`## ${emoji} ${name.toUpperCase()}\n*${intro}*\n-# ${INFO.endurance} · ${INFO.sac}`),
           notice(),
+          widget({ kind: 'expedition', accent: ACCENT }),
           widget({ kind: 'nav', accent: ACCENT }),
-          buttons([go('🧭 Expéditions', 'expedition', { style: 'success' }), go('📜 Mes quêtes', 'quetes'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'accueil')]),
+          buttons([go('📜 Mes quêtes', 'quetes'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'accueil')]),
         ],
       },
-      { id: 'expedition', name: 'Expéditions', blocks: [text(`-# ${emoji} ${name} · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'expedition', accent: ACCENT }), buttons([go(`${emoji} ${name}`, 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'expedition')])] },
       { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
-      { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🧭 Expéditions', 'expedition')])] },
+      { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil')])] },
       ...commonScreens(ACCENT),
     ],
     homeScreen: 'accueil',
   };
 }
 const hubs = [
-  hub('refuge', 'Le relais du Nord', '🛖', 'Un abri de pierre au pied des collines. D’ici partent les routes des forêts de chênes et des gisements.'),
-  hub('ponton', 'Le ponton du Sud', '⛵', 'Un ponton de bois sur la rivière. Au sud, les champs fertiles et le littoral.'),
-  hub('cabane', 'La halte de l’Est', '🏚️', 'Une grange ouverte au milieu des prairies, face aux sapins.'),
-  hub('camp-oree', 'Le camp de l’orée', '⛺', 'Quelques tentes à l’orée des grandes forêts de l’Ouest.'),
+  hub('refuge', 'Expédition Nord', '🏔️', 'Le dernier abri avant les montagnes. Au-delà, des pentes que personne n’a cartographiées.'),
+  hub('ponton', 'Expédition Sud', '⛵', 'Le dernier ponton avant la mer. Au-delà, des côtes inconnues.'),
+  hub('cabane', 'Expédition Est', '🏜️', 'La dernière grange avant les collines lointaines. Au-delà, des plateaux sans fin.'),
+  hub('camp-oree', 'Expédition Ouest', '🌲', 'Le dernier camp avant les grandes forêts. Au-delà, des bois que nul n’a traversés.'),
 ];
+
+// Lieux naturels (Louis, 6 décembre, après-midi : « tout se fait par salon vocal ») : chaque point de collecte a
+// son salon, que l'on voit depuis la porte de sa région. On y récolte, on y bâtit (camp, mine…) ; le bâtiment
+// construit a son propre salon, visible depuis le lieu.
+const NATURE_AMBIENCE = { foret: 'foret-calme', colline: 'mine-calme', plaine: 'ferme-calme', prairie: 'ferme-calme', berge: 'pont-calme' };
+const terrainOfKind = (kind = '') => (kind.startsWith('foret') ? 'foret' : /gisement|carriere|argil/.test(kind) ? 'colline' : /riviere|littoral|lac|peche/.test(kind) ? 'berge' : kind.startsWith('prairie') ? 'prairie' : 'plaine');
+function naturalPlace(id, name, emoji, description, terrain) {
+  const ACCENT = 0x2f7a3a;
+  return {
+    id,
+    name,
+    emoji,
+    accentColor: ACCENT,
+    natural: true,
+    entrance: { text: description, button: `Entrer : ${name}`, buttonEmoji: emoji },
+    audio: { ambience: NATURE_AMBIENCE[terrain] ?? 'foret-calme', volume: 0.5 },
+    modules: [tradeModule()],
+    screens: [
+      {
+        id: 'accueil',
+        name: 'Accueil',
+        blocks: [
+          text(`## ${emoji} ${name.toUpperCase()}\n*${description}*\n-# ${INFO.endurance} · ${INFO.sac}`),
+          notice(),
+          widget({ kind: 'nav', accent: ACCENT }),
+          buttons([go('🎒 Mon inventaire', 'inventaire'), go('📜 Mes quêtes', 'quetes'), go('🔄 Actualiser', 'accueil')]),
+        ],
+      },
+      { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Retour', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
+      ...commonScreens(ACCENT),
+    ],
+    homeScreen: 'accueil',
+  };
+}
 
 // Les sorties du village (refonte du 6 décembre) : au départ de simples chemins, que l'on améliore par des
 // chantiers collectifs, de la porte en bois rudimentaire à la porte monumentale (elles protégeront un jour le village).
@@ -815,7 +851,6 @@ const place = {
         menu(
           '📋 Sur la Place',
           [
-            section('🧭 Expéditions', 'Préparer son équipement, partir explorer l’inconnu, voir ses découvertes', 'Expéditions', 'expedition', { style: 'success' }),
             section('📜 Quêtes', 'Les quêtes du Royaume, communes à tous, et ta quête personnelle', 'Mes quêtes', 'quetes'),
             section('🏪 Marché et annonces', 'Le colporteur, le comptoir, les échoppes, les annonces et les commandes', 'Marché', 'marche'),
             section('🏛️ La Monnaie royale', 'Le Trésor de la Couronne, le métal à frapper, la presse', 'Monnaie', 'monnaie'),
@@ -846,7 +881,6 @@ const place = {
         buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')]),
       ],
     },
-    { id: 'expedition', name: 'Expéditions', blocks: [text(`-# ⛲ Place du village · ${INFO.endurance} · ${INFO.sac}`), notice(), widget({ kind: 'expedition', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('📖 Livre du village', 'livre'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'expedition')])] },
     { id: 'trone', name: 'Salle du trône', blocks: [notice(), widget({ kind: 'crown.throne', accent: 0xe0b04f }), buttons([go('↩️ Place', 'accueil'), go('🏛️ La Monnaie', 'monnaie'), go('🔄 Actualiser', 'trone')])] },
     upgradeScreen(ACCENT),
     ...lifeScreens(ACCENT, 'accueil', '↩️ Place', { ads: true, lord: false }),
@@ -856,7 +890,7 @@ const place = {
     { id: 'echoppes', name: 'Les échoppes', blocks: [notice(), widget({ kind: 'stalls.market', stalls: 'echoppes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'echoppes')])] },
     { id: 'quetes', name: 'Mes quêtes', blocks: [notice(), widget({ kind: 'quest.board', title: '📜 Mes quêtes', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'quetes')])] },
     { id: 'stock', name: 'Stock', blocks: [notice(), widget({ kind: 'inventory.stock', views: [{ label: 'Réserve du village', emoji: '📦', inventory: 'reserve', buyback: 'comptoir' }] }), buttons([go('↩️ Place', 'accueil'), go('🔄 Actualiser', 'stock')])] },
-    { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🧭 Expéditions', 'expedition')])] },
+    { id: 'livre', name: 'Livre du village', blocks: [notice(), widget({ kind: 'map.book', accent: ACCENT }), buttons([go('↩️ Place', 'accueil')])] },
     { id: 'colporteur', name: 'Le colporteur', blocks: [notice(), widget({ kind: 'shop.catalog', shop: 'colporteur', checkoutScreen: 'colporteur-achat', accent: ACCENT, filters: false }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')])] },
     { id: 'colporteur-achat', name: 'Achat', blocks: [widget({ kind: 'shop.checkout', backScreen: 'colporteur', prompt: '« Bonne route, voyageur ! »', accent: ACCENT }), notice()] },
     { id: 'vendre', name: 'Vendre', blocks: [notice(), widget({ kind: 'buyback.sell', buyback: 'comptoir', accent: ACCENT }), buttons([go('↩️ Place', 'accueil'), go('🎒 Mon inventaire', 'inventaire')])] },
@@ -1139,6 +1173,66 @@ const world = {
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'fourres', terrains, tiles, passages, plans, spots, wild, village: 'village', exits },
   buildings: [place, ...gates, ...hubs, camp, carriere, scierie, charpentier, moulin, port, ...betaBuildings].map(withAudio),
 };
+
+// Déplacements par salon vocal (Louis, 6 décembre, après-midi). Plus de déplacement par menus : le joueur est là
+// où il est en vocal. Depuis une porte, on voit les salons du village et ceux des lieux naturels de sa région ; on
+// peut « voyager » vers le salon d'expédition de cette direction, caché tant qu'on n'y est pas.
+{
+  world.map.navigation = 'salons';
+  const place = (sp) => `lieu-${sp.id}`;
+  const ZONE_OF = (x, y) => zones.find((z) => z.id !== 'village' && z.areas.some((a) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h))?.id;
+  // Un salon par point de collecte placé à la main (les points cachés n'apparaissent qu'une fois découverts).
+  for (const sp of spots) {
+    const terrain = terrainOfKind(sp.kind);
+    world.buildings.push(naturalPlace(place(sp), sp.name, sp.emoji ?? '📍', sp.description ?? sp.name, terrain));
+    world.map.tiles = world.map.tiles.filter((t) => !(t.x === sp.x && t.y === sp.y));
+    world.map.tiles.push({ x: sp.x, y: sp.y, terrain, name: sp.name, building: place(sp) });
+  }
+  // Le vieux gué (Région Sud) : un lieu naturel sans récolte, où bâtir le pont.
+  world.buildings.push(naturalPlace('lieu-vieux-gue', 'Le vieux gué', '🌉', 'La rivière y est large et peu profonde : on pourrait y jeter un pont.', 'berge'));
+  world.map.tiles = world.map.tiles.filter((t) => !(t.x === 8 && t.y === 18));
+  world.map.tiles.push({ x: 8, y: 18, terrain: 'berge', name: 'Le vieux gué', building: 'lieu-vieux-gue' });
+  const regionPlaces = (z) => [...spots.filter((sp) => ZONE_OF(sp.x, sp.y) === z).map(place), ...(z === 'sud' ? ['lieu-vieux-gue', 'pont'] : [])];
+  const GATE = { nord: 'sortie-nord', sud: 'sortie-sud', est: 'sortie-est', ouest: 'sortie-ouest' };
+  const HUB = { nord: 'refuge', sud: 'ponton', est: 'cabane', ouest: 'camp-oree' };
+  const TRAVEL = { nord: ['Voyager vers les montagnes', '🏔️'], sud: ['Voyager vers la mer', '⛵'], est: ['Voyager vers les collines lointaines', '🏜️'], ouest: ['Voyager vers les grandes forêts', '🌲'] };
+  const VILLAGE_IDS = ['place', 'taverne', 'forge', 'scierie', 'charpentier', 'eglise', 'moulin', ...Object.values(GATE)];
+  const by = (id) => world.buildings.find((b) => b.id === id);
+  // Au village, on voit tout le village et ses quatre portes.
+  for (const id of VILLAGE_IDS) if (by(id)) by(id).links = VILLAGE_IDS.filter((x) => x !== id);
+  for (const [z, gate] of Object.entries(GATE)) {
+    const g = by(gate);
+    g.links = [...VILLAGE_IDS.filter((x) => x !== gate), ...regionPlaces(z)];
+    g.travel = [{ to: HUB[z], label: TRAVEL[z][0], emoji: TRAVEL[z][1] }];
+    // Les lieux de la région voient leur porte et leurs voisins.
+    for (const id of regionPlaces(z)) if (by(id)) by(id).links = [gate, ...regionPlaces(z).filter((x) => x !== id)];
+    by(HUB[z]).links = [gate];
+  }
+  // Explorations, par direction (Louis : le niveau du joueur, des vivres et des armes pour partir).
+  const VIVRES = ['pain', 'soupe', 'poisson', 'baies', 'champignon', 'pain_emballe', 'gamelle_soupe', 'gamelle_ragout'].filter((i) => world.items.some((x) => x.id === i));
+  const vivres = (qty) => ({ items: VIVRES, qty });
+  const exp = (dir, id, name, emoji, description, start, o = {}) => ({ id, name, emoji, description, from: HUB[dir], start, costs: [energy(o.energy ?? 10)], ...(o.level ? { minLevel: o.level } : {}), ...(o.arme ? { equipment: ['arme'] } : {}), provisions: vivres(o.vivres ?? 2), ...(o.items ? { items: o.items } : {}) });
+  world.map.expeditions = [
+    exp('nord', 'nord-contreforts', 'Les contreforts', '⛰️', 'Les premières pentes au-delà des collines : de la pierre, du minerai, et des sentiers de chèvres.', { x: 10, y: -2 }, { vivres: 2 }),
+    exp('nord', 'nord-col', 'Le col des Brumes', '🌫️', 'Plus haut, là où le brouillard ne se lève jamais. On dit qu’un filon d’argent s’y cache.', { x: 16, y: -9 }, { level: 2, vivres: 4, items: { corde: 1 } }),
+    exp('nord', 'nord-cimes', 'Les cimes', '🏔️', 'Les sommets, leurs loups et leurs gisements d’or. Seuls les plus aguerris en reviennent.', { x: 7, y: -20 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
+    exp('sud', 'sud-cote', 'La côte', '🏖️', 'Le littoral au-delà du Royaume : des criques, des épaves, des eaux poissonneuses.', { x: 6, y: 23 }, { vivres: 2 }),
+    exp('sud', 'sud-marais', 'Les marais salants', '🐸', 'Une étendue d’eau et de roseaux, où l’on se perd vite.', { x: 14, y: 27 }, { level: 2, vivres: 4 }),
+    exp('sud', 'sud-cap', 'Le cap des tempêtes', '🌊', 'Au bout du monde connu, battu par les vagues. Des pillards y rôdent.', { x: 3, y: 33 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
+    exp('est', 'est-collines', 'Les collines lointaines', '🌄', 'Des collines rondes à perte de vue : argile, calcaire, cuivre.', { x: 23, y: 10 }, { vivres: 2 }),
+    exp('est', 'est-plateaux', 'Les plateaux arides', '🏜️', 'Un vent sec, peu d’eau : emporte de quoi tenir.', { x: 29, y: 6 }, { level: 2, vivres: 5 }),
+    exp('est', 'est-terres-brulees', 'Les terres brûlées', '🔥', 'Une terre noire où plus rien ne pousse, et des ruines plus anciennes que le Royaume.', { x: 37, y: 12 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
+    exp('ouest', 'ouest-lisiere', 'La lisière', '🌳', 'L’orée des grandes forêts : du bois de chêne et de bouleau, du gibier.', { x: -2, y: 10 }, { vivres: 2 }),
+    exp('ouest', 'ouest-foret-ancienne', 'La forêt ancienne', '🌲', 'Des arbres immenses, des sentiers effacés. On s’y perd sans corde.', { x: -9, y: 13 }, { level: 2, vivres: 4, items: { corde: 1 } }),
+    exp('ouest', 'ouest-coeur', 'Le cœur des bois', '🐺', 'Là où même les bûcherons n’osent pas aller. Des loups, et pire.', { x: -19, y: 8 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
+  ];
+}
+
+// Métiers (Louis, 6 décembre) : la montée était bien trop rapide (Attila, bûcheron niveau maximum en 3 h de jeu).
+// Désormais jusqu'au niveau 20, et chaque niveau coûte 20 % d'XP de plus que le précédent : 1 200 XP pour le
+// niveau 2, 2 640 au total pour le 3, ~6 400 pour le 5, ~25 000 pour le 10, ~185 000 pour le 20. Les bonus des
+// niveaux seront réglés plus tard en conséquence.
+world.jobs = world.jobs.map((j) => ({ ...j, xpPerLevel: 1200, xpGrowth: 1.2, maxLevel: 20 }));
 
 // Marche pas à pas (Louis, 5 décembre) : traverser la carte doit prendre du temps. Une case de plaine se traverse
 // en 2 pas, une colline en 3, une forêt ou un marais en 4 ; chaque pas dure 6 à 9 s selon le terrain.

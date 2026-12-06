@@ -202,3 +202,11 @@ export function channelTokens(text: string, channels: Record<string, string | nu
     return id ? `<#${id}>` : `#${key}`;
   });
 }
+
+/**
+ * Bâtiments dont les salons doivent disparaître : connus du bot (salons enregistrés), mais retirés du monde ou plus
+ * construits (réinitialisation, modèle reproductible). Pur, pour être testé.
+ */
+export function removedBuildings(known: string[], exists: (id: string) => boolean, unbuilt: (id: string) => boolean): string[] {
+  return known.filter((id) => !exists(id) || unbuilt(id));
+}

@@ -70,7 +70,7 @@ export async function catalogPage(main: HTMLElement, params: string[]) {
     case 'metiers':
       body.append(
         listEditor(w.jobs, 'métier', () => ({ id: uniqueId('metier', w.jobs.map((s) => s.id)), name: 'Nouveau métier', emoji: '⚒️', xpPerLevel: 100 }), (j) =>
-          h('div', { class: 'row-fields' }, field(j, 'emoji', { label: 'Symbole' }, changed), field(j, 'name', { label: 'Nom' }, changed), field(j, 'xpPerLevel', { label: 'XP par niveau', type: 'number', min: 1 }, changed), field(j, 'maxLevel', { label: 'Niveau maximum', type: 'number', min: 1, placeholder: 'Illimité' }, changed)),
+          h('div', { class: 'row-fields' }, field(j, 'emoji', { label: 'Symbole' }, changed), field(j, 'name', { label: 'Nom' }, changed), field(j, 'xpPerLevel', { label: 'XP du niveau 1 au niveau 2', type: 'number', min: 1 }, changed), field(j as unknown as Record<string, unknown>, 'xpGrowth', { label: 'Chaque niveau coûte × (1.2 = +20 %)', type: 'number', min: 1, step: 0.05, placeholder: '1' }, changed), field(j, 'maxLevel', { label: 'Niveau maximum', type: 'number', min: 1, placeholder: 'Illimité' }, changed)),
           changed, redraw),
       );
       break;

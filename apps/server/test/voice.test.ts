@@ -332,6 +332,6 @@ test('Royaume : Maëlis sur la Place, ambiances calmes de la bêta partout, bien
   assert.ok(Math.abs(place[0]!.volume - 0.045) < 1e-9, `volume ${place[0]!.volume}`);
   assert.ok(Math.abs(place[0]!.voiceVolume! - 0.3) < 1e-9);
   // Un point d'arrivée de région, sans personnage : le lieu joue l'ambiance de son genre.
-  assert.deepEqual(plan(['camp-oree']).map((p) => [p.identity.name, p.ambience]), [['Le camp de l’orée', 'foret-calme']]);
+  assert.deepEqual(plan(['camp-oree']).map((p) => [p.identity.name, p.ambience]), [['Expédition Ouest', 'foret-calme']]);
   assert.deepEqual(plan(['ponton']).map((p) => p.ambience), ['pont-calme']);
 });

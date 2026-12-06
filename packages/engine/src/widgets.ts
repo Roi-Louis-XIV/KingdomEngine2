@@ -34,6 +34,7 @@ import {
   bagLoad,
   bagCapacity,
   inventoryMax,
+  jobXpFor,
 } from './rules.ts';
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
@@ -832,7 +833,7 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         for (const j of done) {
           const prog = p.jobs[j.id] ?? { xp: 0, level: 1 };
           const max = j.maxLevel && prog.level >= j.maxLevel;
-          const next = prog.level * j.xpPerLevel;
+          const next = jobXpFor(j, prog.level + 1);
           lines.push(`${j.emoji ?? '•'} ${j.name} · **niv. ${prog.level}**${max ? ' (maximum)' : ` · ${prog.xp}/${next} XP`}${p.activeJobs.includes(j.id) ? ' · *métier actuel*' : ''}`);
         }
       }

@@ -391,3 +391,23 @@ test('réinitialiser le jeu : tout le monde à la Place, plus de bâtiment ; sac
   assert.ok(r.events.some((e) => e.type === 'player.goto' && e.building === 'place'), 'le bot ramène chacun sur la Place');
   assert.ok(p.oathAt, 'pas besoin de reprêter serment');
 });
+
+test('métiers : la montée en niveau se durcit à chaque niveau (Royaume : 20 niveaux, +20 % d’XP par niveau)', async () => {
+  const { jobLevelFor, jobXpFor } = await import('../src/rules.ts');
+  const { readFileSync } = await import('node:fs');
+  const w = JSON.parse(readFileSync(new URL('../../../content/royaume-exploration/world.json', import.meta.url), 'utf8')) as import('../src/index.ts').WorldDef;
+  const j = w.jobs.find((x) => x.id === 'bucheron')!;
+  assert.deepEqual([j.xpPerLevel, j.xpGrowth, j.maxLevel], [1200, 1.2, 20]);
+  assert.equal(jobXpFor(j, 2), 1200);
+  assert.equal(jobXpFor(j, 3), 2640);
+  // ~3 000 XP (3 h de jeu soutenu, comme Attila) : niveau 3, pas le maximum.
+  assert.equal(jobLevelFor(j, 3000), 3);
+  assert.ok(jobXpFor(j, 20) > 150_000);
+  // Sans hausse : le même nombre d'XP à chaque niveau, comme avant.
+  assert.equal(jobLevelFor({ xpPerLevel: 120 }, 600), 6);
+  // Le niveau suit l'XP gagnée, plafonné au maximum.
+  const engine = new Engine(w);
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'job.xp', job: 'bucheron', amount: 3000 }]);
+  assert.equal(engine.player('a')!.jobs.bucheron!.level, 3);
+});
