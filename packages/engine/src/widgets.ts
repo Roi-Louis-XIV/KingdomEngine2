@@ -37,6 +37,9 @@ import {
 } from './rules.ts';
 import { renderDiceDuel, renderDiceDuelLive, handleDiceDuel } from './diceduel.ts';
 import { renderTrade, handleTrade } from './trade.ts';
+import { produceOf, spotOfBuilding } from './spots.ts';
+import { handleNav, renderNav } from './nav.ts';
+import { handleExpedition, renderExpedition } from './expedition.ts';
 import { renderMap, handleMap, renderBook, handleBook, type ModalRequest } from './map.ts';
 import { renderUpgrade, handleUpgrade, renderRecipesBook, handleRecipesBook } from './upgrade.ts';
 import { renderStalls, handleStalls } from './stalls.ts';
@@ -888,6 +891,12 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
     case 'map':
       return renderMap(env, w.accent);
 
+    case 'nav':
+      return renderNav(env, w.accent);
+
+    case 'expedition':
+      return renderExpedition(env, w.accent);
+
     case 'map.book':
       return renderBook(env, w.accent);
 
@@ -1049,7 +1058,9 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
   const levelFactor = levels.reduce((f, x) => f * x.level.yield!, 1);
   // Niveau du bâtiment : rendement des travaux.
   const lvl = levelDef(ctx.world, ctx.state, ctx.building.id);
-  const factor = (1 + boost) * (mult?.factor ?? 1) * levelFactor * (lvl?.yield ?? 1);
+  // Point de collecte où s'élève le bâtiment : son rendement, et ce qu'il donne (essence de bois, minerai…).
+  const spot = spotOfBuilding(ctx.world, ctx.state, ctx.building.id);
+  const factor = (1 + boost) * (mult?.factor ?? 1) * levelFactor * (lvl?.yield ?? 1) * (spot?.yield ?? 1);
   const labels: string[] = [];
   const before = ctx.changes.length;
   // Trouvailles : sac plein, on garde ce qui rentre (le reste est perdu, et dit).
@@ -1059,7 +1070,8 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
     const r = a.results[i];
     if (!r) continue;
     labels.push(r.label);
-    for (const act of r.actions) {
+    for (const raw of r.actions) {
+      const act = raw.type === 'item.give' && !raw.inventory && spot ? { ...raw, item: produceOf(spot, raw.item) } : raw;
       if (act.type === 'item.give' && !act.inventory && factor !== 1) {
         const qty = factor > 1 ? Math.max(act.qty, Math.round(act.qty * factor)) : Math.max(0, Math.round(act.qty * factor));
         if (qty > 0) applyAction(ctx, { ...act, qty });
@@ -1075,6 +1087,7 @@ function claimActivity(ctx: Ctx, mod: ActivityModule, a: ActivityDef, results: n
   let bonus = active.length ? ` (${active.map((m) => findModifier(ctx.world, m.id)?.emoji ?? '✨').join('')} bonus +${Math.round(boost * 100)} %)` : '';
   if (mult) bonus += ` (${mult.label ?? `rendement ×${mult.factor}`})`;
   for (const { level } of levels) bonus += ` (${level.emoji ?? ''} ${level.name} : ${level.yield! > 1 ? '+' : '−'}${Math.round(Math.abs(level.yield! - 1) * 100)} %)`;
+  if (spot && spot.yield !== 1) bonus += ` (${spot.emoji} ${spot.name} : ${spot.yield > 1 ? '+' : '−'}${Math.round(Math.abs(spot.yield - 1) * 100)} %)`;
   if (lvl?.yield && lvl.yield !== 1) bonus += ` (🔨 niveau ${buildingLevel(ctx.state, ctx.building.id)} : ${lvl.yield > 1 ? '+' : '−'}${Math.round(Math.abs(lvl.yield - 1) * 100)} %)`;
   if (fumble) return `💫 **${a.emoji ?? ''} ${a.name}** : ${fumble}, tu t’emmêles les pinceaux… **rien récolté** cette fois.${fx ? ` · ${fx}` : ''}`;
   return `✅ **${a.emoji ?? ''} ${a.name}** : ${labels.join(', ') || 'terminé'}${fx ? ` · ${fx}` : ''}${bonus}`;
@@ -1572,6 +1585,12 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'map':
       return handleMap(env, verb, arg, values);
+
+    case 'nav':
+      return handleNav(env, verb, arg, values);
+
+    case 'expedition':
+      return handleExpedition(env, verb, arg, values);
 
     case 'map.book':
       return handleBook(env, verb, arg, values);

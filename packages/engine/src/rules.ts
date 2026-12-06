@@ -1,4 +1,5 @@
 /** Conditions expliquées, textes conditionnels, actions transactionnelles. */
+import { instancesOf } from './instances.ts';
 import type { Action, CompareOp, Condition, Id, Text, WorldDef, ModuleDef, BuildingDef, StatDef, StatLevel, BuildingLevelDef, InventoryModule } from './model.ts';
 import type { PlayerState, WorldState } from './state.ts';
 import { normalizePlayer, scopeKey } from './state.ts';
@@ -98,7 +99,21 @@ export function bagLoad(w: WorldDef, p: PlayerState): number {
 export function bagCapacity(w: WorldDef, p: PlayerState): number {
   const base = w.settings.bag?.capacity;
   if (base === undefined) return Infinity;
-  return base + w.items.reduce((s, i) => s + (i.bagBonus && (p.items[i.id] ?? 0) > 0 ? i.bagBonus : 0), 0);
+  return base + bagBonusTotal(w, p.items);
+}
+/**
+ * Places ajoutées par les objets possédés : on additionne les objets sans emplacement ; pour ceux qui partagent un
+ * emplacement (`bagSlot` : une seule charrette à la fois…), seul le meilleur compte.
+ */
+export function bagBonusTotal(w: WorldDef, items: Record<Id, number>): number {
+  let free = 0;
+  const best: Record<string, number> = {};
+  for (const i of w.items) {
+    if (!i.bagBonus || !((items[i.id] ?? 0) > 0)) continue;
+    if (i.bagSlot) best[i.bagSlot] = Math.max(best[i.bagSlot] ?? 0, i.bagBonus);
+    else free += i.bagBonus;
+  }
+  return free + Object.values(best).reduce((a, b) => a + b, 0);
 }
 /** Combien d'unités de cet objet rentrent encore dans le sac. */
 export function bagRoom(w: WorldDef, p: PlayerState, item: Id): number {
@@ -107,8 +122,8 @@ export function bagRoom(w: WorldDef, p: PlayerState, item: Id): number {
   const def = findItem(w, item);
   const bulk = def?.bulk ?? 1;
   if (bulk <= 0) return Infinity;
-  // Un objet qui agrandit le sac fait aussi de la place pour lui-même.
-  const bonus = def?.bagBonus && !(p.items[item] ?? 0) ? def.bagBonus : 0;
+  // Un objet qui agrandit le sac fait aussi de la place pour lui-même (seulement ce qu'il ajoute de plus).
+  const bonus = def?.bagBonus && !(p.items[item] ?? 0) ? bagBonusTotal(w, { ...p.items, [item]: 1 }) - bagBonusTotal(w, p.items) : 0;
   return Math.max(0, Math.floor((cap + bonus - bagLoad(w, p)) / bulk));
 }
 export function buildingLevel(state: WorldState, building: Id): number {
@@ -296,7 +311,8 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
     }
     case 'built': {
       const planned = !!w.map?.plans?.some((x) => x.building === c.building);
-      const ok = !planned || !!ctx.state.map?.built?.[c.building];
+      // Un modèle reproductible est « construit » dès qu'une de ses instances existe.
+      const ok = !planned || !!ctx.state.map?.built?.[c.building] || instancesOf(ctx.state, c.building).length > 0;
       const name = w.buildings.find((b) => b.id === c.building)?.name ?? c.building;
       return { ok, reason: ok ? `${name} est construit` : `${name} n’est pas encore construit` };
     }
@@ -507,6 +523,9 @@ export function applyAction(ctx: Ctx, a: Action): void {
       if (inv[a.item] === 0) {
         delete inv[a.item];
         if (!a.inventory) delete p.tools[a.item];
+        // Se défaire de sa charrette (ou de son sac) alors que le sac déborderait sans elle : refusé.
+        if (!a.inventory && findItem(w, a.item)?.bagBonus && ctx.overflow !== 'ignore' && bagLoad(w, p) > bagCapacity(w, p))
+          throw new RuleError(`🎒 Sans ${itemName(w, a.item)}, ton sac déborderait (${bagLoad(w, p)}/${bagCapacity(w, p)}) : allège-le d’abord.`);
       }
       ctx.changes.push({ kind: 'item', item: a.item, delta: -a.qty, inventory: a.inventory });
       return;

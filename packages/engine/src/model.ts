@@ -183,6 +183,11 @@ export interface ItemDef {
   bulk?: number;
   /** Agrandit le sac de ce nombre d'objets tant qu'on en possède au moins un (sac de cuir, charrette…). */
   bagBonus?: number;
+  /**
+   * Emplacement du bonus de sac : parmi les objets du même emplacement, seul le meilleur compte (on ne cumule pas
+   * deux charrettes). Sans emplacement, les bonus s'additionnent.
+   */
+  bagSlot?: string;
 }
 
 export interface Equipment {
@@ -363,6 +368,134 @@ export interface MapDef {
    *   est déplacé dans le salon vocal de la région.
    */
   movement?: 'boussole' | 'marche';
+  /**
+   * Points de collecte placés à la main : une particularité naturelle exploitable (forêt de chênes, gisement de
+   * fer…), avec sa récolte, ses bâtiments constructibles et le rendement qu'elle donne aux bâtiments qui s'y élèvent.
+   */
+  spots?: SpotDef[];
+  /**
+   * Terres sauvages : au-delà du bord de la carte, le monde se génère au fil des expéditions (relief, humidité,
+   * rivières, littoral cohérents), puis reste tel quel pour tous. Absent : la carte s'arrête à son bord.
+   */
+  wild?: WildDef;
+  /** Le village (une région de la carte) : on y circule par menus, de bâtiment en bâtiment. */
+  village?: Id;
+  /** Sorties du village : chacune est un bâtiment (améliorable : porte en bois, en pierre…) qui mène à une région. */
+  exits?: ExitDef[];
+}
+
+export interface ExitDef {
+  id: Id;
+  /** Bâtiment de la sortie (son salon, ses niveaux : de simple chemin à porte monumentale). */
+  building: Id;
+  /** Région où elle mène. */
+  to: Id;
+  /** Libellé du bouton (« Prendre la route du nord »). */
+  label?: string;
+  /** Case d'arrivée dans la région (défaut : son point d'arrivée). */
+  arrive?: TileRef;
+}
+
+export interface WildDef {
+  /** Jusqu'où le monde peut s'étendre au-delà du bord de la carte, en cases (défaut 200). */
+  radius?: number;
+  /** Taille des grands ensembles (forêts, massifs), en cases (défaut 7). */
+  scale?: number;
+  /** Mer : en dessous de ce relief (0–1, défaut 0.28), le terrain `sea` ; juste au-dessus, le littoral `coast`. */
+  seaLevel?: number;
+  sea?: Id;
+  coast?: Id;
+  /** Rivières : terrain `river`, sur une largeur 0–0.1 (défaut 0.03). */
+  river?: Id;
+  riverWidth?: number;
+  /** Terrains selon le relief et l'humidité (0–1) : le premier qui convient. */
+  biomes: { terrain: Id; elevation?: [number, number]; moisture?: [number, number] }[];
+  /** Points de collecte que l'on peut découvrir dans les terres générées. */
+  spots?: WildSpotDef[];
+  /** Chance (%) qu'une case générée cache un point de collecte (défaut 10). */
+  spotChance?: number;
+}
+
+/** Point de collecte à découvrir dans les terres sauvages (le rendement est tiré dans `yieldRange`). */
+export interface WildSpotDef extends Omit<SpotDef, 'x' | 'y' | 'hidden'> {
+  terrains: Id[];
+  weight?: number;
+  yieldRange?: [number, number];
+}
+
+/** Récolte à la main sur un point de collecte (sans bâtiment) : une attente, puis le butin. */
+export interface GatherDef {
+  /** Libellé du bouton (« Ramasser du bois mort »). */
+  label?: string;
+  emoji?: string;
+  /** Durée de la récolte (on attend sur place). */
+  durationSec: number;
+  /** Délai avant de pouvoir recommencer ici (par joueur). */
+  cooldownSec: number;
+  costs?: Action[];
+  /** Butin : chaque ligne est tirée séparément (multiplié par le rendement du point). */
+  loot: LootDef[];
+  /** Gains fixes (XP…). */
+  actions?: Action[];
+  /** Condition (outil, métier, niveau…), avec le message si elle manque. */
+  when?: Condition;
+  lockedText?: string;
+}
+
+/**
+ * Secret d'un lieu (galerie obscure, grotte derrière la cascade…) : une investigation approfondie, à condition
+ * (torche et briquet, recette connue, métier…), qui peut révéler un autre point de collecte ou un passage.
+ */
+export interface SecretDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Ce que l'on voit avant d'y aller (« Une galerie s'enfonce dans le noir. »). */
+  description?: string;
+  /** Condition pour s'y aventurer, et le message si elle manque (« Il te faut une torche allumée. »). */
+  requires?: Condition;
+  requiresText?: string;
+  durationSec: number;
+  /** Coûts au départ (la torche se consume…). */
+  costs?: Action[];
+  actions?: Action[];
+  loot?: LootDef[];
+  /** Récit au retour. */
+  text?: Text;
+  /** Ce que le secret révèle, pour tout le monde : un point de collecte caché, et/ou un passage caché (pour soi). */
+  reveals?: { spot?: Id; passage?: Id };
+  /** Une seule fois par joueur. */
+  once?: boolean;
+}
+
+export interface SpotDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  description?: string;
+  /** Case du point de collecte. */
+  x: number;
+  y: number;
+  /** Sorte de point (« foret-chene », « gisement-fer ») : deux points de la même sorte peuvent différer. */
+  kind?: string;
+  /** Rareté affichée (« commun », « rare »…). */
+  rarity?: string;
+  /** Récolte à la main. */
+  gather?: GatherDef;
+  /** Modèles de bâtiments que l'on peut bâtir ici (camp de bûcherons, mine…). */
+  plans?: Id[];
+  /** Rendement des travaux des bâtiments bâtis ici (1.2 = +20 %) et de la récolte à la main. */
+  yield?: number;
+  /** Ce que donne ce point : remplace les objets des travaux et récoltes (bûche → bûche de chêne). */
+  produce?: Record<Id, Id>;
+  /** Caché : se découvre en fouillant sa case (chance, condition) ou par un secret ; ensuite visible de tous. */
+  hidden?: boolean;
+  chance?: number;
+  when?: Condition;
+  /** Secrets à explorer ici. */
+  secrets?: SecretDef[];
+  /** Qualité des ressources (réservé pour plus tard). */
+  quality?: number;
 }
 
 export interface ZoneDef {
@@ -382,6 +515,8 @@ export interface ZoneDef {
   enterLabel?: string;
   /** Bouton pour en sortir vers une région voisine (« Sortir de la forêt ») ; sinon le bouton d'entrée de la voisine. */
   exitLabel?: string;
+  /** Terres sauvages au-delà de cette région : relief et humidité ajoutés (−1 à 1 ; le nord plus montagneux…). */
+  wild?: { elevation?: number; moisture?: number };
 }
 
 export interface TerrainDef {
@@ -489,6 +624,8 @@ export interface PlanDef {
   onBuilt?: Action[];
   /** Condition pour ouvrir le chantier (plan découvert…). Livrer reste ouvert à tous. */
   when?: Condition;
+  /** Seulement sur un point de collecte qui le permet (SpotDef.plans), quel que soit le terrain. */
+  atSpots?: boolean;
 }
 
 /** Créature combattue au tour par tour (loup, brigand…). */
@@ -743,6 +880,16 @@ export interface BuildingDef {
    * collectif (tout le monde livre les matériaux) ; ses effets remplacent ceux du niveau précédent.
    */
   levels?: BuildingLevelDef[];
+  /**
+   * Modèle reproductible : le bâtiment n'existe jamais lui-même ; chaque chantier achevé d'après son plan crée une
+   * instance indépendante (sa réserve, son niveau, son propriétaire, ses salons). Pour les bâtiments de collecte
+   * (camp de bûcherons, mine, ferme…) que l'on bâtit sur plusieurs points de collecte.
+   */
+  repeatable?: boolean;
+  /** (Rempli par le moteur) Instance d'un modèle reproductible : l'identifiant du modèle. */
+  instanceOf?: Id;
+  /** (Rempli par le moteur) Point de collecte où se trouve l'instance (clé de case). */
+  spot?: string;
 }
 
 export interface KnowledgeDef {
@@ -1371,6 +1518,13 @@ export type WidgetDef =
   | { kind: 'crown.throne'; accent?: number }
   /** Carte d'exploration (world.map) : explorer, investiguer, construire. */
   | { kind: 'map'; accent?: number }
+  /**
+   * Se déplacer (vie quotidienne, par menus) : s'adapte au lieu — au village les bâtiments, sorties et lots ; dans
+   * une sortie la route ; dans une région ses points de collecte et ses bâtiments ; sur un point, récolter et bâtir.
+   */
+  | { kind: 'nav'; accent?: number }
+  /** Expéditions : préparer, partir, explorer à la première personne, rentrer ; mes découvertes. */
+  | { kind: 'expedition'; accent?: number }
   /** Livre du village : lieux découverts et indications écrites par les joueurs. */
   | { kind: 'map.book'; accent?: number }
   /** Améliorer le bâtiment : chantier collectif vers le niveau suivant (BuildingDef.levels). */

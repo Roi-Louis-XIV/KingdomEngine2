@@ -81,12 +81,12 @@ export function desiredPresences(input: {
         chatter: occupied ? engine.chatterFor(c.id) : undefined,
         // Réplique du moment : dite seulement quand des joueurs sont là.
         line: occupied ? engine.lineFor(c.id, b.id) : undefined,
-        identity: { name: c.name, avatarUrl: c.home === b.id ? b.npc?.avatarUrl : undefined },
+        identity: { name: c.name, avatarUrl: engine.characterHome(c) === b.id ? b.npc?.avatarUrl : undefined },
         ambience: holder ? ambience : undefined,
         music: holder ? music : undefined,
         message: holder ? message : undefined,
         // L'accueil du lieu est dit par celui qui y habite ; un visiteur salue avec une de ses répliques.
-        welcome: holder && c.home === b.id ? welcome : undefined,
+        welcome: holder && engine.characterHome(c) === b.id ? welcome : undefined,
         greet: holder && canGreet,
         volume,
         voiceVolume,

@@ -634,6 +634,8 @@ export function validateWorld(w: WorldDef): Issue[] {
           break;
         case 'map':
         case 'map.book':
+        case 'nav':
+        case 'expedition':
           if (!w.map) err(where, 'ce monde n’a pas de carte (page Carte)');
           break;
         case 'stalls.market':
@@ -800,8 +802,78 @@ export function validateWorld(w: WorldDef): Issue[] {
       }
       Object.keys(p.costs).forEach((i) => checkItem(where, i));
       for (const a of p.onBuilt ?? []) checkAction(where, a);
+      if (p.atSpots && !(m.spots ?? []).some((s) => s.plans?.includes(p.building)) && !(m.wild?.spots ?? []).some((s) => s.plans?.includes(p.building))) warn(where, 'réservé aux points de collecte, mais aucun point ne le permet');
+    }
+    // Refonte du monde : bâtiments reproductibles, points de collecte, village et sorties, terres sauvages.
+    for (const b of w.buildings.filter((x) => x.repeatable)) {
+      if (!m.plans?.some((p) => p.building === b.id)) warn(`Bâtiment ${b.name}`, 'reproductible, mais aucun plan ne permet de le bâtir');
+      if (m.tiles?.some((t) => t.building === b.id) || m.zones?.some((z) => z.building === b.id)) err(`Bâtiment ${b.name}`, 'un modèle reproductible ne peut pas être placé sur une case ni servir de salon de région');
+    }
+    const checkLoot = (where: string, loot: { item: string; chance: number; min: number; max: number }[] | undefined) => {
+      for (const l of loot ?? []) {
+        checkItem(where, l.item);
+        if (!(l.chance >= 0 && l.chance <= 100) || l.min > l.max || l.min < 0) err(where, `butin ${l.item} : chance ou quantités incohérentes`);
+      }
+    };
+    const checkSpotCommon = (where: string, s: NonNullable<typeof m.spots>[number] | NonNullable<NonNullable<typeof m.wild>['spots']>[number]) => {
+      for (const id of s.plans ?? []) if (!w.buildings.some((b) => b.id === id)) err(where, `bâtiment constructible inconnu : ${id}`);
+        else if (!m.plans?.some((p) => p.building === id)) warn(where, `${id} n’a pas de plan de construction`);
+      for (const [a, b] of Object.entries(s.produce ?? {})) [a, b].forEach((i) => checkItem(where, i));
+      if (s.yield !== undefined && !(s.yield > 0)) err(where, 'le rendement doit rester positif');
+      if (s.gather) {
+        checkLoot(`${where} › récolte`, s.gather.loot);
+        s.gather.costs?.forEach((a) => checkAction(where, a));
+        s.gather.actions?.forEach((a) => checkAction(where, a));
+        checkCondition(where, s.gather.when);
+      }
+      for (const sec of s.secrets ?? []) {
+        const sw = `${where} › secret ${sec.name}`;
+        checkCondition(sw, sec.requires);
+        sec.costs?.forEach((a) => checkAction(sw, a));
+        sec.actions?.forEach((a) => checkAction(sw, a));
+        checkLoot(sw, sec.loot);
+        if (sec.reveals?.spot && !m.spots?.some((x) => x.id === sec.reveals!.spot)) err(sw, `point de collecte révélé inconnu : ${sec.reveals.spot}`);
+        if (sec.reveals?.passage && !m.passages?.some((x) => x.id === sec.reveals!.passage)) err(sw, `passage révélé inconnu : ${sec.reveals.passage}`);
+      }
+    };
+    if (m.spots?.length) ids(m.spots, 'Carte › points de collecte');
+    const spotTiles = new Set<string>();
+    for (const s of m.spots ?? []) {
+      const where = `Carte › point de collecte ${s.name}`;
+      if (!inside(s)) err(where, 'hors de la carte');
+      const k = `${s.x},${s.y}`;
+      if (spotTiles.has(k)) err(where, 'deux points de collecte sur la même case');
+      spotTiles.add(k);
+      checkCondition(where, s.when);
+      checkSpotCommon(where, s);
+    }
+    if (m.village && !m.zones?.some((z) => z.id === m.village)) err(W, `village inconnu (région) : ${m.village}`);
+    for (const e of m.exits ?? []) {
+      const where = `Carte › sortie ${e.id}`;
+      if (!w.buildings.some((b) => b.id === e.building)) err(where, `bâtiment inconnu : ${e.building}`);
+      if (!m.zones?.some((z) => z.id === e.to)) err(where, `région inconnue : ${e.to}`);
+      if (!m.village) err(where, 'aucun village défini : une sortie part du village');
+      const at = m.tiles?.find((t) => t.building === e.building);
+      if (!at) warn(where, 'le bâtiment de la sortie n’est placé sur aucune case');
+      else if (m.village && m.zones?.find((z) => z.areas.some((a) => at.x >= a.x && at.y >= a.y && at.x < a.x + a.w && at.y < a.y + a.h))?.id !== m.village) err(where, 'la sortie doit être dans le village');
+    }
+    if (m.wild) {
+      const ww = m.wild;
+      for (const id of [ww.sea, ww.coast, ww.river]) if (id && !terrains.has(id)) err('Carte › terres sauvages', `terrain inconnu : ${id}`);
+      if (!ww.biomes.length) err('Carte › terres sauvages', 'aucune règle de terrain');
+      for (const b of ww.biomes) if (!terrains.has(b.terrain)) err('Carte › terres sauvages', `terrain inconnu : ${b.terrain}`);
+      if (!ww.biomes.some((b) => !b.elevation && !b.moisture)) warn('Carte › terres sauvages', 'aucune règle « par défaut » (sans relief ni humidité) : le premier terrain franchissable servira');
+      if (ww.spots?.length) ids(ww.spots, 'Carte › terres sauvages › points');
+      for (const s of ww.spots ?? []) {
+        const where = `Carte › terres sauvages › ${s.name}`;
+        for (const t of s.terrains) if (!terrains.has(t)) err(where, `terrain inconnu : ${t}`);
+        if (m.spots?.some((x) => x.id === s.id)) err(where, 'même identifiant qu’un point placé à la main');
+        if (s.yieldRange && !(s.yieldRange[0] > 0 && s.yieldRange[1] >= s.yieldRange[0])) err(where, 'fourchette de rendement incohérente');
+        checkSpotCommon(where, s);
+      }
     }
   }
+  for (const it of w.items) if (it.bagSlot && !it.bagBonus) warn(`Objet ${it.name}`, 'emplacement de transport sans bonus de sac');
 
   return issues;
 }

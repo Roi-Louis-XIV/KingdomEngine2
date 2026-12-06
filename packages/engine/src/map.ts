@@ -17,7 +17,10 @@ import type { BookEntry, PlayerMapState, TileKey, WalkPending, WorldMapState, Wo
 import type { RButton, RContainer, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, pickText } from './rules.ts';
 import { checkRoyal, questTag } from './quests.ts';
-import { scopeKey } from './state.ts';
+import { scopeKey, syncBuilding } from './state.ts';
+import { instanceDef, isTemplate, newInstanceId } from './instances.ts';
+import { discoverSpot, resolveGather, resolveSecret, spotAt } from './spots.ts';
+import { isWild, nearestZone, wildSpotAt, wildTerrain, withinWild } from './wild.ts';
 
 // ---------------------------------------------------------------------------
 // Géométrie et génération
@@ -34,7 +37,8 @@ export function coord(x: number, y: number): string {
   const col = x < 26 ? LETTERS[x]! : `${LETTERS[Math.floor(x / 26) - 1]}${LETTERS[x % 26]}`;
   return `${col}${y + 1}`;
 }
-const inside = (m: MapDef, x: number, y: number) => x >= 0 && y >= 0 && x < m.width && y < m.height;
+/** Dans le monde : sur la carte, ou (terres sauvages) dans leur rayon autour d'elle. */
+export const inside = (m: MapDef, x: number, y: number) => (x >= 0 && y >= 0 && x < m.width && y < m.height) || (!!m.wild && withinWild(m, x, y));
 const dist = (a: TileRef, b: TileRef) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** Hasard reproductible par case : la carte est la même pour tous et à chaque chargement. */
@@ -50,6 +54,8 @@ function hash(seed: string): number {
 
 /** Zone d'une case (sans zones définies : undefined partout, la carte entière est une seule zone). */
 export function zoneAt(m: MapDef, x: number, y: number): ZoneDef | undefined {
+  // Terres sauvages : la région la plus proche (on y reste, en terres inconnues).
+  if (isWild(m, x, y)) return nearestZone(m, x, y);
   return m.zones?.find((z) => z.areas.some((a) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h));
 }
 /** Deux cases dans la même zone (toujours vrai sans zones). */
@@ -59,6 +65,7 @@ export function terrainAt(m: MapDef, x: number, y: number): TerrainDef {
   const fixed = m.tiles?.find((t) => t.x === x && t.y === y);
   const byId = (id: Id) => m.terrains.find((t) => t.id === id);
   if (fixed) return byId(fixed.terrain) ?? m.terrains[0]!;
+  if (isWild(m, x, y)) return wildTerrain(m, x, y);
   const zone = m.zones?.length ? zoneAt(m, x, y) : undefined;
   // Hors de toute zone : frontière infranchissable.
   if (m.zones?.length && !zone) return (m.zoneBorder ? byId(m.zoneBorder) : undefined) ?? m.terrains.find((t) => t.blocked) ?? m.terrains[0]!;
@@ -198,7 +205,7 @@ export function playerMap(ctx: Ctx): PlayerMapState {
 }
 
 /** Lecture seule (rendu) : même chose sans rien écrire. */
-function readMap(ctx: Ctx): PlayerMapState {
+export function readMap(ctx: Ctx): PlayerMapState {
   const m = ctx.world.map!;
   const pm = ctx.player.map ?? { seen: [] };
   const origin = tileKey(m.origin.x, m.origin.y);
@@ -254,7 +261,7 @@ function travelSec(ctx: Ctx, from: TileRef, to: TileRef): number {
   return dist(from, to) * (ctx.world.map!.travelSecPerTile ?? 20);
 }
 
-const fmt = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')}` : sec >= 60 ? `${Math.round(sec / 60)} min` : `${Math.max(1, Math.round(sec))} s`);
+export const fmt = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')}` : sec >= 60 ? `${Math.round(sec / 60)} min` : `${Math.max(1, Math.round(sec))} s`);
 
 // ---------------------------------------------------------------------------
 // Actions
@@ -321,7 +328,7 @@ export function finishTrip(ctx: Ctx, random: () => number): string {
  * Change la position du joueur. S'il passe dans une autre région : événement player.zone (le bot lui donne le rôle
  * de la région et le déplace dans son salon vocal) ; renvoie la région quittée.
  */
-function moveTo(ctx: Ctx, pm: PlayerMapState, k: TileKey): { from?: ZoneDef; to?: ZoneDef } {
+export function moveTo(ctx: Ctx, pm: PlayerMapState, k: TileKey): { from?: ZoneDef; to?: ZoneDef } {
   const m = ctx.world.map!;
   const before = position(ctx, pm);
   const t = parseKey(k);
@@ -365,6 +372,14 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
   }
   if (kind === 'explore') {
     if (!pm.seen.includes(tile)) pm.seen.push(tile);
+    // Terres sauvages : la case vue entre dans le monde commun (elle ne changera plus).
+    if (isWild(m, t.x, t.y)) {
+      const ws = (ctx.state.map ??= {});
+      if (!ws.wild?.[tile]) {
+        (ws.wild ??= {})[tile] = info.terrain.id;
+        questTag(ctx, 'map:wild');
+      }
+    }
     runAll(ctx, info.terrain.exploreActions);
     // À la marche, l'écran décrit déjà le lieu juste en dessous : pas de description en double.
     lines.push(`🧭 **Découverte : ${info.terrain.emoji} ${info.name ?? info.terrain.name}**${m.movement === 'marche' ? '' : ` (${relative(ctx, t)})`}.${info.terrain.description && m.movement !== 'marche' ? `\n*${info.terrain.description}*` : ''}`);
@@ -390,6 +405,24 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
       (pm.passages ??= []).push(p.id);
       lines.push(pickText(ctx, p.text) || `${p.emoji ?? '🚪'} **Passage découvert : ${p.name}** ! Tu peux l’emprunter depuis ici.`);
       questTag(ctx, `map:passage:${p.id}`);
+    }
+    // Terres sauvages : un point de collecte caché ici (tiré une fois pour toutes) se révèle à la fouille.
+    if (isWild(m, t.x, t.y) && !ctx.state.map?.spots?.[tile]) {
+      const ws_ = wildSpotAt(m, t.x, t.y, info.terrain.id);
+      const z = zoneAt(m, t.x, t.y);
+      if (ws_ && discoverSpot(ctx, tile, ws_.def.id, `${ws_.def.name}${z ? ` (${z.name})` : ''}`, ws_.yield)) {
+        lines.push(`${ws_.def.emoji ?? '📍'} **Découverte : ${ws_.def.name}** ! Rendement ${ws_.yield >= 1 ? '+' : '−'}${Math.round(Math.abs(ws_.yield - 1) * 100)} %. Ce lieu est désormais connu de tout le Royaume.`);
+        ctx.events.push({ type: 'announce', text: `${ws_.def.emoji ?? '📍'} Une expédition a découvert **${ws_.def.name}** en terres inconnues (${z?.name ?? 'au loin'}).`, source: 'Carte' });
+      }
+    }
+    // Points de collecte cachés sur cette case (placés à la main) : découverts pour tout le Royaume.
+    for (const sp of m.spots ?? []) {
+      if (!sp.hidden || sp.x !== t.x || sp.y !== t.y || ctx.state.map?.spots?.[tile]) continue;
+      if (!evaluate(ctx, sp.when).ok || random() * 100 >= (sp.chance ?? 25)) continue;
+      if (discoverSpot(ctx, tile, sp.id, sp.name)) {
+        lines.push(`${sp.emoji ?? '📍'} **Découverte : ${sp.name}** ! Ce lieu est désormais connu de tout le Royaume.`);
+        ctx.events.push({ type: 'announce', text: `${sp.emoji ?? '📍'} **${sp.name}** vient d’être découvert (${relative(ctx, t)}).`, source: 'Carte' });
+      }
     }
     questTag(ctx, 'map:investigate');
     questTag(ctx, `map:investigate:${info.terrain.id}`);
@@ -436,13 +469,13 @@ const stepSecAt = (m: MapDef, at: TileRef) => terrainAt(m, at.x, at.y).stepSec ?
 const stepsBetween = (m: MapDef, a: TileRef, b: TileRef) => Math.max(1, Math.round(((terrainAt(m, a.x, a.y).steps ?? 1) + (terrainAt(m, b.x, b.y).steps ?? 1)) / 2));
 
 /** Refuse si le joueur est encore en train de marcher ou de fouiller. */
-function notBusy(ctx: Ctx, pm: PlayerMapState) {
+export function notBusy(ctx: Ctx, pm: PlayerMapState) {
   const b = pm.busy;
   if (b && b.until > ctx.now) throw new RuleError(`⏳ ${b.text.replace(/…$/, '')} : encore ${fmt((b.until - ctx.now) / 1000)}.`);
 }
 
 /** Commence une attente (marche, fouille) ; sans durée, ce qui doit arriver arrive tout de suite. */
-function startBusy(ctx: Ctx, pm: PlayerMapState, sec: number, text: string, pending: WalkPending | undefined, random: () => number): string {
+export function startBusy(ctx: Ctx, pm: PlayerMapState, sec: number, text: string, pending: WalkPending | undefined, random: () => number): string {
   if (sec <= 0) {
     if (!pending) return text;
     pm.busy = { until: ctx.now, since: ctx.now, text, pending };
@@ -465,6 +498,17 @@ export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): 
   const m = ctx.world.map!;
   let text: string;
   if (p.type === 'search') text = resolveAt(ctx, pm, 'investigate', p.tile, random);
+  else if (p.type === 'gather') text = resolveGather(ctx, pm, p.tile, random);
+  else if (p.type === 'secret') text = resolveSecret(ctx, pm, p.tile, p.secret, random);
+  else if (p.type === 'return') {
+    moveTo(ctx, pm, p.to);
+    if (!pm.seen.includes(p.to)) pm.seen.push(p.to);
+    delete pm.expedition;
+    const t = parseKey(p.to);
+    const info = tileInfo(ctx, t.x, t.y);
+    text = `🏕️ **De retour d’expédition** : ${info.terrain.emoji} ${placeName(ctx, info)}.`;
+    pm.arrival = { text, at: ctx.now };
+  }
   else if (p.type === 'arrive') text = `${p.prefix ? `${p.prefix}\n` : ''}${arrive(ctx, pm, parseKey(p.to), random)}`;
   else if (pm.seen.includes(p.to)) {
     moveTo(ctx, pm, p.to);
@@ -651,20 +695,34 @@ export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
   const info = tileInfo(ctx, t.x, t.y);
   const plan = m.plans?.find((p) => p.building === planId);
   if (!plan) throw new RuleError('Plan inconnu.');
-  if (!info.terrain.buildable || !plan.terrains.includes(info.terrain.id)) throw new RuleError('On ne peut pas bâtir cela ici.');
+  if (!canPlanHere(ctx, plan, info)) throw new RuleError('On ne peut pas bâtir cela ici.');
   const zid = zoneAt(m, t.x, t.y)?.id;
   if (plan.zones?.length && !(zid && plan.zones.includes(zid))) throw new RuleError('Ce bâtiment se bâtit dans une autre région.');
   const can = evaluate(ctx, plan.when);
   if (!can.ok) throw new RuleError(`📜 Pas encore : ${can.reason}.`);
   if (info.building || info.site) throw new RuleError('Cet emplacement est déjà occupé.');
   const ws = (ctx.state.map ??= {});
-  if (ws.built?.[plan.building]) throw new RuleError('Ce bâtiment existe déjà dans le Royaume.');
-  if (Object.values(ws.sites ?? {}).some((s) => s.plan === plan.building)) throw new RuleError('Un chantier pour ce bâtiment est déjà ouvert ailleurs.');
+  // Un bâtiment unique n'a qu'un chantier et qu'un exemplaire ; un modèle reproductible, autant que d'emplacements.
+  if (!isTemplate(ctx.world, plan.building)) {
+    if (ws.built?.[plan.building]) throw new RuleError('Ce bâtiment existe déjà dans le Royaume.');
+    if (Object.values(ws.sites ?? {}).some((s) => s.plan === plan.building)) throw new RuleError('Un chantier pour ce bâtiment est déjà ouvert ailleurs.');
+  }
   (ws.sites ??= {})[k] = { plan: plan.building, progress: {}, by: ctx.playerId, startedAt: ctx.now, contributors: {} };
   questTag(ctx, 'map:site');
   const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
   ctx.events.push({ type: 'announce', text: `🏗️ Un chantier s’ouvre : **${name}** (${relative(ctx, t)}). Tout le monde peut y livrer des matériaux.`, source: 'Carte' });
   return `🏗️ Chantier ouvert : **${name}**. Écris dans le Livre du village comment venir ici, pour que les autres t’aident.`;
+}
+
+/**
+ * Ce plan peut-il s'élever sur cette case ? Sur un point de collecte qui le permet (SpotDef.plans), quel que soit
+ * le terrain ; sinon sur un terrain constructible qu'il accepte (pas pour un plan réservé aux points de collecte).
+ */
+export function canPlanHere(ctx: Ctx, plan: PlanDef, info: TileInfo): boolean {
+  const spot = spotAt(ctx.world, ctx.state, info.key);
+  if (spot?.def.plans?.includes(plan.building)) return true;
+  if (plan.atSpots) return false;
+  return !!info.terrain.buildable && plan.terrains.includes(info.terrain.id);
 }
 
 export const remaining = (plan: PlanDef, progress: Record<Id, number>) =>
@@ -717,14 +775,41 @@ export function deliverSite(ctx: Ctx, t: TileRef, item: Id, fromReserve = false)
   if (remaining(plan, site.progress).length) return `📦 ${reserve ? 'Tu puises dans la réserve et livres' : 'Tu livres'} ${qty} × ${itemName(ctx.world, item)} au chantier : **${name}**.${gains ? `\n${gains}` : ''}`;
   // Dernière livraison : le bâtiment existe.
   delete ctx.state.map!.sites![k];
-  (ctx.state.map!.built ??= {})[plan.building] = { x: t.x, y: t.y, by: ctx.playerId, at: ctx.now };
+  const built = finishBuilding(ctx, plan, t, ctx.playerId);
   runAll(ctx, plan.onBuilt);
-  questTag(ctx, `map:build:${plan.building}`);
-  ctx.events.push({ type: 'building.built', building: plan.building, x: t.x, y: t.y });
-  ctx.events.push({ type: 'announce', text: `🎉 **${name}** est construit (${relative(ctx, t)}) ! Ses salons ouvrent.`, source: 'Carte' });
   checkRoyal(ctx);
-  return `🎉 Dernière pierre posée : **${name}** est construit !${gains ? `\n${gains}` : ''}`;
+  return `🎉 Dernière pierre posée : **${built.name}** est construit !${gains ? `\n${gains}` : ''}`;
 }
+
+/**
+ * Le bâtiment d'un plan existe : un bâtiment unique prend sa place ; un modèle reproductible donne une nouvelle
+ * instance (nommée d'après l'endroit). Annonce, repères de quêtes et événement pour le bot (création des salons).
+ */
+export function finishBuilding(ctx: Ctx, plan: PlanDef, t: TileRef, by: Id): { id: Id; name: string } {
+  const ws = (ctx.state.map ??= {});
+  const tpl = ctx.world.buildings.find((b) => b.id === plan.building);
+  let id = plan.building;
+  let name = tpl?.name ?? plan.building;
+  if (tpl?.repeatable) {
+    id = newInstanceId(ctx.state, tpl.id);
+    const k = tileKey(t.x, t.y);
+    const spot = spotAt(ctx.world, ctx.state, k);
+    const where = spot?.name ?? m_tileName(ctx, t) ?? zoneAt(ctx.world.map!, t.x, t.y)?.name;
+    name = where ? `${tpl.name} — ${where}` : tpl.name;
+    const taken = (n: string) => Object.values(ws.instances ?? {}).some((i) => i.name === n) || ctx.world.buildings.some((b) => b.name === n);
+    for (let i = 2; taken(name); i++) name = `${tpl.name} — ${where ?? ''} ${i}`.replace(' —  ', ' — ');
+    (ws.instances ??= {})[id] = { template: tpl.id, name, at: ctx.now, by, ...(spot ? { spot: k } : {}) };
+    syncBuilding(instanceDef(tpl, id, name, spot ? k : undefined), ctx.state);
+  }
+  (ws.built ??= {})[id] = { x: t.x, y: t.y, by, at: ctx.now };
+  questTag(ctx, `map:build:${plan.building}`);
+  if (id !== plan.building) questTag(ctx, `map:build:${id}`);
+  ctx.events.push({ type: 'building.built', building: id, x: t.x, y: t.y });
+  ctx.events.push({ type: 'announce', text: `🎉 **${name}** est construit (${relative(ctx, t)}) ! Ses salons ouvrent.`, source: 'Carte' });
+  return { id, name };
+}
+
+const m_tileName = (ctx: Ctx, t: TileRef) => ctx.world.map!.tiles?.find((x) => x.x === t.x && x.y === t.y)?.name;
 
 // ---------------------------------------------------------------------------
 // Livre du village
@@ -799,7 +884,30 @@ export function relative(ctx: Ctx, t: TileRef): string {
 /** Position actuelle du joueur (case de départ par défaut). */
 export const position = (ctx: Ctx, pm: PlayerMapState): TileRef => (pm.pos ? parseKey(pm.pos) : ctx.world.map!.origin);
 
-const placeName = (ctx: Ctx, info: TileInfo) => info.name ?? (info.building ? ctx.world.buildings.find((b) => b.id === info.building)?.name : undefined) ?? info.terrain.name;
+export const placeName = (ctx: Ctx, info: TileInfo) => info.name ?? (info.building ? ctx.world.buildings.find((b) => b.id === info.building)?.name : undefined) ?? info.terrain.name;
+
+/**
+ * Bandeau d'attente (marche, fouille, récolte) avec sa barre, ou le dernier résultat ; `waiting` : boutons à griser.
+ */
+export function busyBanner(env: MapEnv, pm: PlayerMapState, accent?: number, skipResultAt?: number): { rows: RTopLevel[]; waiting: boolean } {
+  const { ctx } = env;
+  const busy = pm.busy;
+  // Attente finie mais pas encore réglée par l'horloge : les boutons redeviennent cliquables (le clic la règle d'abord).
+  const waiting = !!busy && busy.until > ctx.now;
+  const rows: RTopLevel[] = [];
+  if (busy) {
+    if (busy.until > ctx.now) {
+      env.wake(busy.until);
+      const total = Math.max(1, busy.until - busy.since);
+      const done = Math.min(10, Math.max(0, Math.round(((ctx.now - busy.since) / total) * 10)));
+      rows.push({ type: 'container', accent, children: [text(`${busy.text}\n\`${'▰'.repeat(done)}${'▱'.repeat(10 - done)}\` encore **${fmt((busy.until - ctx.now) / 1000)}**`)] });
+    } else {
+      env.wake(ctx.now + 2000);
+      rows.push({ type: 'container', accent, children: [text(`${busy.text.replace(/…$/, '')}… ✅`)] });
+    }
+  } else if (pm.result && ctx.now - pm.result.at < 90_000 && skipResultAt !== pm.result.at) rows.push({ type: 'container', accent, children: [text(pm.result.text.slice(0, 1200))] });
+  return { rows, waiting };
+}
 
 export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
   const { ctx } = env;
@@ -906,15 +1014,15 @@ export function renderMap(env: MapEnv, accent?: number): RTopLevel[] {
 
 
 /** Chantier : en ouvrir un ici, ou y livrer. */
-function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined): RTopLevel[] {
+export function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined): RTopLevel[] {
   const { ctx } = env;
   const m = ctx.world.map!;
   const out: RTopLevel[] = [];
   // Construire ici.
-  if (info.terrain.buildable && !info.building && !info.site) {
+  if (!info.building && !info.site) {
     const ws = ctx.state.map ?? {};
     const zid = zoneAt(m, info.x, info.y)?.id;
-    const plans = (m.plans ?? []).filter((p) => p.terrains.includes(info.terrain.id) && (!p.zones?.length || (!!zid && p.zones.includes(zid))) && !ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building) && evaluate(ctx, p.when).ok).slice(0, 25);
+    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || (!!zid && p.zones.includes(zid))) && (isTemplate(ctx.world, p.building) || (!ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building))) && evaluate(ctx, p.when).ok).slice(0, 25);
     if (plans.length)
       out.push({
         type: 'row',
@@ -966,20 +1074,8 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
   const arrival = pm.arrival && ctx.now - pm.arrival.at < 120_000 ? pm.arrival : undefined;
   if (arrival) out.push({ type: 'container', accent, children: [text(arrival.text.slice(0, 1200))] });
   // Marche ou fouille en cours : on attend (les boutons sont grisés) ; sinon, le dernier résultat.
-  const busy = pm.busy;
-  // Attente finie mais pas encore réglée par l'horloge : les boutons redeviennent cliquables (le clic la règle d'abord).
-  const waiting = !!busy && busy.until > ctx.now;
-  if (busy) {
-    if (busy.until > ctx.now) {
-      env.wake(busy.until);
-      const total = Math.max(1, busy.until - busy.since);
-      const done = Math.min(10, Math.max(0, Math.round(((ctx.now - busy.since) / total) * 10)));
-      out.push({ type: 'container', accent, children: [text(`${busy.text}\n\`${'▰'.repeat(done)}${'▱'.repeat(10 - done)}\` encore **${fmt((busy.until - ctx.now) / 1000)}**`)] });
-    } else {
-      env.wake(ctx.now + 2000);
-      out.push({ type: 'container', accent, children: [text(`${busy.text.replace(/…$/, '')}… ✅`)] });
-    }
-  } else if (pm.result && ctx.now - pm.result.at < 90_000 && (!arrival || arrival.at !== pm.result.at)) out.push({ type: 'container', accent, children: [text(pm.result.text.slice(0, 1200))] });
+  const { rows: busyBox, waiting } = busyBanner(env, pm, accent, arrival?.at);
+  out.push(...busyBox);
 
   // 1. Où je suis : le lieu, la région, ce qu'il y a ici (lieu où entrer, passage, chantier).
   const head = [

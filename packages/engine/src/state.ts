@@ -350,16 +350,19 @@ export function syncStructure(world: WorldDef, state: WorldState): void {
   // États antérieurs à la phase 2 : champs ajoutés sans perte.
   for (const p of Object.values(state.players)) normalizePlayer(p);
   for (const v of world.variables) if (!(v.id in state.variables)) state.variables[v.id] = v.initial;
-  for (const b of world.buildings) {
-    for (const m of b.modules) {
-      const key = scopeKey(b.id, m.id);
-      if (m.type === 'inventory' && !state.inventories[key]) state.inventories[key] = { ...m.initial };
-      if (m.type === 'objective' && !state.objectives[key]) state.objectives[key] = { progress: {}, contributors: {} };
-      if (m.type === 'production') {
-        const current = state.stations[key] ?? [];
-        while (current.length < m.stationCount) current.push(null);
-        state.stations[key] = current;
-      }
+  for (const b of world.buildings) syncBuilding(b, state);
+}
+
+/** État de départ d'un bâtiment (réserves, objectifs, postes de production), sans rien écraser. */
+export function syncBuilding(b: WorldDef['buildings'][number], state: WorldState): void {
+  for (const m of b.modules) {
+    const key = scopeKey(b.id, m.id);
+    if (m.type === 'inventory' && !state.inventories[key]) state.inventories[key] = { ...m.initial };
+    if (m.type === 'objective' && !state.objectives[key]) state.objectives[key] = { progress: {}, contributors: {} };
+    if (m.type === 'production') {
+      const current = state.stations[key] ?? [];
+      while (current.length < m.stationCount) current.push(null);
+      state.stations[key] = current;
     }
   }
 }
@@ -412,7 +415,13 @@ export interface StallState {
 export type WalkPending =
   | { type: 'move'; to: TileKey }
   | { type: 'arrive'; to: TileKey; prefix?: string }
-  | { type: 'search'; tile: TileKey };
+  | { type: 'search'; tile: TileKey }
+  /** Récolte à la main sur un point de collecte. */
+  | { type: 'gather'; tile: TileKey }
+  /** Exploration d'un secret (galerie obscure…). */
+  | { type: 'secret'; tile: TileKey; secret: Id }
+  /** Retour d'expédition vers le point de départ. */
+  | { type: 'return'; to: TileKey };
 
 export interface PlayerMapState {
   /** Cases explorées (la case de départ y est d'office). */
@@ -445,12 +454,31 @@ export interface PlayerMapState {
   once?: string[];
   /** Dernier compte rendu d'expédition. */
   last?: { text: string; at: number };
+  /** Expédition en cours (menu Expéditions) : région de départ, point de départ, début. */
+  expedition?: { zone: Id; from: TileKey; since: number };
 }
 
 export interface WorldMapState {
   built?: Record<Id, { x: number; y: number; by: Id; at: number }>;
+  /** Instances des bâtiments reproductibles (modèle, nom, point de collecte) ; leur case est dans `built`. */
+  instances?: Record<Id, InstanceState>;
+  /** Compteur des identifiants d'instances (jamais réutilisés). */
+  instanceSeq?: number;
+  /** Points de collecte découverts (cachés ou dans les terres sauvages), par case : visibles de tous ensuite. */
+  spots?: Record<TileKey, { id: Id; name: string; by: Id; at: number; yield?: number }>;
+  /** Terres sauvages déjà vues : terrain de chaque case (le monde ne change plus une fois découvert). */
+  wild?: Record<TileKey, Id>;
   sites?: Record<TileKey, { plan: Id; progress: Record<Id, number>; by: Id; startedAt: number; contributors: Record<Id, number> }>;
   book?: BookEntry[];
+}
+
+export interface InstanceState {
+  template: Id;
+  name: string;
+  /** Point de collecte exploité (clé de case), s'il y en a un. */
+  spot?: string;
+  at: number;
+  by: Id;
 }
 
 export interface BookEntry {

@@ -10,13 +10,15 @@ import type { Action, Block, ButtonDef, CharacterDef, Id, Rule, ScreenDef, Sound
 import type { RButton, RContainer, RenderedMessage, RTopLevel } from './components.ts';
 import { DISCORD_LIMITS, countComponents, sanitizeRendered } from './components.ts';
 import { createInitialState, newPlayer, syncStructure, type SessionState, type WorldState } from './state.ts';
+import { adoptLegacy, instancesKey, instancesOf, isTemplate, materialize } from './instances.ts';
+import { bindWild } from './wild.ts';
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
 import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
 import { adminQuest, checkRoyal, dropExpiredQuest, questVisit } from './quests.ts';
 import { expireDiceDuels, incomingDiceDuel, rollingDiceDuel } from './diceduel.ts';
 import { expireTrades, incomingTrade } from './trade.ts';
-import { buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, settleWalk, zoneDenied, type ModalRequest } from './map.ts';
+import { finishBuilding, buildingZone, isProximityBuilding, isUnbuilt, nearBuildings, placePlayer, playerZone, settleWalk, zoneDenied, type ModalRequest } from './map.ts';
 import { expireDuels } from './combat.ts';
 import { isOpen, postContract, tickContracts } from './contracts.ts';
 import { tickAds } from './ads.ts';
@@ -86,20 +88,41 @@ const SEP = '|';
 export class Engine {
   /** Corrections faites par le filet de sécurité Discord (les tests vérifient qu'il n'y en a aucune). */
   static discordFixes: string[] = [];
-  readonly world: WorldDef;
+  /** Monde publié (les modèles), et monde matérialisé (avec une définition par instance construite). */
+  private readonly base: WorldDef;
+  private runtime: WorldDef;
+  private readonly instanceDefs = new Map<Id, BuildingDef>();
+  private instancesSig = '';
   private state: WorldState;
   private readonly now: () => number;
   private readonly random: () => number;
   private readonly newId: () => string;
 
   constructor(world: WorldDef, state?: WorldState, opts: EngineOptions = {}) {
-    this.world = world;
+    this.base = world;
+    this.runtime = world;
     this.state = state ? structuredClone(state) : createInitialState(world);
-    syncStructure(world, this.state);
+    adoptLegacy(world, this.state);
+    this.syncInstances();
+    bindWild(world.map, this.state);
+    syncStructure(this.world, this.state);
     for (const id of Object.keys(this.state.players)) if (isInternal(id)) delete this.state.players[id];
     this.now = opts.now ?? Date.now;
     this.random = opts.random ?? Math.random;
     this.newId = opts.newId ?? (() => globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 10));
+  }
+
+  /** Le monde tel que le jeu le voit : celui publié, plus les instances des bâtiments reproductibles. */
+  get world(): WorldDef {
+    return this.runtime;
+  }
+
+  /** Rematérialise les instances si elles ont changé (après chaque transaction). */
+  private syncInstances() {
+    const sig = instancesKey(this.state);
+    if (sig === this.instancesSig) return;
+    this.instancesSig = sig;
+    this.runtime = materialize(this.base, this.state, this.instanceDefs);
   }
 
   /** Copie sérialisable de l'état (à persister après chaque interaction). */
@@ -130,6 +153,8 @@ export class Engine {
     const result = fn(draft);
     draft.revision += 1;
     this.state = draft;
+    this.syncInstances();
+    bindWild(this.base.map, this.state);
     return result;
   }
 
@@ -326,15 +351,14 @@ export class Engine {
       const site = draft.map?.sites?.[k];
       if (!site) throw new RuleError('Pas de chantier sur cette case.');
       delete draft.map!.sites![k];
-      (draft.map!.built ??= {})[site.plan] = { x, y, by: site.by, at: this.now() };
-      const name = this.world.buildings.find((b) => b.id === site.plan)?.name ?? site.plan;
-      return {
-        summary: `Chantier terminé par le Studio : ${name}`,
-        events: [
-          { type: 'building.built', building: site.plan, x, y },
-          { type: 'announce', text: `🎉 **${name}** est construit ! Ses salons ouvrent.`, source: 'Carte' },
-        ] as EngineEvent[],
-      };
+      const plan = this.world.map?.plans?.find((p) => p.building === site.plan);
+      if (!plan) throw new RuleError('Plan inconnu.');
+      const ctx = this.ctx(draft, { id: '__studio__', player: site.by, building: this.world.buildings[0]?.id ?? '', screen: '', ui: {}, createdAt: this.now() } as SessionState);
+      draft.players[site.by] ??= newPlayer(this.world);
+      ctx.player = draft.players[site.by]!;
+      const built = finishBuilding(ctx, plan, { x, y }, site.by);
+      checkRoyal(ctx);
+      return { summary: `Chantier terminé par le Studio : ${built.name}`, events: ctx.events };
     });
   }
 
@@ -740,6 +764,8 @@ export class Engine {
     if (changed || ctx.events.length) {
       draft.revision += 1;
       this.state = draft;
+      this.syncInstances();
+      bindWild(this.base.map, this.state);
     }
     return ctx.events;
   }
@@ -920,11 +946,16 @@ export class Engine {
   characterLocation(id: Id): Id | undefined {
     const c = this.characters().find((x) => x.id === id);
     if (!c) return undefined;
-    if (!c.moves?.length) return c.home;
+    if (!c.moves?.length) return this.characterHome(c);
     const ctx = this.ctx(structuredClone(this.state), { id: '', player: '__pnj__', building: c.home, screen: '', ui: {}, createdAt: 0 });
     const move = c.moves.find((m) => evaluate(ctx, m.when).ok);
     // Un déplacement vers « nulle part » : le personnage s'en est allé.
-    return move ? move.building || undefined : c.home;
+    return move ? move.building || undefined : this.characterHome(c);
+  }
+
+  /** Chez soi : un personnage dont la maison est un modèle reproductible habite sa première instance construite. */
+  characterHome(c: CharacterDef): Id {
+    return isTemplate(this.base, c.home) ? instancesOf(this.state, c.home)[0] ?? c.home : c.home;
   }
 
   /** Répliques de vie qu'un personnage peut dire maintenant (selon leurs conditions). */
@@ -939,7 +970,7 @@ export class Engine {
   /** Personnages présents dans un bâtiment, ceux qui y habitent d'abord. */
   charactersIn(buildingId: Id): CharacterDef[] {
     const here = this.characters().filter((c) => this.characterLocation(c.id) === buildingId);
-    return [...here.filter((c) => c.home === buildingId), ...here.filter((c) => c.home !== buildingId)];
+    return [...here.filter((c) => this.characterHome(c) === buildingId), ...here.filter((c) => this.characterHome(c) !== buildingId)];
   }
 
   /** Ambiance actuelle d'un bâtiment (première ligne dont la condition est vraie). */
