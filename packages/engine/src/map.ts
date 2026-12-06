@@ -746,6 +746,7 @@ export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
   if (plan.zones?.length && !(zid && plan.zones.includes(zid))) throw new RuleError('Ce bâtiment se bâtit dans une autre région.');
   const can = evaluate(ctx, plan.when);
   if (!can.ok) throw new RuleError(`📜 Pas encore : ${can.reason}.`);
+  if (!planInHand(ctx, plan)) throw new RuleError(`📜 Il te faut ${itemName(ctx.world, plan.item!)} pour ouvrir ce chantier.`);
   if (info.building || info.site) throw new RuleError('Cet emplacement est déjà occupé.');
   const ws = (ctx.state.map ??= {});
   // Un bâtiment unique n'a qu'un chantier et qu'un exemplaire ; un modèle reproductible, autant que d'emplacements.
@@ -754,10 +755,17 @@ export function openSite(ctx: Ctx, t: TileRef, planId: Id): string {
     if (Object.values(ws.sites ?? {}).some((s) => s.plan === plan.building)) throw new RuleError('Un chantier pour ce bâtiment est déjà ouvert ailleurs.');
   }
   (ws.sites ??= {})[k] = { plan: plan.building, progress: {}, by: ctx.playerId, startedAt: ctx.now, contributors: {} };
+  // Le plan sert au chantier : il quitte le sac.
+  if (plan.item) applyAction(ctx, { type: 'item.take', item: plan.item, qty: 1 });
   questTag(ctx, 'map:site');
   const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
   ctx.events.push({ type: 'announce', text: `🏗️ Un chantier s’ouvre : **${name}** (${relative(ctx, t)}). Tout le monde peut y livrer des matériaux.`, source: 'Carte' });
-  return `🏗️ Chantier ouvert : **${name}**. Écris dans le Livre du village comment venir ici, pour que les autres t’aident.`;
+  return `🏗️ Chantier ouvert : **${name}**.${plan.item ? ` Tu as utilisé ${itemName(ctx.world, plan.item)}.` : ''} Tout le monde peut maintenant y livrer des matériaux.`;
+}
+
+/** Le joueur a-t-il le plan en main ? (PlanDef.item : le parchemin à avoir sur soi pour voir et ouvrir ce chantier.) */
+export function planInHand(ctx: Ctx, plan: PlanDef): boolean {
+  return !plan.item || (ctx.player.items[plan.item] ?? 0) > 0;
 }
 
 /**
@@ -1070,7 +1078,7 @@ export function buildRows(env: MapEnv, info: TileInfo, plan: PlanDef | undefined
   if (!info.building && !info.site) {
     const ws = ctx.state.map ?? {};
     const zid = zoneAt(m, info.x, info.y)?.id;
-    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || (!!zid && p.zones.includes(zid))) && (isTemplate(ctx.world, p.building) || (!ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building))) && evaluate(ctx, p.when).ok).slice(0, 25);
+    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || (!!zid && p.zones.includes(zid))) && (isTemplate(ctx.world, p.building) || (!ws.built?.[p.building] && !Object.values(ws.sites ?? {}).some((s) => s.plan === p.building))) && evaluate(ctx, p.when).ok && planInHand(ctx, p)).slice(0, 25);
     if (plans.length)
       out.push({
         type: 'row',

@@ -57,9 +57,12 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   assert.deepEqual(engine.nearOf('a').sort(), ['sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
   const a = new Player(engine, 'a', 'place', 'Alice');
   for (const b of ['Mes quêtes', 'Marché', 'Monnaie', '🎒 Mon inventaire']) assert.ok(a.buttons.includes(b), b);
-  const lots = a.options(/Lots à bâtir/);
-  assert.ok(lots.some((l) => l.label === 'Le terrain de la scierie' && /libre · Scierie/.test(l.description ?? '')));
-  assert.ok(lots.some((l) => l.label === 'Le terrain de la taverne' && /🔒 .*plan/.test(l.description ?? '')), 'la taverne attend son plan');
+  // Les lots n'apparaissent qu'avec le plan d'un bâtiment en main (ici, celui de la scierie).
+  assert.ok(!JSON.stringify(a.message).includes('Lots à bâtir'), 'sans plan, aucun lot proposé');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'parchemin-plan-scierie', qty: 1 }]);
+  const lots = a.refresh().options(/Lots à bâtir/);
+  assert.deepEqual(lots.map((l) => l.label), ['Le terrain de la scierie']);
+  assert.match(lots[0]!.description ?? '', /libre · Scierie/);
   assert.deepEqual(validateRendered(a.message), []);
   // À la Porte Ouest (en vocal) : le village et les lieux de l'Ouest ; l'expédition reste cachée.
   engine.arrive('a', 'sortie-ouest');
@@ -83,6 +86,7 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   engine.interact('a', h.refresh().selectId(/Livrer au chantier/), ['sac:buche']);
   const r = engine.interact('a', h.refresh().selectId(/Livrer au chantier/), ['sac:pierre']);
   assert.equal(r.events?.find((e) => e.type === 'building.built')?.building, 'camp~1');
+  assert.equal(engine.player('a')!.items['parchemin-plan-camp'] ?? 0, 0, 'le plan du camp a servi');
   assert.equal(engine.world.buildings.find((b) => b.id === 'camp~1')!.name, 'Camp de bûcherons — Forêt de chênes de l’Ouest');
   assert.ok(engine.nearOf('a').includes('camp~1'), 'le camp se voit depuis la forêt');
   // Dans le camp (en vocal) : son travail donne du chêne.
@@ -245,32 +249,53 @@ test('Royaume : sac de 60, achat refusé quand il est plein ; la Place s’amél
   assert.equal(engine.adminStock('place', 'reserve', 'buche', 500).match(/réserve : (\d+)/)?.[1], '150');
 });
 
-test('Royaume : plans et recettes à découvrir ; un plan lu profite à tout le Royaume, une recette à son lecteur ; le carnet les montre', () => {
+test('Royaume : un plan de bâtiment se garde dans le sac ; sans lui, le bâtiment n’apparaît pas ; ouvrir le chantier l’utilise', () => {
   const w = load();
-  assert.equal(w.knowledge!.filter((k) => k.kind === 'plan').length, 6);
+  assert.equal(w.knowledge!.filter((k) => k.kind === 'plan').length, 0, 'plus de plans à lire');
+  assert.ok(w.map!.plans!.every((p) => p.item === `parchemin-plan-${p.building}`), 'chaque bâtiment a son plan');
   const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
   for (const id of ['a', 'b']) engine.acceptOath(id);
-  // Le chantier du moulin est verrouillé tant que personne n'a trouvé son plan.
-  assert.equal(w.map!.plans!.find((p) => p.building === 'moulin')!.when?.type, 'knows');
-  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'parchemin-plan-moulin', qty: 1 }, { type: 'item.give', item: 'parchemin-rec-soupe', qty: 1 }]);
+  assert.equal(engine.player('a')!.items['parchemin-plan-camp'], 1, 'le serment donne le plan du camp');
+  // Sans plan du moulin : son terrain n'apparaît pas parmi les lots à bâtir.
+  const lotNames = (pl: Player) => {
+    try {
+      return pl.refresh().options(/Lots à bâtir/).map((o) => o.label);
+    } catch {
+      return [];
+    }
+  };
+  const b = new Player(engine, 'b', 'place', 'Bob');
+  assert.ok(!lotNames(b).includes('Le terrain du moulin'));
+  // Avec le plan : le terrain apparaît, on ouvre le chantier, et le plan quitte le sac.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'parchemin-plan-moulin', qty: 1 }]);
+  const a = new Player(engine, 'a', 'place', 'Alice');
+  const lot = a.options(/Lots à bâtir/).find((o) => o.label === 'Le terrain du moulin')!;
+  assert.match(lot.description ?? '', /libre · Moulin/);
+  a.choose(/Lots à bâtir/, lot.value);
+  const r = engine.interact('a', a.refresh().selectId(/Ouvrir un chantier ici/), ['moulin']);
+  assert.match(r.notice ?? '', /Chantier ouvert : \*\*Moulin\*\*\. Tu as utilisé .*Plan du moulin/);
+  assert.equal(engine.player('a')!.items['parchemin-plan-moulin'] ?? 0, 0);
+  // Bob voit maintenant le chantier (pour y livrer), même sans plan.
+  assert.ok(b.refresh().options(/Lots à bâtir/).some((o) => o.label === 'Le terrain du moulin' && /chantier en cours/.test(o.description ?? '')));
+  // Le colporteur vend les plans simples ; le codex dit à quoi sert un plan.
+  const shop = w.buildings.find((x) => x.id === 'place')!.modules.find((m) => m.type === 'shop' && m.id === 'colporteur') as { offers: { id: string }[] };
+  for (const id of ['camp', 'carriere', 'mine', 'ferme', 'foret', 'scierie', 'charpentier']) assert.ok(shop.offers.some((o) => o.id === `parchemin-plan-${id}`), id);
+  assert.ok(!shop.offers.some((o) => o.id === 'parchemin-plan-eglise'), 'les grands plans se trouvent');
+});
+
+test('Royaume : une recette se lit et profite à son lecteur ; le carnet la montre', () => {
+  const w = load();
+  const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
+  for (const id of ['a', 'b']) engine.acceptOath(id);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'parchemin-rec-soupe', qty: 1 }]);
   const a = new Player(engine, 'a', 'place', 'Alice');
   a.click('🎒 Mon inventaire');
-  a.choose(/Choisir un objet à consommer/, 'parchemin-plan-moulin');
-  a.click('Lire ce parchemin');
-  assert.match(a.text, /Plan découvert : \*\*🌀 Plan du moulin\*\* \(pour tout le Royaume\)/);
   a.choose(/Choisir un objet à consommer/, 'parchemin-rec-soupe');
   a.click('Lire ce parchemin');
-  assert.deepEqual(engine.snapshot().known, ['plan-moulin']);
   assert.deepEqual(engine.player('a')!.known, ['rec-soupe']);
   assert.equal(engine.player('b')!.known, undefined, 'la recette reste à Alice');
-  // Le carnet de Bob montre le plan (partagé) ; celui d'Alice aussi la soupe, avec ce qu'il faut et où.
-  const b = new Player(engine, 'b', 'place', 'Bob');
-  b.click('🎒 Mon inventaire').click('📚 Carnet de recettes');
-  assert.match(b.text, /Tu connais 1 recette ou plan sur 8/);
-  assert.match(b.text, /Ouvrir le chantier de Moulin/);
   a.click('📚 Carnet de recettes');
-  a.choose(/Ouvrir une autre page/, '1');
-  assert.match(a.text, /Cuire une soupe du marais[\s\S]*Il faut : .*2 🌿 Herbes[\s\S]*Moulin construit sur la carte/);
+  assert.match(a.text, /Tu connais 1 recette ou plan sur 2/);
   assert.deepEqual(validateRendered(a.message), []);
 });
 

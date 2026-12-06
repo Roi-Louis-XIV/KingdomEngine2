@@ -691,6 +691,11 @@ export interface PlanDef {
   atSpots?: boolean;
   /** Emplacements réservés (lots du village prédéfini) : seulement sur ces cases, quel que soit le terrain. */
   at?: TileRef[];
+  /**
+   * Le plan à avoir dans son sac (un parchemin) : sans lui, le bâtiment n'apparaît pas parmi ceux qu'on peut bâtir ;
+   * ouvrir le chantier l'utilise (un exemplaire retiré du sac).
+   */
+  item?: Id;
 }
 
 /** Créature combattue au tour par tour (loup, brigand…). */

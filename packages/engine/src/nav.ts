@@ -23,6 +23,7 @@ import {
   buildingTile,
   busyBanner,
   canPlanHere,
+  planInHand,
   deliverSite,
   fmt,
   isUnbuilt,
@@ -250,7 +251,8 @@ function villageLots(ctx: Ctx, z: ZoneDef): { key: string; label: string; descri
       out.push({ key: info.key, label: t.name ?? info.terrain.name, description: `chantier en cours : ${name}`, site: true });
       continue;
     }
-    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || p.zones.includes(z.id)));
+    // Sans le plan en main, le bâtiment n'apparaît pas (PlanDef.item).
+    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && (!p.zones?.length || p.zones.includes(z.id)) && planInHand(ctx, p));
     if (!plans.length) continue;
     const open = plans.filter((p) => evaluate(ctx, p.when).ok);
     const names = plans.map((p) => ctx.world.buildings.find((b) => b.id === p.building)?.name ?? p.building).join(', ');
@@ -272,9 +274,10 @@ function lotPanel(env: MapEnv, key: string, accent?: number, noBack = false): RT
     const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
     lines.push('', `🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`));
   } else {
-    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info));
+    const plans = (m.plans ?? []).filter((p) => canPlanHere(ctx, p, info) && planInHand(ctx, p));
     const open = plans.filter((p) => evaluate(ctx, p.when).ok);
     if (open.length) lines.push('📐 Un emplacement libre. Ouvre un chantier : tout le monde pourra y livrer.');
+    else if (!plans.length) lines.push('📐 Un emplacement libre. Il te faut le plan d’un bâtiment pour y ouvrir un chantier.');
     for (const p of plans.filter((x) => !open.includes(x))) lines.push(`🔒 **${ctx.world.buildings.find((b) => b.id === p.building)?.name ?? p.building}** : ${evaluate(ctx, p.when).reason}.`);
   }
   const box: RContainer = { type: 'container', accent, children: [text(lines.join('\n'))] };

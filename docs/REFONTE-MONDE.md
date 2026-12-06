@@ -312,3 +312,41 @@ Les quêtes sont confiées par les habitants (Maëlis, Sylvain, Roland, Agathe, 
 Un test vérifie que chaque quête vise un lieu, un travail ou une expédition qui existe.
 
 **Récompense dans l'inventaire** (même soir) : une quête terminée ne donne plus sa récompense en silence. Le joueur est prévenu (« 🏆 Quête terminée… va récupérer ta récompense dans 🎒 Mon inventaire »). Dans « Mon inventaire », depuis n'importe quel salon, il voit alors la quête terminée, ce qu'elle rapporte et un bouton **🎁 Récupérer ma récompense**. Une fois qu'il a cliqué, la fiche affiche en tête ce qu'il a gagné (« Tu as gagné : 💰 +60 écus · ⭐ +50 XP · 🩶 Minerai d'argent ×2 »). Sa part des quêtes du Royaume accomplies se récupère au même endroit. Le panneau des quêtes rend aussi la récompense. Réglage générique : `quests.claimInInventory`, une case dans Studio › Quêtes.
+
+## 12. Les plans de bâtiments se gardent dans le sac (6 décembre au soir)
+
+Chaque bâtiment a maintenant son **plan**, un parchemin à avoir dans son sac :
+- **sans le plan**, le bâtiment n'apparaît pas parmi ceux qu'on peut bâtir : ni dans les lots de la Place, ni dans le menu « Ouvrir un chantier ici » d'un lieu ;
+- **ouvrir le chantier utilise le plan**, qui quitte le sac (« Tu as utilisé le Plan du moulin ») ;
+- **un chantier ouvert reste visible pour tous** : tout le monde peut y livrer, même sans plan.
+
+Les plans ne s'apprennent plus pour tout le Royaume : il faut un plan par bâtiment construit, donc un par camp, par mine, etc.
+
+**Où trouver les plans**
+
+| Plan | Où |
+|---|---|
+| Camp de bûcherons | Donné au serment ; colporteur, 60 écus |
+| Carrière | Colporteur, 60 écus |
+| Mine | Colporteur, 90 écus |
+| Ferme, maison forestière | Colporteur, 120 écus |
+| Scierie | Colporteur, 180 écus |
+| Atelier du charpentier | Colporteur, 220 écus (il faut aussi la scierie construite) |
+| Forge | Le campement des mineurs, 40 % de chances ; fouilles des collines |
+| Port de pêche | L'épave de la crique, 45 % ; fouilles au bord de l'eau |
+| Pont | Les marais salants, 40 % |
+| Taverne | La caravane perdue, 40 % |
+| Moulin | Le chêne millénaire, 40 % ; ruines oubliées |
+| Église | L'ancien fort, 25 % ; crypte des ruines |
+
+La réserve du colporteur démarre avec 40 plans de camp, 40 de carrière, 30 de mine, 20 de ferme, 20 de maison forestière, 6 de scierie et 6 d'atelier du charpentier. Elle ne se remplit pas d'elle-même.
+
+Les parchemins de plan déjà trouvés deviennent des plans à garder : on ne les lit plus. Les recettes, elles, se lisent toujours et profitent à leur lecteur.
+
+Réglage générique : `PlanDef.item`, le champ « Plan à avoir dans son sac » de chaque plan dans Studio › Carte.
+
+**À valider** :
+- les prix ;
+- les stocks du colporteur et leur réapprovisionnement ;
+- les chances de trouver les grands plans ;
+- le plan du camp offert au serment.

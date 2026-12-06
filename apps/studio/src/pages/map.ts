@@ -1039,6 +1039,7 @@ function planEditor(w: WorldDef, m: MapDef, p: PlanDef, changed: () => void, rem
       'div',
       { class: 'form' },
       selectField('Bâtiment construit', p.building, w.buildings.filter((x) => x.id === p.building || (!m.plans?.some((pp) => pp.building === x.id) && !m.tiles?.some((t) => t.building === x.id))).map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}` })), (v) => ((p.building = v), changed())),
+      selectField('Plan à avoir dans son sac (utilisé à l’ouverture du chantier ; sans lui, le bâtiment n’apparaît pas)', p.item ?? '', [{ value: '', label: '— aucun : tout le monde le voit —' }, ...w.items.map((x) => ({ value: x.id, label: `${x.emoji ?? ''} ${x.name}` }))], (v) => ((p.item = v || undefined), changed())),
       h('p', { class: 'muted small' }, b?.repeatable ? '🔁 Bâtiment reproductible (page Bâtiments) : chaque chantier achevé crée un nouvel exemplaire indépendant.' : '1️⃣ Bâtiment unique : un seul exemplaire dans le monde (à cocher « reproductible » dans la page Bâtiments pour en bâtir plusieurs).'),
       h(
         'div',

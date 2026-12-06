@@ -1465,108 +1465,6 @@
       }
     },
     {
-      "id": "parchemin-plan-moulin",
-      "name": "Plan du moulin",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan du moulin.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-moulin"
-          }
-        ]
-      }
-    },
-    {
-      "id": "parchemin-plan-forge",
-      "name": "Plan de la forge",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan de la forge.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-forge"
-          }
-        ]
-      }
-    },
-    {
-      "id": "parchemin-plan-taverne",
-      "name": "Plan de la taverne",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan de la taverne.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-taverne"
-          }
-        ]
-      }
-    },
-    {
-      "id": "parchemin-plan-port",
-      "name": "Plan du port de pêche",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan du port de pêche.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-port"
-          }
-        ]
-      }
-    },
-    {
-      "id": "parchemin-plan-pont",
-      "name": "Plan du pont",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan du pont.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-pont"
-          }
-        ]
-      }
-    },
-    {
-      "id": "parchemin-plan-eglise",
-      "name": "Plan de l’église",
-      "emoji": "📜",
-      "category": "Parchemins",
-      "description": "À lire pour apprendre : Plan de l’église.",
-      "baseValue": 15,
-      "bulk": 0,
-      "consumable": {
-        "effects": [
-          {
-            "type": "knowledge.learn",
-            "knowledge": "plan-eglise"
-          }
-        ]
-      }
-    },
-    {
       "id": "parchemin-rec-soupe",
       "name": "Recette : Soupe du marais",
       "emoji": "📜",
@@ -1599,6 +1497,123 @@
           }
         ]
       }
+    },
+    {
+      "id": "parchemin-plan-camp",
+      "name": "Plan du camp de bûcherons",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Un abri, un billot et une cabane à outils. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 20,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-carriere",
+      "name": "Plan de la carrière",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Des gradins taillés dans la roche et un treuil. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 20,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-mine",
+      "name": "Plan de la mine",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Une galerie étayée, des rails et un puits d’aération. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 30,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-ferme",
+      "name": "Plan de la ferme",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Une grange, un poulailler et des champs clos. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 40,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-foret",
+      "name": "Plan de la maison forestière",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "La cabane du garde, ses pépinières et ses ruches. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 40,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-scierie",
+      "name": "Plan de la scierie",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Une roue, une grande scie et un hangar à planches. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 60,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-charpentier",
+      "name": "Plan de l’atelier du charpentier",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Des établis, un tour et une cour pour les charrettes. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 75,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-forge",
+      "name": "Plan de la forge",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Le foyer, le soufflet, l’enclume. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 100,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-moulin",
+      "name": "Plan du moulin",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Les ailes, la meule, le grenier. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 100,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-port",
+      "name": "Plan du port de pêche",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Un ponton sur pilotis et des séchoirs à filets. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 100,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-pont",
+      "name": "Plan du pont",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Des piles de pierre et un tablier de planches. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 120,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-taverne",
+      "name": "Plan de la taverne",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Une grande salle, une cave, un comptoir. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 120,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-eglise",
+      "name": "Plan de l’église",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Le grand œuvre : nef, clocher et vitraux. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 250,
+      "bulk": 0
     }
   ],
   "modifiers": [
@@ -5878,58 +5893,15 @@
         "type": "item.give",
         "item": "pain",
         "qty": 3
+      },
+      {
+        "type": "item.give",
+        "item": "parchemin-plan-camp",
+        "qty": 1
       }
     ]
   },
   "knowledge": [
-    {
-      "id": "plan-moulin",
-      "name": "Plan du moulin",
-      "emoji": "🌀",
-      "kind": "plan",
-      "shared": true,
-      "description": "Les ailes, la meule, le grenier : de quoi bâtir un moulin."
-    },
-    {
-      "id": "plan-forge",
-      "name": "Plan de la forge",
-      "emoji": "🔨",
-      "kind": "plan",
-      "shared": true,
-      "description": "Le foyer, le soufflet, l’enclume : de quoi bâtir une forge."
-    },
-    {
-      "id": "plan-taverne",
-      "name": "Plan de la taverne",
-      "emoji": "🍺",
-      "kind": "plan",
-      "shared": true,
-      "description": "Une grande salle, une cave, un comptoir."
-    },
-    {
-      "id": "plan-port",
-      "name": "Plan du port de pêche",
-      "emoji": "⚓",
-      "kind": "plan",
-      "shared": true,
-      "description": "Un ponton sur pilotis et des séchoirs à filets."
-    },
-    {
-      "id": "plan-pont",
-      "name": "Plan du pont",
-      "emoji": "🌉",
-      "kind": "plan",
-      "shared": true,
-      "description": "Des piles de pierre et un tablier de planches."
-    },
-    {
-      "id": "plan-eglise",
-      "name": "Plan de l’église",
-      "emoji": "⛪",
-      "kind": "plan",
-      "shared": true,
-      "description": "Le grand œuvre : nef, clocher et vitraux."
-    },
     {
       "id": "rec-soupe",
       "name": "Soupe du marais",
@@ -7329,7 +7301,8 @@
             "stat": "xp",
             "amount": 15
           }
-        ]
+        ],
+        "item": "parchemin-plan-camp"
       },
       {
         "building": "mine",
@@ -7345,7 +7318,8 @@
             "stat": "xp",
             "amount": 15
           }
-        ]
+        ],
+        "item": "parchemin-plan-mine"
       },
       {
         "building": "carriere",
@@ -7361,7 +7335,8 @@
             "stat": "xp",
             "amount": 15
           }
-        ]
+        ],
+        "item": "parchemin-plan-carriere"
       },
       {
         "building": "foret",
@@ -7377,7 +7352,8 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "item": "parchemin-plan-foret"
       },
       {
         "building": "ferme",
@@ -7394,7 +7370,8 @@
             "stat": "xp",
             "amount": 25
           }
-        ]
+        ],
+        "item": "parchemin-plan-ferme"
       },
       {
         "building": "scierie",
@@ -7415,7 +7392,8 @@
             "stat": "xp",
             "amount": 30
           }
-        ]
+        ],
+        "item": "parchemin-plan-scierie"
       },
       {
         "building": "charpentier",
@@ -7441,7 +7419,8 @@
         "when": {
           "type": "built",
           "building": "scierie"
-        }
+        },
+        "item": "parchemin-plan-charpentier"
       },
       {
         "building": "forge",
@@ -7464,10 +7443,7 @@
             "amount": 50
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-forge"
-        }
+        "item": "parchemin-plan-forge"
       },
       {
         "building": "moulin",
@@ -7490,10 +7466,7 @@
             "amount": 50
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-moulin"
-        }
+        "item": "parchemin-plan-moulin"
       },
       {
         "building": "port",
@@ -7511,10 +7484,7 @@
             "amount": 50
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-port"
-        }
+        "item": "parchemin-plan-port"
       },
       {
         "building": "pont",
@@ -7537,10 +7507,7 @@
             "amount": 60
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-pont"
-        }
+        "item": "parchemin-plan-pont"
       },
       {
         "building": "taverne",
@@ -7563,10 +7530,7 @@
             "amount": 60
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-taverne"
-        }
+        "item": "parchemin-plan-taverne"
       },
       {
         "building": "eglise",
@@ -7590,10 +7554,7 @@
             "amount": 150
           }
         ],
-        "when": {
-          "type": "knows",
-          "knowledge": "plan-eglise"
-        }
+        "item": "parchemin-plan-eglise"
       }
     ],
     "spots": [
@@ -9630,6 +9591,12 @@
               "chance": 60,
               "min": 2,
               "max": 4
+            },
+            {
+              "item": "parchemin-plan-forge",
+              "chance": 40,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -9875,6 +9842,12 @@
               "chance": 50,
               "min": 1,
               "max": 2
+            },
+            {
+              "item": "parchemin-plan-port",
+              "chance": 45,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -9973,6 +9946,12 @@
             {
               "item": "gemme",
               "chance": 15,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-pont",
+              "chance": 40,
               "min": 1,
               "max": 1
             }
@@ -10077,6 +10056,12 @@
             {
               "item": "carte_tresor",
               "chance": 25,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-taverne",
+              "chance": 40,
               "min": 1,
               "max": 1
             }
@@ -10303,6 +10288,12 @@
               "chance": 50,
               "min": 2,
               "max": 4
+            },
+            {
+              "item": "parchemin-plan-moulin",
+              "chance": 40,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -10542,7 +10533,14 @@
             "briquet": 5,
             "blason": 10,
             "banniere": 5,
-            "statue": 2
+            "statue": 2,
+            "parchemin-plan-camp": 40,
+            "parchemin-plan-carriere": 40,
+            "parchemin-plan-mine": 30,
+            "parchemin-plan-ferme": 20,
+            "parchemin-plan-foret": 20,
+            "parchemin-plan-scierie": 6,
+            "parchemin-plan-charpentier": 6
           },
           "targets": {
             "buche": 60,
@@ -10677,6 +10675,97 @@
               "effects": [],
               "takeaway": {
                 "item": "planche",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-camp",
+              "name": "Plan du camp de bûcherons",
+              "emoji": "🪓",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-camp",
+              "price": 60,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-camp",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-carriere",
+              "name": "Plan de la carrière",
+              "emoji": "🪨",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-carriere",
+              "price": 60,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-carriere",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-mine",
+              "name": "Plan de la mine",
+              "emoji": "⛏️",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-mine",
+              "price": 90,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-mine",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-ferme",
+              "name": "Plan de la ferme",
+              "emoji": "🌾",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-ferme",
+              "price": 120,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-ferme",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-foret",
+              "name": "Plan de la maison forestière",
+              "emoji": "🌳",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-foret",
+              "price": 120,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-foret",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-scierie",
+              "name": "Plan de la scierie",
+              "emoji": "🪚",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-scierie",
+              "price": 180,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-scierie",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-charpentier",
+              "name": "Plan de l’atelier du charpentier",
+              "emoji": "🛠️",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-charpentier",
+              "price": 220,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-charpentier",
                 "surcharge": 0
               }
             },

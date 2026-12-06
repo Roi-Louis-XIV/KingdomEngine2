@@ -125,21 +125,35 @@ const items = [
   { id: 'briquet', name: 'Briquet à silex', emoji: '🪨', category: 'Expédition', description: 'Pour allumer une torche, même sous terre.', baseValue: 30, tool: { maxDurability: 10 } },
 ];
 
-// Recettes et plans à découvrir (Louis, 4 décembre : pendant la bêta, personne ne savait comment fabriquer certains
-// objets). Chacun s'apprend en lisant un parchemin trouvé en fouillant (surtout dans les ruines). Les plans sont
-// appris pour tout le Royaume ; les recettes, par chacun.
+// Recettes à découvrir (Louis, 4 décembre : pendant la bêta, personne ne savait comment fabriquer certains objets).
+// Chacune s'apprend en lisant un parchemin trouvé en fouillant (surtout dans les ruines).
 const knowledge = [
-  { id: 'plan-moulin', name: 'Plan du moulin', emoji: '🌀', kind: 'plan', shared: true, description: 'Les ailes, la meule, le grenier : de quoi bâtir un moulin.' },
-  { id: 'plan-forge', name: 'Plan de la forge', emoji: '🔨', kind: 'plan', shared: true, description: 'Le foyer, le soufflet, l’enclume : de quoi bâtir une forge.' },
-  { id: 'plan-taverne', name: 'Plan de la taverne', emoji: '🍺', kind: 'plan', shared: true, description: 'Une grande salle, une cave, un comptoir.' },
-  { id: 'plan-port', name: 'Plan du port de pêche', emoji: '⚓', kind: 'plan', shared: true, description: 'Un ponton sur pilotis et des séchoirs à filets.' },
-  { id: 'plan-pont', name: 'Plan du pont', emoji: '🌉', kind: 'plan', shared: true, description: 'Des piles de pierre et un tablier de planches.' },
-  { id: 'plan-eglise', name: 'Plan de l’église', emoji: '⛪', kind: 'plan', shared: true, description: 'Le grand œuvre : nef, clocher et vitraux.' },
   { id: 'rec-soupe', name: 'Soupe du marais', emoji: '🥣', kind: 'recette', description: 'Herbes, champignons et poisson : la soupe qui redonne des forces.' },
   { id: 'rec-corde', name: 'Corde tressée', emoji: '🪢', kind: 'recette', description: 'Tresser des herbes solides, renforcées d’une plume.' },
 ];
 const parchemin = (k) => ({ id: `parchemin-${k.id}`, name: k.kind === 'plan' ? k.name : `Recette : ${k.name}`, emoji: '📜', category: 'Parchemins', description: `À lire pour apprendre : ${k.name}.`, baseValue: 15, bulk: 0, consumable: { effects: [{ type: 'knowledge.learn', knowledge: k.id }] } });
 items.push(...knowledge.map(parchemin));
+
+// Plans de bâtiments (Louis, 6 décembre au soir) : un parchemin à avoir sur soi. Sans lui, le bâtiment n'apparaît pas
+// parmi ceux qu'on peut bâtir ; ouvrir le chantier l'utilise. Les plans simples se vendent chez le colporteur, les
+// autres se trouvent (expéditions, ruines, fouilles).
+const PLAN_ITEMS = [
+  ['camp', 'Plan du camp de bûcherons', 'Un abri, un billot et une cabane à outils.', 20],
+  ['carriere', 'Plan de la carrière', 'Des gradins taillés dans la roche et un treuil.', 20],
+  ['mine', 'Plan de la mine', 'Une galerie étayée, des rails et un puits d’aération.', 30],
+  ['ferme', 'Plan de la ferme', 'Une grange, un poulailler et des champs clos.', 40],
+  ['foret', 'Plan de la maison forestière', 'La cabane du garde, ses pépinières et ses ruches.', 40],
+  ['scierie', 'Plan de la scierie', 'Une roue, une grande scie et un hangar à planches.', 60],
+  ['charpentier', 'Plan de l’atelier du charpentier', 'Des établis, un tour et une cour pour les charrettes.', 75],
+  ['forge', 'Plan de la forge', 'Le foyer, le soufflet, l’enclume.', 100],
+  ['moulin', 'Plan du moulin', 'Les ailes, la meule, le grenier.', 100],
+  ['port', 'Plan du port de pêche', 'Un ponton sur pilotis et des séchoirs à filets.', 100],
+  ['pont', 'Plan du pont', 'Des piles de pierre et un tablier de planches.', 120],
+  ['taverne', 'Plan de la taverne', 'Une grande salle, une cave, un comptoir.', 120],
+  ['eglise', 'Plan de l’église', 'Le grand œuvre : nef, clocher et vitraux.', 250],
+];
+const planItem = (b) => `parchemin-plan-${b}`;
+items.push(...PLAN_ITEMS.map(([b, name, description, baseValue]) => ({ id: planItem(b), name, emoji: '📜', category: 'Plans', description: `${description} À avoir sur soi pour ouvrir le chantier : il est utilisé.`, baseValue, bulk: 0 })));
 const knows = (id) => ({ type: 'knows', knowledge: id });
 
 const jobs = [
@@ -783,7 +797,7 @@ const place = {
     // La Monnaie royale : le métal à frapper (world.economy.mint).
     { type: 'inventory', id: 'coffre', name: 'Coffre de la Monnaie', emoji: '⚒️', max: 400, initial: { lingot: 20, minerai: 30 }, targets: { minerai_cuivre: 60, minerai_etain: 60, minerai: 90, lingot: 30, minerai_argent: 30, minerai_or: 15 } },
     { type: 'contracts', id: 'commandes-monnaie', name: 'Commandes de la Monnaie', emoji: '⚒️', inventory: 'coffre', currency: 'ecus', batch: 20, maxOpen: 4, bonusPercent: 25, holdMinutes: 120, expireHours: 48 },
-    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, briquet: 5, blason: 10, banniere: 5, statue: 2 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
+    { type: 'inventory', id: 'reserve', name: 'Réserve du village', emoji: '📦', max: 80, initial: { pain: 30, corde: 4, buche: 20, pierre: 20, sac: 3, briquet: 5, blason: 10, banniere: 5, statue: 2, [planItem('camp')]: 40, [planItem('carriere')]: 40, [planItem('mine')]: 30, [planItem('ferme')]: 20, [planItem('foret')]: 20, [planItem('scierie')]: 6, [planItem('charpentier')]: 6 }, targets: { buche: 60, pierre: 60, minerai: 30, gerbe: 40, herbes: 30, champignon: 30, baies: 30, poisson: 30, plume: 20, planche: 40, lingot: 20, piece: 10, gemme: 5, pain: 40, corde: 10 } },
     {
       type: 'shop',
       id: 'colporteur',
@@ -800,6 +814,7 @@ const place = {
         { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Matériaux', stockItem: 'buche', price: 4, effects: [], takeaway: { item: 'buche', surcharge: 0 } },
         { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Matériaux', stockItem: 'pierre', price: 4, effects: [], takeaway: { item: 'pierre', surcharge: 0 } },
         { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux', stockItem: 'planche', price: 8, effects: [], takeaway: { item: 'planche', surcharge: 0 } },
+        ...[['camp', 60, '🪓'], ['carriere', 60, '🪨'], ['mine', 90, '⛏️'], ['ferme', 120, '🌾'], ['foret', 120, '🌳'], ['scierie', 180, '🪚'], ['charpentier', 220, '🛠️']].map(([b, price, emoji]) => ({ id: planItem(b), name: PLAN_ITEMS.find((x) => x[0] === b)[1], emoji, category: 'Plans', stockItem: planItem(b), price, effects: [], takeaway: { item: planItem(b), surcharge: 0 } })),
         { id: 'blason', name: 'Blason familial', emoji: '🛡️', category: 'Prestige', stockItem: 'blason', price: 2000, effects: [], takeaway: { item: 'blason', surcharge: 0 } },
         { id: 'banniere', name: 'Bannière brodée', emoji: '🚩', category: 'Prestige', stockItem: 'banniere', price: 5000, effects: [], takeaway: { item: 'banniere', surcharge: 0 } },
         { id: 'statue', name: 'Statue à ton effigie', emoji: '🗿', category: 'Prestige', stockItem: 'statue', price: 20000, effects: [], takeaway: { item: 'statue', surcharge: 0 } },
@@ -996,22 +1011,22 @@ const withAudio = (b) => {
 const lot = (x, y) => [{ x, y }];
 const plans = [
   // Bon marché : les matières premières, sur les points de collecte.
-  { building: 'camp', terrains: [], atSpots: true, costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)] },
-  { building: 'mine', terrains: [], atSpots: true, costs: { buche: 8, pierre: 3 }, onBuilt: [xp(15)] },
-  { building: 'carriere', terrains: [], atSpots: true, costs: { buche: 8, pierre: 2 }, onBuilt: [xp(15)] },
+  { building: 'camp', terrains: [], atSpots: true, costs: { buche: 6, pierre: 2 }, onBuilt: [xp(15)], item: planItem('camp') },
+  { building: 'mine', terrains: [], atSpots: true, costs: { buche: 8, pierre: 3 }, onBuilt: [xp(15)], item: planItem('mine') },
+  { building: 'carriere', terrains: [], atSpots: true, costs: { buche: 8, pierre: 2 }, onBuilt: [xp(15)], item: planItem('carriere') },
   // Premier palier : quelques dizaines de matériaux.
-  { building: 'foret', terrains: [], atSpots: true, costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)] },
-  { building: 'ferme', terrains: [], atSpots: true, costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)] },
-  { building: 'scierie', terrains: [], at: lot(9, 11), costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)] },
-  { building: 'charpentier', terrains: [], at: lot(11, 11), costs: { buche: 50, planche: 30, pierre: 20 }, onBuilt: [xp(40)], when: { type: 'built', building: 'scierie' } },
+  { building: 'foret', terrains: [], atSpots: true, costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)], item: planItem('foret') },
+  { building: 'ferme', terrains: [], atSpots: true, costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)], item: planItem('ferme') },
+  { building: 'scierie', terrains: [], at: lot(9, 11), costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)], item: planItem('scierie') },
+  { building: 'charpentier', terrains: [], at: lot(11, 11), costs: { buche: 50, planche: 30, pierre: 20 }, onBuilt: [xp(40)], when: { type: 'built', building: 'scierie' }, item: planItem('charpentier') },
   // Deuxième palier : planches, minerai, et le plan à trouver.
-  { building: 'forge', terrains: [], at: lot(11, 9), costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], when: knows('plan-forge') },
-  { building: 'moulin', terrains: [], at: lot(8, 8), costs: { planche: 60, pierre: 80, gerbe: 30 }, onBuilt: [xp(50)], when: knows('plan-moulin') },
-  { building: 'port', terrains: [], atSpots: true, costs: { planche: 70, buche: 60, corde: 3 }, onBuilt: [xp(50)], when: knows('plan-port') },
-  { building: 'pont', terrains: [], at: lot(8, 18), costs: { planche: 80, pierre: 100, corde: 4 }, onBuilt: [xp(60)], when: knows('plan-pont') },
-  { building: 'taverne', terrains: [], at: lot(9, 9), costs: { planche: 100, pierre: 80, buche: 60 }, onBuilt: [xp(60)], when: knows('plan-taverne') },
+  { building: 'forge', terrains: [], at: lot(11, 9), costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], item: planItem('forge') },
+  { building: 'moulin', terrains: [], at: lot(8, 8), costs: { planche: 60, pierre: 80, gerbe: 30 }, onBuilt: [xp(50)], item: planItem('moulin') },
+  { building: 'port', terrains: [], atSpots: true, costs: { planche: 70, buche: 60, corde: 3 }, onBuilt: [xp(50)], item: planItem('port') },
+  { building: 'pont', terrains: [], at: lot(8, 18), costs: { planche: 80, pierre: 100, corde: 4 }, onBuilt: [xp(60)], item: planItem('pont') },
+  { building: 'taverne', terrains: [], at: lot(9, 9), costs: { planche: 100, pierre: 80, buche: 60 }, onBuilt: [xp(60)], item: planItem('taverne') },
   // Le grand œuvre.
-  { building: 'eglise', terrains: [], at: lot(10, 8), costs: { pierre: 300, planche: 200, lingot: 20, gemme: 3 }, onBuilt: [xp(150)], when: knows('plan-eglise') },
+  { building: 'eglise', terrains: [], at: lot(10, 8), costs: { pierre: 300, planche: 200, lingot: 20, gemme: 3 }, onBuilt: [xp(150)], item: planItem('eglise') },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1154,7 +1169,7 @@ const world = {
     buttonEmoji: '✋',
     roleName: '🛡️ Habitant du Royaume',
     confirmation: '✋ **Serment prêté !** Rejoins le salon vocal de la **Place du village**, puis 🧭 **Explorer** : le Royaume ne demande qu’à grandir.',
-    actions: [stat('ecus', 50), give('pain', 3)],
+    actions: [stat('ecus', 50), give('pain', 3), give(planItem('camp'))],
   },
   knowledge,
   // Économie de la Couronne (Louis, 4 décembre) : la Couronne est la banque. Elle frappe chaque jour selon les
@@ -1260,7 +1275,7 @@ const world = {
   world.map.expeditions = [
     // ── Nord ──
     exp('nord', 'nord-campement', 'Le campement des mineurs', '⛺', 'Au-delà des collines, les anciens mineurs avaient un camp. Personne n’y est retourné depuis l’hiver noir.', 'Retrouver le campement abandonné des mineurs, quelque part au nord.', { x: 10, y: -1 },
-      { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4)] },
+      { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4), loot(planItem('forge'), 40, 1)] },
       { vivres: 2, encounters: [
         enc('chevres', 'Des chèvres sauvages', '🐐', 18, 'Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.', [give('viande', 1)]),
         enc('prospecteur', 'Un vieux prospecteur', '🧔', 14, '« Le camp ? Plus au nord. Tiens, tu en auras besoin. » Il te tend une torche.', [give('torche', 1)]),
@@ -1274,20 +1289,20 @@ const world = {
       ] }),
     // ── Sud ──
     exp('sud', 'sud-epave', 'L’épave de la crique', '⚓', 'Les pêcheurs parlent d’un navire échoué dans une crique, au sud de la côte. Sa cale serait encore pleine.', 'Trouver l’épave échouée, au sud, le long de la côte.', { x: 6, y: 22 },
-      { x: 3, y: 28, name: 'L’épave de la crique', emoji: '🚢', text: 'La coque éventrée gît sur le sable. Dans la cale : des cordages, du bois, une bourse oubliée.', actions: [xp(40), give('corde', 2), give('planche', 10), stat('ecus', 30)], loot: [loot('carte_tresor', 40, 1), loot('bouteille_vin', 50, 1, 2)] },
+      { x: 3, y: 28, name: 'L’épave de la crique', emoji: '🚢', text: 'La coque éventrée gît sur le sable. Dans la cale : des cordages, du bois, une bourse oubliée.', actions: [xp(40), give('corde', 2), give('planche', 10), stat('ecus', 30)], loot: [loot('carte_tresor', 40, 1), loot('bouteille_vin', 50, 1, 2), loot(planItem('port'), 45, 1)] },
       { vivres: 2, encounters: [
         enc('pecheur', 'Un pêcheur solitaire', '🎣', 18, '« L’épave ? Suis la côte vers le sud. » Il partage sa pêche avec toi.', [give('poisson', 2)]),
         enc('maree', 'La marée monte', '🌊', 15, 'Les vagues te coupent la route ; tu fais un long détour par les rochers.', [energy(8)]),
       ] }),
     exp('sud', 'sud-marais', 'Les marais salants', '🐸', 'Au sud-est, une étendue d’eau et de roseaux où l’on se perd vite. Les herboristes y paient cher ce qu’on rapporte.', 'Traverser les marais jusqu’à la cabane des sauniers, loin au sud.', { x: 10, y: 21 },
-      { x: 14, y: 31, name: 'La cabane des sauniers', emoji: '🛖', text: 'Une cabane sur pilotis, abandonnée. Des herbes séchées pendent au plafond, des nasses pleines dans l’eau.', actions: [xp(70), give('herbes', 6), give('ecrevisses', 4)], loot: [loot('anguille', 70, 1, 2), loot('gemme', 15, 1)] },
+      { x: 14, y: 31, name: 'La cabane des sauniers', emoji: '🛖', text: 'Une cabane sur pilotis, abandonnée. Des herbes séchées pendent au plafond, des nasses pleines dans l’eau.', actions: [xp(70), give('herbes', 6), give('ecrevisses', 4)], loot: [loot('anguille', 70, 1, 2), loot('gemme', 15, 1), loot(planItem('pont'), 40, 1)] },
       { level: 2, vivres: 4, items: { corde: 1 }, encounters: [
         enc('sangsues', 'Des sangsues', '🩸', 20, 'Tu sors de l’eau couvert de sangsues. Beurk.', [energy(10)]),
         enc('feu-follet', 'Un feu follet', '✨', 12, 'Une lueur danse sur l’eau ; tu la suis… et trouves un éclat brillant dans la vase.', [give('eclat', 1)]),
       ] }),
     // ── Est ──
     exp('est', 'est-caravane', 'La caravane perdue', '🐪', 'Une caravane de marchands n’est jamais arrivée au village. Sa dernière halte était à l’est, dans les collines.', 'Retrouver la caravane perdue, à l’est, au-delà des collines.', { x: 22, y: 10 },
-      { x: 31, y: 12, name: 'La caravane perdue', emoji: '🐪', text: 'Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.', actions: [xp(50), give('epices', 4), stat('ecus', 40)], loot: [loot('banniere', 30, 1), loot('carte_tresor', 25, 1)] },
+      { x: 31, y: 12, name: 'La caravane perdue', emoji: '🐪', text: 'Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.', actions: [xp(50), give('epices', 4), stat('ecus', 40)], loot: [loot('banniere', 30, 1), loot('carte_tresor', 25, 1), loot(planItem('taverne'), 40, 1)] },
       { vivres: 3, encounters: [
         enc('marchand', 'Un marchand ambulant', '🧳', 16, 'Il a vu la caravane passer, il y a des semaines. Il t’offre une gourde d’eau.', [give('gourde_eau', 1)]),
         enc('poussiere', 'Une tempête de poussière', '🌪️', 16, 'Le sable te fouette le visage ; tu avances à l’aveugle.', [energy(10)]),
@@ -1300,7 +1315,7 @@ const world = {
       ] }),
     // ── Ouest ──
     exp('ouest', 'ouest-chene', 'Le chêne millénaire', '🌳', 'Au cœur des grandes forêts se dresse, dit-on, un chêne si vieux que le Royaume est né à son ombre.', 'Trouver le chêne millénaire, à l’ouest, au cœur des forêts.', { x: -1, y: 10 },
-      { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4)] },
+      { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4), loot(planItem('moulin'), 40, 1)] },
       { vivres: 2, encounters: [
         enc('biche', 'Une biche', '🦌', 16, 'Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.', [give('viande', 1)]),
         enc('ruche', 'Une ruche sauvage', '🐝', 14, 'Tu voles un rayon de miel… et quelques piqûres.', [give('miel', 1), energy(5)]),

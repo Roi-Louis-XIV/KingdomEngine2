@@ -117,7 +117,7 @@ function activityConditions(w: WorldDef, a: ActivityDef): string[] {
 /** Bâtiment à construire sur la carte : rappelé dans les conditions de ce qu'il abrite. */
 function builtCondition(w: WorldDef, b: BuildingDef): string[] {
   const plan = w.map?.plans?.find((p) => p.building === b.id);
-  return plan ? [`${b.name} construit sur la carte`, ...describeCondition(w, plan.when)] : [];
+  return plan ? [`${b.name} construit sur la carte`, ...(plan.item ? [`il faut ${itemLabel(w, plan.item)} pour ouvrir son chantier`] : []), ...describeCondition(w, plan.when)] : [];
 }
 
 /** D'où vient un objet. */
@@ -210,6 +210,7 @@ export function itemUses(w: WorldDef, item: Id): CodexEntry[] {
     });
   }
   for (const p of w.map?.plans ?? []) if (p.costs[item]) out.push({ where: name(w.buildings, p.building), how: `Construction (${p.costs[item]} demandés)`, conditions: describeCondition(w, p.when) });
+  for (const p of w.map?.plans ?? []) if (p.item === item) out.push({ where: name(w.buildings, p.building), how: 'Plan : ouvrir son chantier (il est utilisé)', conditions: describeCondition(w, p.when) });
   for (const p of w.map?.passages ?? []) if (JSON.stringify(p.requires ?? {}).includes(`"${item}"`)) out.push({ where: `${p.emoji ?? '🚪'} ${p.name} (carte)`, how: 'Nécessaire pour passer', conditions: [] });
   for (const q of w.quests?.quests ?? []) for (const s of q.steps) if (s.kind === 'deliver' && s.item === item) out.push({ where: '📜 Quêtes', how: `À livrer pour « ${q.name} » (${s.qty})`, conditions: [] });
   return out;
