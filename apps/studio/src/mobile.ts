@@ -1,6 +1,6 @@
 /**
  * Studio mobile : une vue épurée pour superviser depuis un téléphone.
- * Trois onglets (Accueil, En direct, Joueurs), en lecture seule — sauf le pilotage des événements
+ * Onglets Accueil, En direct, Joueurs, Carte et Serveur, en lecture seule — sauf le pilotage des événements
  * (lancer, arrêter, recommencer). Tout ce qui se crée ou se règle (bâtiments, météo, quêtes…) reste sur ordinateur.
  */
 import type { WorldDef } from '../../../packages/engine/src/index.ts';
@@ -11,6 +11,7 @@ import { stripMd } from './pages/overview.ts';
 import { isNew, grantAccess, acceptRequest, serverBox } from './pages/admin.ts';
 import { draft, publish } from './store.ts';
 import { drawGazette } from './pages/discord.ts';
+import { type LiveMap, drawMap, tileSummary } from './mapview.ts';
 
 const VIEW_KEY = 'ke-vue';
 const narrow = matchMedia('(max-width: 760px)');
@@ -46,6 +47,7 @@ const TABS: { route: string; label: string; icon: string; page: MPage }[] = [
   { route: 'apercu', label: 'Accueil', icon: '◈', page: homePage },
   { route: 'direct', label: 'En direct', icon: '◉', page: livePage },
   { route: 'joueurs', label: 'Joueurs', icon: '☺', page: playersPage },
+  { route: 'carte', label: 'Carte', icon: '▤', page: mapPage },
   { route: 'serveur', label: 'Serveur', icon: '⚙', page: serverPage },
 ];
 
@@ -287,6 +289,91 @@ const clock = (ms: number) => {
   const mm = Math.floor((s % 3600) / 60);
   return hh ? `${hh} h ${String(mm).padStart(2, '0')}` : `${mm}:${String(s % 60).padStart(2, '0')}`;
 };
+
+// ───────────────────────── Carte ─────────────────────────
+
+/** La carte du monde, dessinée : terrains, régions, bâtiments, points de collecte, joueurs ; un doigt pour la parcourir. */
+async function mapPage(main: HTMLElement): Promise<Cleanup> {
+  const s = server()!;
+  const w = await world(s.id);
+  let live: LiveMap = { map: null };
+  let cell = 26;
+  let selected: { x: number; y: number } | null = null;
+  let bounds: ReturnType<typeof drawMap> = null;
+  const canvas = h('canvas', { class: 'm-map-canvas' }) as HTMLCanvasElement;
+  const scroller = h('div', { class: 'm-map-scroll' }, canvas);
+  const info = h('div', { class: 'm-card m-map-info' });
+  const who = h('div');
+  const redraw = () => {
+    if (!w) return;
+    bounds = drawMap(canvas, w, live, cell, selected);
+    if (selected) {
+      const t = tileSummary(w, live, selected.x, selected.y);
+      clear(info, t ? [h('b', null, t.title), ...t.lines.map((l) => h('div', { class: 'm-muted' }, l))] : h('span', { class: 'm-muted' }, '—'));
+    } else clear(info, h('span', { class: 'm-muted' }, 'Touche une case pour voir ce qu’il y a.'));
+    // Où est tout le monde : le lieu (salon) de chacun, sinon sa région.
+    const m = live.map ?? w.map;
+    const placeName = (id?: string | null) => (id ? w.buildings.find((b) => b.id === id)?.name ?? live.instances?.[id]?.name : undefined);
+    clear(
+      who,
+      h('h2', { class: 'm-h2' }, `Où est tout le monde (${live.players?.length ?? 0})`),
+      (live.players ?? []).length
+        ? h(
+            'ul',
+            { class: 'm-list' },
+            (live.players ?? []).map((p) => {
+              const [x, y] = (p.pos ?? `${m?.origin.x},${m?.origin.y}`).split(',').map(Number);
+              return h(
+                'li',
+                null,
+                h('button', { class: 'm-link', onclick: () => ((selected = { x: x!, y: y! }), redraw(), scrollTo(x!, y!)) }, `🧍 ${p.name}`),
+                h('span', { class: 'm-muted' }, ` · ${placeName(p.at) ?? (m ? tileSummary(w, live, x!, y!)?.title : '') ?? ''}${p.expedition ? ' · 🧭 en expédition' : ''}`),
+              );
+            }),
+          )
+        : h('p', { class: 'm-muted' }, 'Personne pour l’instant.'),
+    );
+  };
+  const scrollTo = (x: number, y: number) => {
+    if (!bounds) return;
+    scroller.scrollTo({ left: (x - bounds.x0) * cell - scroller.clientWidth / 2 + cell / 2, top: (y - bounds.y0) * cell - scroller.clientHeight / 2 + cell / 2, behavior: 'smooth' });
+  };
+  canvas.addEventListener('click', (e) => {
+    if (!bounds) return;
+    const r = canvas.getBoundingClientRect();
+    selected = { x: bounds.x0 + Math.floor((e.clientX - r.left) / cell), y: bounds.y0 + Math.floor((e.clientY - r.top) / cell) };
+    redraw();
+  });
+  const zoom = (d: number) => {
+    cell = Math.max(12, Math.min(48, cell + d));
+    redraw();
+  };
+  const load = async () => {
+    live = await get<LiveMap>(`/api/servers/${s.id}/map`);
+    redraw();
+  };
+  if (!w?.map) {
+    clear(main, h('p', { class: 'm-muted' }, 'Ce monde n’a pas de carte.'));
+    return;
+  }
+  clear(
+    main,
+    h('div', { class: 'm-map-tools' }, h('h2', { class: 'm-h2' }, `🗺️ ${w.name}`), h('div', null, h('button', { class: 'btn small', 'aria-label': 'Dézoomer', onclick: () => zoom(-6) }, '−'), h('button', { class: 'btn small', 'aria-label': 'Zoomer', onclick: () => zoom(6) }, '+'))),
+    scroller,
+    info,
+    h('p', { class: 'm-muted small' }, '🟢 joueurs · 🟡 en expédition · trait doré : limites des régions · contour vert : la Place. Au-delà du bord, seules les terres découvertes apparaissent.'),
+    who,
+  );
+  try {
+    await load();
+  } catch {
+    clear(main, h('p', { class: 'm-muted' }, 'Publie le monde pour voir la carte en direct.'));
+    return;
+  }
+  const m = live.map ?? w.map;
+  if (m) requestAnimationFrame(() => scrollTo(m.origin.x, m.origin.y));
+  return poll(main, load);
+}
 
 // ───────────────────────── Accueil ─────────────────────────
 

@@ -491,7 +491,7 @@ export function registerApi(router: Router, deps: ApiDeps) {
       wild: snap.map?.wild ?? {},
       players: engine.playerIds().map((id) => {
         const p = engine.player(id)!;
-        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, facing: p.map?.facing ?? 'n', trip: p.map?.trip ?? null, passages: p.map?.passages ?? [], expedition: p.map?.expedition ?? null };
+        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, facing: p.map?.facing ?? 'n', trip: p.map?.trip ?? null, passages: p.map?.passages ?? [], expedition: p.map?.expedition ?? null, at: p.map?.at ?? null };
       }),
     };
   });

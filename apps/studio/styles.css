@@ -547,7 +547,7 @@ body.mobile { background: var(--ink); }
 .m-menu-item .crest { width: 28px; height: 28px; font-size: .75rem; }
 .m-main { flex: 1; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 .m-main:focus { outline: none; }
-.m-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,10,10,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+.m-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,10,10,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
 .m-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: var(--r-lg); color: var(--muted); text-decoration: none; font-size: .75rem; font-weight: 600; }
 .m-tab-icon { font-size: 1.25rem; line-height: 1.2; }
 .m-tab.on { color: #fff; background: var(--bottle); }
@@ -742,3 +742,11 @@ b.gold { color: #e0b04f; }
 .map-spot { position: absolute; top: 1px; right: 2px; font-size: 9px; line-height: 1; }
 .map-spot.hidden { opacity: .35; filter: grayscale(1); }
 .map-who.exp { background: #e0b04f; }
+
+/* Carte sur téléphone. */
+.m-map-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.m-map-tools .btn { min-width: 40px; font-size: 1.1rem; margin-left: 6px; }
+.m-map-scroll { overflow: auto; max-height: 62vh; border: 1px solid var(--line); border-radius: var(--r-lg); background: #030303; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+.m-map-canvas { display: block; }
+.m-map-info { margin-top: 10px; display: grid; gap: 2px; }
+.m-link { background: none; border: 0; padding: 0; color: #34c27d; font: inherit; font-weight: 600; cursor: pointer; }
