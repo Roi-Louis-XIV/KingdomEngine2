@@ -492,10 +492,10 @@ export function notBusy(ctx: Ctx, pm: PlayerMapState) {
 export function startBusy(ctx: Ctx, pm: PlayerMapState, sec: number, text: string, pending: WalkPending | undefined, random: () => number): string {
   if (sec <= 0) {
     if (!pending) return text;
-    pm.busy = { until: ctx.now, since: ctx.now, text, pending };
+    pm.busy = { until: ctx.now, since: ctx.now, text, pending, ...(pm.at ? { place: pm.at } : {}) };
     return settleWalk(ctx, pm, random) ?? text;
   }
-  pm.busy = { until: ctx.now + Math.round(sec * 1000), since: ctx.now, text, ...(pending ? { pending } : {}) };
+  pm.busy = { until: ctx.now + Math.round(sec * 1000), since: ctx.now, text, ...(pending ? { pending } : {}), ...(pm.at ? { place: pm.at } : {}) };
   return ''; // le bandeau d'attente en haut de l'écran le dit déjà
 }
 
@@ -541,7 +541,7 @@ export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): 
     const extra = expeditionStep(ctx, pm, fresh, random);
     if (extra) text = `${text}\n${extra}`;
   }
-  pm.result = { text, at: ctx.now };
+  pm.result = { text, at: ctx.now, ...(b.place ? { place: b.place } : {}) };
   return text;
 }
 
@@ -953,6 +953,8 @@ export function busyBanner(env: MapEnv, pm: PlayerMapState, accent?: number, ski
   // Attente finie mais pas encore réglée par l'horloge : les boutons redeviennent cliquables (le clic la règle d'abord).
   const waiting = !!busy && busy.until > ctx.now;
   const rows: RTopLevel[] = [];
+  // Le résultat d'une récolte faite dans un autre lieu ne s'affiche pas ici (déplacements par salon vocal).
+  const elsewhere = (place?: string) => !!place && !!pm.at && place !== pm.at;
   if (busy) {
     if (busy.until > ctx.now) {
       env.wake(busy.until);
@@ -963,7 +965,7 @@ export function busyBanner(env: MapEnv, pm: PlayerMapState, accent?: number, ski
       env.wake(ctx.now + 2000);
       rows.push({ type: 'container', accent, children: [text(`${busy.text.replace(/…$/, '')}… ✅`)] });
     }
-  } else if (pm.result && ctx.now - pm.result.at < 90_000 && skipResultAt !== pm.result.at) rows.push({ type: 'container', accent, children: [text(pm.result.text.slice(0, 1200))] });
+  } else if (pm.result && !elsewhere(pm.result.place) && ctx.now - pm.result.at < 90_000 && skipResultAt !== pm.result.at) rows.push({ type: 'container', accent, children: [text(pm.result.text.slice(0, 1200))] });
   return { rows, waiting };
 }
 

@@ -210,6 +210,23 @@ test('Royaume — gazette : récoltes et expéditions comptées (une fois), et l
   assert.match(text, /2 habitants actifs/);
 });
 
+test('Royaume — le résultat d’une récolte reste dans sa forêt : rien dans la forêt suivante', () => {
+  const clock = new Clock();
+  const engine = new Engine(load(), undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.arrive('a', 'sortie-ouest');
+  engine.arrive('a', 'lieu-chenes-ouest');
+  const p = new Player(engine, 'a', 'lieu-chenes-ouest', 'Alice');
+  p.click(/Ramasser du bois/);
+  clock.advance(21);
+  engine.tick();
+  assert.match(p.refresh().text, /Récolte terminée : Forêt de chênes de l’Ouest/);
+  engine.arrive('a', 'lieu-bouleaux-ouest');
+  const q = new Player(engine, 'a', 'lieu-bouleaux-ouest', 'Alice');
+  assert.doesNotMatch(q.text, /Récolte terminée/);
+  assert.match(q.text, /Forêt de bouleaux de l’Ouest/);
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

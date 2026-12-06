@@ -435,9 +435,12 @@ export interface PlayerMapState {
   /** À la marche, pas à pas : progression vers la case suivante. */
   stride?: { to: TileKey; done: number; need: number };
   /** En train de marcher ou de fouiller jusqu'à `until` ; `pending` : ce qui arrive au bout (arrivée, fouille). */
-  busy?: { until: number; since: number; text: string; pending?: WalkPending };
-  /** Dernier résultat d'une marche ou d'une fouille terminée (affiché en haut de l'écran un moment). */
-  result?: { text: string; at: number };
+  busy?: { until: number; since: number; text: string; pending?: WalkPending; place?: Id };
+  /**
+   * Dernier résultat d'une marche ou d'une fouille terminée (affiché en haut de l'écran un moment). `place` : le lieu
+   * (salon) où il a commencé ; ailleurs, il ne s'affiche pas.
+   */
+  result?: { text: string; at: number; place?: Id };
   /** Déplacement « marche » : direction du regard (nord par défaut). */
   facing?: 'n' | 'e' | 's' | 'o';
   /** Région d'où l'on vient (pour « tu as tourné en rond »). */
