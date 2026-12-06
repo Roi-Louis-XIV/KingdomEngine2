@@ -12,6 +12,7 @@ import { type Ctx, RuleError, bagCapacity, bagLoad, itemName } from './rules.ts'
 import { type MapEnv, fmt, handleMap, moveTo, notBusy, parseKey, playerMap, position, readMap, renderMap, startBusy, tileKey, zoneAt } from './map.ts';
 import type { RContainer } from './components.ts';
 import { questTag as qtag } from './quests.ts';
+import { ensureStock, stockLine, takeHalf } from './stocks.ts';
 import { isWild } from './wild.ts';
 import { breadcrumb } from './nav.ts';
 import { nameOf } from './kit.ts';
@@ -328,7 +329,15 @@ export function expeditionStep(ctx: Ctx, pm: import('./state.ts').PlayerMapState
       e.done = true;
       const dst = x.destination;
       const key = `exp:${x.id}`;
-      if (pm.once?.includes(key)) lines.push(`🏁 ${dst.emoji ?? ''} **${dst.name}** — tu reconnais l’endroit : tu l’as déjà fouillé lors d’une autre expédition.`.replace('  ', ' '));
+      // Réserve commune du lieu : chacun emporte la moitié de ce qui reste ; les pillards en prennent avec le temps.
+      const stocked = ensureStock(ctx, key, dst.stock, random);
+      const takeStock = () => {
+        if (!stocked) return '';
+        const got = takeHalf(ctx, key);
+        const after = stockLine(ctx, key);
+        return got ? `\n${after}` : `\n🕳️ *Il ne reste rien à prendre : d’autres sont passés avant toi.*${after.includes('🏴') ? `\n${after.split('\n').pop()}` : ''}`;
+      };
+      if (pm.once?.includes(key)) lines.push(`🏁 ${dst.emoji ?? ''} **${dst.name}** — tu reconnais l’endroit, tu y es déjà venu.${takeStock()}`.replace('  ', ' '));
       else {
         (pm.once ??= []).push(key);
         for (const a of dst.actions ?? []) applyAction(ctx, a);
@@ -337,7 +346,8 @@ export function expeditionStep(ctx: Ctx, pm: import('./state.ts').PlayerMapState
           const qty = l.min + Math.floor(random() * (l.max - l.min + 1));
           if (qty > 0) applyAction(ctx, { type: 'item.give', item: l.item, qty });
         }
-        lines.push(`🏁 **Objectif atteint : ${dst.emoji ?? ''} ${dst.name} !**${dst.text ? `\n${pickText(ctx, dst.text)}` : ''}`.replace('  ', ' '));
+        const fromStock = takeStock();
+        lines.push(`🏁 **Objectif atteint : ${dst.emoji ?? ''} ${dst.name} !**${dst.text ? `\n${pickText(ctx, dst.text)}` : ''}${fromStock}`.replace('  ', ' '));
         ctx.events.push({ type: 'announce', text: `🏁 ${nameOf(ctx)} a atteint **${dst.name}** (${x.name}).`, source: 'Expéditions' });
         qtag(ctx, `expedition:done:${x.id}`);
       }

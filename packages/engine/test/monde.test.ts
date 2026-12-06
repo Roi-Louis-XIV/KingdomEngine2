@@ -4,6 +4,7 @@ import { Engine, validateWorld } from '../src/index.ts';
 import { type Ctx, applyAction, bagCapacity } from '../src/rules.ts';
 import { validateRendered } from '../src/components.ts';
 import { Clock, Player, march, seeded } from './harness.ts';
+import type { WorldDef } from '../src/model.ts';
 import { mondeWorld } from './monde-fixture.ts';
 
 function setup(extra: { wild?: boolean } = {}) {
@@ -403,6 +404,46 @@ test('expédition : le but est indiqué en chemin ; une rencontre (avec ou sans 
     assert.equal(pm().expedition, undefined);
     assert.match(x.refresh().text, /Les contreforts[\s\S]*🏁 déjà accomplie/);
   }
+});
+
+test('lieux lointains : réserve commune du but (chacun en emporte la moitié), pillards avec le temps', async () => {
+  const { salonsWorld } = await import('./monde-fixture.ts');
+  const w = salonsWorld() as unknown as { map: { wild: { pillage?: unknown }; expeditions: { id: string; destination: Record<string, unknown>; encounters?: unknown[] }[] } };
+  w.map.wild.pillage = { everyHours: 12, percent: 20 };
+  const x = w.map.expeditions.find((e) => e.id === 'contreforts')!;
+  x.destination.actions = [];
+  x.destination.stock = [{ item: 'pain', chance: 100, min: 8, max: 8 }];
+  x.encounters = [];
+  const clock = new Clock();
+  const engine = new Engine(w as unknown as WorldDef, undefined, { now: clock.now, random: seeded() });
+  const reach = (id: string) => {
+    engine.acceptOath(id);
+    engine.adminApply(id, undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
+    engine.arrive(id, 'sortie-nord');
+    new Player(engine, id, 'sortie-nord', id).click('Voyager vers les montagnes');
+    const pl = new Player(engine, id, 'refuge', id);
+    pl.click('Partir');
+    const pm = () => engine.player(id)!.map!;
+    const [dx, dy] = pm().expedition!.dest!.split(',').map(Number);
+    for (let i = 0; i < 20 && pm().pos !== `${dx},${dy}`; i++) {
+      const [px, py] = pm().pos!.split(',').map(Number);
+      const want = py > dy! ? 'n' : py < dy! ? 's' : px < dx! ? 'e' : 'o';
+      for (let t = 0; t < 4 && (pm().facing ?? 'n') !== want; t++) pl.refresh().click('Tourner à droite');
+      march(pl, clock, 'Avancer');
+    }
+    return pl;
+  };
+  const a = reach('a');
+  assert.equal(engine.player('a')!.items.pain, 4, 'Alice emporte la moitié des 8 pains');
+  assert.match(a.refresh().text, /Il reste :.*Pain ×4/);
+  reach('b');
+  assert.equal(engine.player('b')!.items.pain, 2, 'Bob, la moitié de ce qui reste');
+  assert.equal(engine.snapshot().map!.stocks!['exp:contreforts']!.items.pain, 2);
+  // Un jour plus tard, les pillards sont passés deux fois : il ne reste rien.
+  clock.advance(24 * 3600);
+  const c = reach('c');
+  assert.equal(engine.player('c')!.items.pain ?? 0, 0);
+  assert.match(c.refresh().text, /Il ne reste rien à prendre[\s\S]*🏴 Des pillards sont passés par là : ils ont emporté 2 objets/);
 });
 
 test('réinitialiser le jeu : tout le monde à la Place, plus de bâtiment ; sac, argent et échoppe rendus', async () => {

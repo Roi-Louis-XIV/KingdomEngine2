@@ -19,7 +19,8 @@ import { type Ctx, RuleError, applyAction, describeChanges, evaluate, itemName, 
 import { checkRoyal, questTag } from './quests.ts';
 import { scopeKey, syncBuilding } from './state.ts';
 import { instanceDef, isTemplate, newInstanceId } from './instances.ts';
-import { discoverSpot, resolveGather, resolveSecret, spotAt } from './spots.ts';
+import { discoverSpot, resolveGather, resolveSecret, spotAt, startGather, startSecret } from './spots.ts';
+import { ensureStock, stockLine } from './stocks.ts';
 import { isWild, nearestZone, wildSpotAt, wildTerrain, withinWild } from './wild.ts';
 import { originBuilding, salonDenied, salonsMode, visibleFor } from './places.ts';
 import { expeditionStep } from './expedition.ts';
@@ -423,6 +424,7 @@ function resolveAt(ctx: Ctx, pm: PlayerMapState, kind: 'explore' | 'investigate'
       const ws_ = wildSpotAt(m, t.x, t.y, info.terrain.id);
       const z = zoneAt(m, t.x, t.y);
       if (ws_ && discoverSpot(ctx, tile, ws_.def.id, `${ws_.def.name}${z ? ` (${z.name})` : ''}`, ws_.yield)) {
+        ensureStock(ctx, tile, ws_.def.stock, random);
         lines.push(`${ws_.def.emoji ?? '📍'} **Découverte : ${ws_.def.name}** ! Rendement ${ws_.yield >= 1 ? '+' : '−'}${Math.round(Math.abs(ws_.yield - 1) * 100)} %. Ce lieu est désormais connu de tout le Royaume.`);
         ctx.events.push({ type: 'announce', text: `${ws_.def.emoji ?? '📍'} Une expédition a découvert **${ws_.def.name}** en terres inconnues (${z?.name ?? 'au loin'}).`, source: 'Carte' });
       }
@@ -1155,6 +1157,25 @@ function renderWalk(env: MapEnv, accent?: number): RTopLevel[] {
     const name = ctx.world.buildings.find((b) => b.id === plan.building)?.name ?? plan.building;
     here_.children.push(text([`🏗️ **Chantier : ${name}**`, ...Object.entries(plan.costs).map(([item, need]) => `${(info.site!.progress[item] ?? 0) >= need ? '✅' : '▫️'} ${itemName(ctx.world, item)} : ${Math.min(info.site!.progress[item] ?? 0, need)}/${need}`)].join('\n')));
   }
+  // Un lieu découvert ici (terres lointaines) : ce qu'il en reste, et y prendre quelque chose.
+  const spotHere = isWild(m, here.x, here.y) ? spotAt(ctx.world, ctx.state, info.key) : undefined;
+  if (spotHere) {
+    // Un texte et une rangée de boutons (récolter, secrets) : peu de composants, l'écran de marche est déjà chargé.
+    const g = spotHere.def.gather;
+    const left = stockLine(ctx, info.key);
+    here_.children.push(text(`${spotHere.emoji} **${spotHere.name}**${spotHere.def.description ? ` — *${pickText(ctx, spotHere.def.description)}*` : ''}${left ? `\n${left}` : ''}`));
+    const btns: RButton[] = [];
+    if (g) {
+      const gUntil = pm.cooldowns?.[`spot:${info.key}`] ?? 0;
+      if (gUntil > ctx.now) env.wake(gUntil);
+      btns.push(button(env.id('gather'), gUntil > ctx.now ? `Encore ${fmt((gUntil - ctx.now) / 1000)}` : (g.label ?? 'Récolter').slice(0, 80), 'success', g.emoji ?? '🧺', waiting || gUntil > ctx.now));
+    }
+    for (const sec of (spotHere.def.secrets ?? []).slice(0, 2)) {
+      const done = sec.once && pm.once?.includes(`${info.key}|secret:${sec.id}`);
+      btns.push(button(env.id('secret', sec.id), done ? `${sec.name} : déjà exploré`.slice(0, 80) : sec.name.slice(0, 80), 'secondary', sec.emoji ?? '🔦', waiting || !!done));
+    }
+    if (btns.length) here_.children.push({ type: 'row', items: btns });
+  }
   out.push(here_);
 
   // 2. Autour de moi : chaque direction avec ce qu'on y voit, et le bouton pour y aller.
@@ -1297,6 +1318,10 @@ export function handleMap(env: MapEnv, verb: string, arg: string, values: string
     }
     case 'investigate':
       return { notice: marche ? searchNow(ctx, env.random) : startInvestigate(ctx, here) };
+    case 'gather':
+      return { notice: startGather(ctx, env.random) };
+    case 'secret':
+      return { notice: startSecret(ctx, arg, env.random) };
     case 'back':
       return { notice: finishTrip(ctx, env.random) };
     case 'site':

@@ -331,15 +331,15 @@ Il n'y a que peu d'emplacements :
 - 4 plaines ;
 - 3 bords d'eau.
 
-Le colporteur n'a donc pas plus de plans que d'emplacements visibles. Les plans supplémentaires, pour les lieux découverts au loin, se trouvent en expédition.
+Le colporteur n'a donc pas plus de plans que d'emplacements visibles. On ne bâtit pas sur les lieux découverts au loin (voir section 13).
 
 | Plan | Colporteur (stock de départ, prix) | Ailleurs |
 |---|---|---|
-| Camp de bûcherons | 3 × 60 écus | Le chêne millénaire, 30 % |
-| Maison forestière | 2 × 120 écus | La tanière du grand loup, 30 % |
+| Camp de bûcherons | 3 × 60 écus | — |
+| Maison forestière | 2 × 120 écus | — |
 | Carrière | 3 × 60 écus | — |
-| Mine | 2 × 90 écus | Le campement des mineurs, 30 % ; la galerie obscure, 25 % |
-| Ferme | 4 × 120 écus | La caravane perdue, 30 % |
+| Mine | 2 × 90 écus | La galerie obscure, 25 % (pour le filon d'argent caché) |
+| Ferme | 4 × 120 écus | — |
 | Scierie | 1 × 180 écus | — |
 | Atelier du charpentier | 1 × 220 écus (il faut aussi la scierie construite) | — |
 | Port de pêche | — | L'épave de la crique, 45 % ; les marais salants, 25 % ; fouilles au bord de l'eau |
@@ -359,4 +359,25 @@ Réglage générique : `PlanDef.item`, le champ « Plan à avoir dans son sac »
 - les prix ;
 - les stocks du colporteur et leur réapprovisionnement ;
 - les chances de trouver les grands plans ;
-- faut-il un plan pour les lieux découverts au loin, ou ceux-là se bâtissent-ils librement ?
+
+## 13. Les lieux lointains : on n'y bâtit pas, on y prend ce qui reste (6 décembre au soir)
+
+Précision de Louis : les lieux découverts au loin ne se bâtissent pas. Ce sont des endroits qu'on peut recroiser d'une expédition à l'autre ; ils ont peut-être déjà été pillés, et il y reste ce que personne n'a pris, ni les joueurs ni les pillards qui rôdent. Plus tard, on pourra bâtir une nouvelle place de village pour fonder une nouvelle ville.
+
+- **Réserve commune et limitée**. Chaque lieu lointain (forêt sauvage, filon, ruines…) a une réserve tirée à sa découverte. En expédition, sur le lieu, on voit « 📦 Il reste : 🪙 Pièce ancienne ×9 · 📜 Plan du moulin ×1 » et un bouton pour fouiller ou récolter. Ce qui est pris n'y est plus pour personne. Le bois et la pierre ordinaires restent sans limite.
+- **Buts d'expédition** : les objets du but (minerai, torches, plans…) sont maintenant dans une réserve commune. Chaque arrivée en emporte la moitié de ce qui reste, et on peut revenir prendre le reste lors d'une autre expédition. L'XP et les écus du but restent donnés à chacun, la première fois.
+- **Pillards** : toutes les 12 heures, ils emportent 20 % de ce qui reste dans chaque réserve. Le lieu le dit : « 🏴 Des pillards sont passés par là : ils ont emporté 2 objets ». Quand tout est parti : « 🕳️ Il ne reste rien à prendre ».
+- **Secrets en expédition** : les secrets d'un lieu lointain (la crypte des ruines…) s'explorent depuis l'écran de marche.
+- **Plus de bâtiments au loin** : les lieux sauvages n'ont plus de plans. Les plans simples trouvés en expédition (camp, ferme, maison forestière, mine) sont retirés ; restent ceux du port, et celui de la mine dans la galerie obscure, pour le filon d'argent caché.
+
+Réglages génériques :
+- `WildSpotDef.stock` : la réserve d'un lieu à découvrir (Studio › Carte › Terres sauvages) ;
+- `destination.stock` : la réserve du but d'une expédition ;
+- `WildDef.pillage` : les pillards, avec leur période et leur pourcentage (Studio › Terres sauvages).
+
+Les réserves sont gardées dans l'état du monde (`map.stocks`). La réinitialisation du jeu les efface.
+
+**À valider** :
+- la fréquence des pillards ;
+- la moitié emportée à chaque arrivée ;
+- les quantités : une réserve ne se remplit jamais d'elle-même.

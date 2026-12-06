@@ -8643,10 +8643,6 @@
             "foret"
           ],
           "weight": 3,
-          "plans": [
-            "camp",
-            "foret"
-          ],
           "produce": {
             "bois_noble": "buche_chene"
           },
@@ -8693,7 +8689,21 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "bois_noble",
+              "chance": 100,
+              "min": 3,
+              "max": 6
+            },
+            {
+              "item": "champignon",
+              "chance": 100,
+              "min": 2,
+              "max": 5
+            }
+          ]
         },
         {
           "id": "boulaie",
@@ -8705,10 +8715,6 @@
             "foret"
           ],
           "weight": 3,
-          "plans": [
-            "camp",
-            "foret"
-          ],
           "produce": {
             "bois_noble": "buche_bouleau"
           },
@@ -8755,7 +8761,21 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "bois_noble",
+              "chance": 100,
+              "min": 3,
+              "max": 6
+            },
+            {
+              "item": "champignon",
+              "chance": 100,
+              "min": 2,
+              "max": 5
+            }
+          ]
         },
         {
           "id": "sapiniere",
@@ -8768,10 +8788,6 @@
             "colline"
           ],
           "weight": 2,
-          "plans": [
-            "camp",
-            "foret"
-          ],
           "produce": {
             "bois_noble": "buche_sapin"
           },
@@ -8818,7 +8834,21 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "bois_noble",
+              "chance": 100,
+              "min": 3,
+              "max": 6
+            },
+            {
+              "item": "champignon",
+              "chance": 100,
+              "min": 2,
+              "max": 5
+            }
+          ]
         },
         {
           "id": "filon-fer",
@@ -8830,9 +8860,6 @@
             "colline"
           ],
           "weight": 3,
-          "plans": [
-            "mine"
-          ],
           "produce": {
             "minerai_cuivre": "minerai",
             "minerai_etain": "minerai"
@@ -8880,7 +8907,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "minerai",
+              "chance": 100,
+              "min": 6,
+              "max": 12
+            }
+          ]
         },
         {
           "id": "filon-etain",
@@ -8892,9 +8927,6 @@
             "colline"
           ],
           "weight": 1.5,
-          "plans": [
-            "mine"
-          ],
           "produce": {
             "minerai": "minerai_etain",
             "minerai_cuivre": "minerai_etain"
@@ -8942,7 +8974,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "minerai_etain",
+              "chance": 100,
+              "min": 5,
+              "max": 10
+            }
+          ]
         },
         {
           "id": "filon-argent",
@@ -8954,9 +8994,6 @@
             "colline"
           ],
           "weight": 0.5,
-          "plans": [
-            "mine"
-          ],
           "produce": {
             "minerai": "minerai_argent",
             "minerai_cuivre": "minerai_argent",
@@ -9005,7 +9042,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "minerai_argent",
+              "chance": 100,
+              "min": 3,
+              "max": 6
+            }
+          ]
         },
         {
           "id": "filon-or",
@@ -9017,9 +9062,6 @@
             "colline"
           ],
           "weight": 0.15,
-          "plans": [
-            "mine"
-          ],
           "produce": {
             "minerai": "minerai_or",
             "minerai_cuivre": "minerai_or",
@@ -9068,7 +9110,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "minerai_or",
+              "chance": 100,
+              "min": 2,
+              "max": 4
+            }
+          ]
         },
         {
           "id": "terres-fertiles",
@@ -9080,9 +9130,6 @@
             "plaine"
           ],
           "weight": 3,
-          "plans": [
-            "ferme"
-          ],
           "yieldRange": [
             1.2,
             2
@@ -9120,7 +9167,21 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "gerbe",
+              "chance": 100,
+              "min": 8,
+              "max": 16
+            },
+            {
+              "item": "herbes",
+              "chance": 100,
+              "min": 4,
+              "max": 8
+            }
+          ]
         },
         {
           "id": "prairie-grasse",
@@ -9132,9 +9193,6 @@
             "prairie"
           ],
           "weight": 3,
-          "plans": [
-            "ferme"
-          ],
           "produce": {
             "gerbe": "orge"
           },
@@ -9175,7 +9233,21 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "gerbe",
+              "chance": 100,
+              "min": 8,
+              "max": 16
+            },
+            {
+              "item": "herbes",
+              "chance": 100,
+              "min": 4,
+              "max": 8
+            }
+          ]
         },
         {
           "id": "eaux-poissonneuses",
@@ -9187,9 +9259,6 @@
             "berge"
           ],
           "weight": 3,
-          "plans": [
-            "port"
-          ],
           "yieldRange": [
             1,
             1.8
@@ -9227,7 +9296,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "poisson",
+              "chance": 100,
+              "min": 8,
+              "max": 15
+            }
+          ]
         },
         {
           "id": "calcaire",
@@ -9240,9 +9317,6 @@
             "plaine"
           ],
           "weight": 1.5,
-          "plans": [
-            "carriere"
-          ],
           "produce": {
             "roche": "calcaire"
           },
@@ -9289,7 +9363,15 @@
                 "max": 1
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "calcaire",
+              "chance": 100,
+              "min": 5,
+              "max": 10
+            }
+          ]
         },
         {
           "id": "argiliere",
@@ -9302,9 +9384,6 @@
             "berge"
           ],
           "weight": 2,
-          "plans": [
-            "carriere"
-          ],
           "produce": {
             "roche": "argile"
           },
@@ -9351,7 +9430,15 @@
                 "max": 2
               }
             ]
-          }
+          },
+          "stock": [
+            {
+              "item": "argile",
+              "chance": 100,
+              "min": 6,
+              "max": 12
+            }
+          ]
         },
         {
           "id": "ruines-oubliees",
@@ -9507,9 +9594,63 @@
               "text": "Des tombeaux de pierre, et dans une niche, un coffret oublié.",
               "once": true
             }
+          ],
+          "stock": [
+            {
+              "item": "piece",
+              "chance": 100,
+              "min": 6,
+              "max": 14
+            },
+            {
+              "item": "parchemin-plan-moulin",
+              "chance": 40,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-taverne",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-forge",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-port",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-pont",
+              "chance": 25,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-eglise",
+              "chance": 15,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "carte_tresor",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            }
           ]
         }
-      ]
+      ],
+      "pillage": {
+        "everyHours": 12,
+        "percent": 20
+      }
     },
     "village": "village",
     "exits": [
@@ -9562,19 +9703,21 @@
               "type": "stat.add",
               "stat": "xp",
               "amount": 40
-            },
-            {
-              "type": "item.give",
-              "item": "minerai",
-              "qty": 6
-            },
-            {
-              "type": "item.give",
-              "item": "torche",
-              "qty": 2
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "minerai",
+              "chance": 100,
+              "min": 6,
+              "max": 6
+            },
+            {
+              "item": "torche",
+              "chance": 100,
+              "min": 2,
+              "max": 2
+            },
             {
               "item": "pioche",
               "chance": 35,
@@ -9596,12 +9739,6 @@
             {
               "item": "parchemin-plan-forge",
               "chance": 40,
-              "min": 1,
-              "max": 1
-            },
-            {
-              "item": "parchemin-plan-mine",
-              "chance": 30,
               "min": 1,
               "max": 1
             }
@@ -9694,19 +9831,21 @@
               "type": "stat.add",
               "stat": "xp",
               "amount": 120
-            },
-            {
-              "type": "item.give",
-              "item": "minerai_argent",
-              "qty": 3
-            },
-            {
-              "type": "item.give",
-              "item": "minerai_or",
-              "qty": 1
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "minerai_argent",
+              "chance": 100,
+              "min": 3,
+              "max": 3
+            },
+            {
+              "item": "minerai_or",
+              "chance": 100,
+              "min": 1,
+              "max": 1
+            },
             {
               "item": "gemme",
               "chance": 60,
@@ -9822,22 +9961,24 @@
               "amount": 40
             },
             {
-              "type": "item.give",
-              "item": "corde",
-              "qty": 2
-            },
-            {
-              "type": "item.give",
-              "item": "planche",
-              "qty": 10
-            },
-            {
               "type": "stat.add",
               "stat": "ecus",
               "amount": 30
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "corde",
+              "chance": 100,
+              "min": 2,
+              "max": 2
+            },
+            {
+              "item": "planche",
+              "chance": 100,
+              "min": 10,
+              "max": 10
+            },
             {
               "item": "carte_tresor",
               "chance": 40,
@@ -9931,19 +10072,21 @@
               "type": "stat.add",
               "stat": "xp",
               "amount": 70
-            },
-            {
-              "type": "item.give",
-              "item": "herbes",
-              "qty": 6
-            },
-            {
-              "type": "item.give",
-              "item": "ecrevisses",
-              "qty": 4
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "herbes",
+              "chance": 100,
+              "min": 6,
+              "max": 6
+            },
+            {
+              "item": "ecrevisses",
+              "chance": 100,
+              "min": 4,
+              "max": 4
+            },
             {
               "item": "anguille",
               "chance": 70,
@@ -10049,17 +10192,18 @@
               "amount": 50
             },
             {
-              "type": "item.give",
-              "item": "epices",
-              "qty": 4
-            },
-            {
               "type": "stat.add",
               "stat": "ecus",
               "amount": 40
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "epices",
+              "chance": 100,
+              "min": 4,
+              "max": 4
+            },
             {
               "item": "banniere",
               "chance": 30,
@@ -10075,12 +10219,6 @@
             {
               "item": "parchemin-plan-taverne",
               "chance": 40,
-              "min": 1,
-              "max": 1
-            },
-            {
-              "item": "parchemin-plan-ferme",
-              "chance": 30,
               "min": 1,
               "max": 1
             }
@@ -10159,14 +10297,15 @@
               "type": "stat.add",
               "stat": "xp",
               "amount": 90
-            },
-            {
-              "type": "item.give",
-              "item": "lingot",
-              "qty": 4
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "lingot",
+              "chance": 100,
+              "min": 4,
+              "max": 4
+            },
             {
               "item": "parchemin-plan-eglise",
               "chance": 25,
@@ -10283,19 +10422,21 @@
               "type": "stat.add",
               "stat": "xp",
               "amount": 40
-            },
-            {
-              "type": "item.give",
-              "item": "buche_chene",
-              "qty": 10
-            },
-            {
-              "type": "item.give",
-              "item": "bois_noble",
-              "qty": 4
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "buche_chene",
+              "chance": 100,
+              "min": 10,
+              "max": 10
+            },
+            {
+              "item": "bois_noble",
+              "chance": 100,
+              "min": 4,
+              "max": 4
+            },
             {
               "item": "miel",
               "chance": 60,
@@ -10311,12 +10452,6 @@
             {
               "item": "parchemin-plan-moulin",
               "chance": 40,
-              "min": 1,
-              "max": 1
-            },
-            {
-              "item": "parchemin-plan-camp",
-              "chance": 30,
               "min": 1,
               "max": 1
             }
@@ -10402,17 +10537,18 @@
               "amount": 120
             },
             {
-              "type": "item.give",
-              "item": "viande",
-              "qty": 6
-            },
-            {
               "type": "stat.add",
               "stat": "ecus",
               "amount": 60
             }
           ],
-          "loot": [
+          "stock": [
+            {
+              "item": "viande",
+              "chance": 100,
+              "min": 6,
+              "max": 6
+            },
             {
               "item": "gemme",
               "chance": 50,
@@ -10421,12 +10557,6 @@
             },
             {
               "item": "carte_tresor",
-              "chance": 30,
-              "min": 1,
-              "max": 1
-            },
-            {
-              "item": "parchemin-plan-foret",
               "chance": 30,
               "min": 1,
               "max": 1

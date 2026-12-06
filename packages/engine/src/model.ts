@@ -429,7 +429,22 @@ export interface ExplorationDef {
    * Le but : un lieu à atteindre (la case franchissable la plus proche). Pendant la marche, une indication dit dans
    * quelle direction il se trouve et s'il est loin. À l'arrivée : récit, gains et butin (une fois par joueur).
    */
-  destination?: { x: number; y: number; name: string; emoji?: string; text?: Text; actions?: Action[]; loot?: LootDef[] };
+  destination?: {
+    x: number;
+    y: number;
+    name: string;
+    emoji?: string;
+    text?: Text;
+    /** Pour chaque joueur, la première fois qu'il l'atteint (XP…). */
+    actions?: Action[];
+    /** Butin tiré pour chaque joueur, la première fois. */
+    loot?: LootDef[];
+    /**
+     * Réserve commune et limitée, tirée la première fois que quelqu'un atteint le lieu. Chaque arrivée en emporte la
+     * moitié de ce qui reste (et les pillards, avec le temps : WildDef.pillage). On peut revenir prendre ce qui reste.
+     */
+    stock?: LootDef[];
+  };
   /** Rencontres en chemin : chacune au plus une fois par expédition, tirée à chaque pas sur une case nouvelle. */
   encounters?: ExpeditionEncounterDef[];
 }
@@ -477,11 +492,21 @@ export interface WildDef {
   spots?: WildSpotDef[];
   /** Chance (%) qu'une case générée cache un point de collecte (défaut 10). */
   spotChance?: number;
+  /**
+   * Pillards qui rôdent : toutes les `everyHours` heures, ils emportent `percent` % de ce qui reste dans les réserves
+   * des lieux lointains (points découverts, buts d'expédition).
+   */
+  pillage?: { everyHours: number; percent: number };
 }
 
 /** Point de collecte à découvrir dans les terres sauvages (le rendement est tiré dans `yieldRange`). */
 export interface WildSpotDef extends Omit<SpotDef, 'x' | 'y' | 'hidden'> {
   terrains: Id[];
+  /**
+   * Réserve commune et limitée, tirée à la découverte : la récolte y puise pour ces objets (les autres restent sans
+   * limite), et les pillards en emportent avec le temps (WildDef.pillage). Ce qui est pris n'y est plus pour personne.
+   */
+  stock?: LootDef[];
   weight?: number;
   yieldRange?: [number, number];
 }

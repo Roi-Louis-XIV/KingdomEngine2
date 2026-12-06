@@ -213,6 +213,8 @@ function wildSpotEditor(w: WorldDef, m: MapDef, s: WildSpotDef, changed: Changed
         h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Rendement maximum'), h('input', { type: 'number', step: 0.05, value: String(s.yieldRange?.[1] ?? 1), onchange: (e: Event) => ((s.yieldRange = [s.yieldRange?.[0] ?? 1, Number((e.target as HTMLInputElement).value) || 1]), changed()) })),
       ),
       ...spotCommon(w, m, s, changed),
+      h('b', null, 'Réserve commune (tirée à la découverte ; ce qui est pris n’y est plus, les pillards en emportent)'),
+      lootTable(w, () => (s.stock ??= []), changed),
       h('button', { class: 'btn small danger', onclick: remove }, 'Supprimer'),
     ),
   );
@@ -285,6 +287,12 @@ export function wildSection(w: WorldDef, m: MapDef, changed: Changed): HTMLEleme
             'div',
             { class: 'form' },
             h('div', { class: 'row-fields' }, field(wd, 'radius', { label: 'Étendue max. au-delà du bord (cases)', type: 'number', min: 5, max: 1000 }, changed), field(wd, 'scale', { label: 'Taille des grands ensembles (cases)', type: 'number', min: 2, max: 50 }, changed), field(wd, 'spotChance', { label: 'Chance qu’une case cache un point de collecte (%)', type: 'number', min: 0, max: 100 }, changed)),
+            h(
+              'div',
+              { class: 'row-fields' },
+              h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Pillards : toutes les … heures (vide = aucun)'), h('input', { type: 'number', min: 1, value: String(wd.pillage?.everyHours ?? ''), onchange: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (v > 0) wd.pillage = { everyHours: v, percent: wd.pillage?.percent ?? 20 }; else delete wd.pillage; changed(); } })),
+              h('label', { class: 'field' }, h('span', { class: 'field-label' }, '… ils emportent (% de ce qui reste)'), h('input', { type: 'number', min: 1, max: 100, value: String(wd.pillage?.percent ?? ''), onchange: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (wd.pillage && v > 0) wd.pillage.percent = Math.min(100, v); changed(); } })),
+            ),
             h(
               'div',
               { class: 'row-fields' },

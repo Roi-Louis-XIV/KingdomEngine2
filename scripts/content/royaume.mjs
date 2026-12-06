@@ -135,8 +135,8 @@ const parchemin = (k) => ({ id: `parchemin-${k.id}`, name: k.kind === 'plan' ? k
 items.push(...knowledge.map(parchemin));
 
 // Stock de plans du colporteur : pas plus que d'emplacements sur la carte (un bâtiment par point de collecte :
-// 5 forêts pour les camps et les maisons forestières, 3 carrières, 2 gisements visibles, 4 plaines). Les lieux
-// découverts au loin se bâtissent avec les plans trouvés en expédition.
+// 5 forêts pour les camps et les maisons forestières, 3 carrières, 2 gisements visibles, 4 plaines). On ne bâtit
+// pas sur les lieux découverts au loin (Louis : plus tard, une nouvelle place de village pour fonder une ville).
 const PLAN_STOCK = { 'parchemin-plan-camp': 3, 'parchemin-plan-foret': 2, 'parchemin-plan-carriere': 3, 'parchemin-plan-mine': 2, 'parchemin-plan-ferme': 4, 'parchemin-plan-scierie': 1, 'parchemin-plan-charpentier': 1 };
 
 // Plans de bâtiments (Louis, 6 décembre au soir) : un parchemin à avoir sur soi. Sans lui, le bâtiment n'apparaît pas
@@ -469,6 +469,30 @@ const wild = {
     },
   ],
 };
+
+// Lieux lointains (Louis, 6 décembre au soir) : on n'y bâtit pas. Chacun a une réserve commune et limitée, tirée à
+// sa découverte : ce que les joueurs emportent n'y est plus, et des pillards qui rôdent en prennent une partie avec
+// le temps. On peut les recroiser dans d'autres expéditions : il reste ce que personne n'a pris.
+const WILD_STOCK = {
+  chenaie: [loot('bois_noble', 100, 3, 6), loot('champignon', 100, 2, 5)],
+  boulaie: [loot('bois_noble', 100, 3, 6), loot('champignon', 100, 2, 5)],
+  sapiniere: [loot('bois_noble', 100, 3, 6), loot('champignon', 100, 2, 5)],
+  'filon-fer': [loot('minerai', 100, 6, 12)],
+  'filon-etain': [loot('minerai_etain', 100, 5, 10)],
+  'filon-argent': [loot('minerai_argent', 100, 3, 6)],
+  'filon-or': [loot('minerai_or', 100, 2, 4)],
+  'terres-fertiles': [loot('gerbe', 100, 8, 16), loot('herbes', 100, 4, 8)],
+  'prairie-grasse': [loot('gerbe', 100, 8, 16), loot('herbes', 100, 4, 8)],
+  'eaux-poissonneuses': [loot('poisson', 100, 8, 15)],
+  calcaire: [loot('calcaire', 100, 5, 10)],
+  argiliere: [loot('argile', 100, 6, 12)],
+  'ruines-oubliees': [loot('piece', 100, 6, 14), loot('parchemin-plan-moulin', 40, 1), loot('parchemin-plan-taverne', 30, 1), loot('parchemin-plan-forge', 30, 1), loot('parchemin-plan-port', 30, 1), loot('parchemin-plan-pont', 25, 1), loot('parchemin-plan-eglise', 15, 1), loot('carte_tresor', 30, 1)],
+};
+for (const s of wild.spots) {
+  delete s.plans;
+  if (WILD_STOCK[s.id]) s.stock = WILD_STOCK[s.id];
+}
+wild.pillage = { everyHours: 12, percent: 20 };
 
 // ---------------------------------------------------------------------------
 // Bâtiments
@@ -1277,10 +1301,18 @@ const world = {
     ...(o.items ? { items: o.items } : {}),
     encounters: o.encounters ?? [],
   });
+  const shared = (x) => {
+    // Le but d'une expédition : XP et écus pour chacun (la première fois) ; les objets, dans une réserve commune.
+    const d = x.destination;
+    d.stock = [...(d.actions ?? []).filter((a) => a.type === 'item.give').map((a) => loot(a.item, 100, a.qty, a.qty)), ...(d.loot ?? [])];
+    d.actions = (d.actions ?? []).filter((a) => a.type !== 'item.give');
+    delete d.loot;
+    return x;
+  };
   world.map.expeditions = [
     // ── Nord ──
     exp('nord', 'nord-campement', 'Le campement des mineurs', '⛺', 'Au-delà des collines, les anciens mineurs avaient un camp. Personne n’y est retourné depuis l’hiver noir.', 'Retrouver le campement abandonné des mineurs, quelque part au nord.', { x: 10, y: -1 },
-      { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4), loot(planItem('forge'), 40, 1), loot(planItem('mine'), 30, 1)] },
+      { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4), loot(planItem('forge'), 40, 1)] },
       { vivres: 2, encounters: [
         enc('chevres', 'Des chèvres sauvages', '🐐', 18, 'Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.', [give('viande', 1)]),
         enc('prospecteur', 'Un vieux prospecteur', '🧔', 14, '« Le camp ? Plus au nord. Tiens, tu en auras besoin. » Il te tend une torche.', [give('torche', 1)]),
@@ -1307,7 +1339,7 @@ const world = {
       ] }),
     // ── Est ──
     exp('est', 'est-caravane', 'La caravane perdue', '🐪', 'Une caravane de marchands n’est jamais arrivée au village. Sa dernière halte était à l’est, dans les collines.', 'Retrouver la caravane perdue, à l’est, au-delà des collines.', { x: 22, y: 10 },
-      { x: 31, y: 12, name: 'La caravane perdue', emoji: '🐪', text: 'Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.', actions: [xp(50), give('epices', 4), stat('ecus', 40)], loot: [loot('banniere', 30, 1), loot('carte_tresor', 25, 1), loot(planItem('taverne'), 40, 1), loot(planItem('ferme'), 30, 1)] },
+      { x: 31, y: 12, name: 'La caravane perdue', emoji: '🐪', text: 'Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.', actions: [xp(50), give('epices', 4), stat('ecus', 40)], loot: [loot('banniere', 30, 1), loot('carte_tresor', 25, 1), loot(planItem('taverne'), 40, 1)] },
       { vivres: 3, encounters: [
         enc('marchand', 'Un marchand ambulant', '🧳', 16, 'Il a vu la caravane passer, il y a des semaines. Il t’offre une gourde d’eau.', [give('gourde_eau', 1)]),
         enc('poussiere', 'Une tempête de poussière', '🌪️', 16, 'Le sable te fouette le visage ; tu avances à l’aveugle.', [energy(10)]),
@@ -1320,18 +1352,19 @@ const world = {
       ] }),
     // ── Ouest ──
     exp('ouest', 'ouest-chene', 'Le chêne millénaire', '🌳', 'Au cœur des grandes forêts se dresse, dit-on, un chêne si vieux que le Royaume est né à son ombre.', 'Trouver le chêne millénaire, à l’ouest, au cœur des forêts.', { x: -1, y: 10 },
-      { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4), loot(planItem('moulin'), 40, 1), loot(planItem('camp'), 30, 1)] },
+      { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4), loot(planItem('moulin'), 40, 1)] },
       { vivres: 2, encounters: [
         enc('biche', 'Une biche', '🦌', 16, 'Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.', [give('viande', 1)]),
         enc('ruche', 'Une ruche sauvage', '🐝', 14, 'Tu voles un rayon de miel… et quelques piqûres.', [give('miel', 1), energy(5)]),
       ] }),
     exp('ouest', 'ouest-taniere', 'La tanière du grand loup', '🐺', 'Un loup énorme décime les troupeaux de l’Ouest. Les bûcherons disent qu’il a sa tanière loin dans les bois.', 'Trouver la tanière du grand loup, au fond des bois, à l’ouest.', { x: -1, y: 8 },
-      { x: -9, y: 8, name: 'La tanière du grand loup', emoji: '🐺', text: 'Des os partout, et au fond, le trésor que le loup a accumulé : des bourses arrachées aux voyageurs.', actions: [xp(120), give('viande', 6), stat('ecus', 60)], loot: [loot('gemme', 50, 1), loot('carte_tresor', 30, 1), loot(planItem('foret'), 30, 1)] },
+      { x: -9, y: 8, name: 'La tanière du grand loup', emoji: '🐺', text: 'Des os partout, et au fond, le trésor que le loup a accumulé : des bourses arrachées aux voyageurs.', actions: [xp(120), give('viande', 6), stat('ecus', 60)], loot: [loot('gemme', 50, 1), loot('carte_tresor', 30, 1)] },
       { level: 3, arme: true, vivres: 5, energy: 20, encounters: [
         enc('grand-loup', 'Le grand loup', '🐺', 35, 'Il bondit des fourrés ; tu lui fais face, arme levée, et il recule en grondant vers sa tanière.', [xp(20)], { when: arme, otherwise: { text: 'Il te renverse et te poursuit longtemps dans les bois.', actions: [energy(25)] } }),
         enc('brume', 'La brume', '🌫️', 15, 'Une brume épaisse tombe sur la forêt ; tu tournes en rond un moment.', [energy(8)]),
       ] }),
   ];
+  world.map.expeditions.forEach(shared);
 }
 
 // Métiers (Louis, 6 décembre) : la montée était bien trop rapide (Attila, bûcheron niveau maximum en 3 h de jeu).

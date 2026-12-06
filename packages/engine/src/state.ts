@@ -468,10 +468,23 @@ export interface WorldMapState {
   instanceSeq?: number;
   /** Points de collecte découverts (cachés ou dans les terres sauvages), par case : visibles de tous ensuite. */
   spots?: Record<TileKey, { id: Id; name: string; by: Id; at: number; yield?: number }>;
+  /** Réserves des lieux lointains (case d'un point découvert, ou `exp:<expédition>`) : ce qu'il reste à prendre. */
+  stocks?: Record<string, StockState>;
   /** Terres sauvages déjà vues : terrain de chaque case (le monde ne change plus une fois découvert). */
   wild?: Record<TileKey, Id>;
   sites?: Record<TileKey, { plan: Id; progress: Record<Id, number>; by: Id; startedAt: number; contributors: Record<Id, number> }>;
   book?: BookEntry[];
+}
+
+/** Réserve d'un lieu lointain : ce qu'il reste, depuis quand, ce que les pillards ont emporté. */
+export interface StockState {
+  items: Record<Id, number>;
+  /** Tirée à cette date. */
+  at: number;
+  /** Pillards comptés jusqu'à cette date. */
+  checked: number;
+  /** Total emporté par les pillards. */
+  pillaged?: number;
 }
 
 export interface InstanceState {

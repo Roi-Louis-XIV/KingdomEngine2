@@ -16,6 +16,7 @@ import type { PlayerMapState, TileKey, WorldState } from './state.ts';
 import { type Ctx, RuleError, applyAction, describeChanges, evaluate, pickText } from './rules.ts';
 import { fmt, notBusy, parseKey, playerMap, position, startBusy, tileKey, zoneAt } from './map.ts';
 import { questTag } from './quests.ts';
+import { readStock, takeFromStock } from './stocks.ts';
 
 export interface ResolvedSpot {
   key: TileKey;
@@ -85,10 +86,14 @@ export function discoverSpot(ctx: Ctx, key: TileKey, id: Id, name: string, yield
 
 /** Butin tiré ligne par ligne, multiplié par le rendement du point, avec l'essence du point. */
 function lootAt(ctx: Ctx, spot: ResolvedSpot, loot: LootDef[] | undefined, random: () => number) {
+  // Lieu lointain avec une réserve : ces objets-là s'épuisent (ce qui est pris n'y est plus pour personne).
+  const limited = new Set(((spot.def as WildSpotDef).stock ?? []).map((l) => l.item));
+  const stocked = limited.size > 0 && !!readStock(ctx, spot.key);
   for (const l of loot ?? []) {
     if (random() * 100 >= l.chance) continue;
     const base = l.min + Math.floor(random() * (l.max - l.min + 1));
-    const qty = spot.yield > 1 ? Math.max(base, Math.round(base * spot.yield)) : Math.round(base * spot.yield);
+    let qty = spot.yield > 1 ? Math.max(base, Math.round(base * spot.yield)) : Math.round(base * spot.yield);
+    if (stocked && limited.has(l.item)) qty = takeFromStock(ctx, spot.key, l.item, qty);
     if (qty > 0) applyAction(ctx, { type: 'item.give', item: produceOf(spot, l.item), qty });
   }
 }

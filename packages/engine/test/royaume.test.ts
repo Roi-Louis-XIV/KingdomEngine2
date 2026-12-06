@@ -152,6 +152,36 @@ test('Royaume — quête terminée : la récompense se récupère dans « Mon in
   assert.ok(!inv.buttons.includes('Récupérer ma récompense'));
 });
 
+test('Royaume — lieu lointain : on n’y bâtit pas ; sa réserve s’épuise à la fouille ; l’écran reste dans les limites', () => {
+  const w = load();
+  assert.ok(w.map!.wild!.spots!.every((s) => !s.plans?.length), 'pas de bâtiment sur les lieux lointains');
+  assert.ok(w.map!.wild!.pillage);
+  const clock = new Clock();
+  let engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
+  engine.arrive('a', 'sortie-nord');
+  new Player(engine, 'a', 'sortie-nord', 'A').click('Voyager vers les montagnes');
+  new Player(engine, 'a', 'refuge', 'A').click('Partir');
+  // Des ruines découvertes là où Alice se trouve, avec ce qu'il y reste.
+  const snap = engine.snapshot();
+  const pos = snap.players.a!.map!.pos!;
+  snap.map ??= {};
+  snap.map.spots = { [pos]: { id: 'ruines-oubliees', name: 'Ruines oubliées', by: 'b', at: clock.now() } };
+  snap.map.stocks = { [pos]: { items: { piece: 9 }, at: clock.now(), checked: clock.now() } };
+  engine = new Engine(w, snap, { now: clock.now, random: seeded() });
+  const p = new Player(engine, 'a', 'refuge', 'A');
+  assert.match(p.text, /Ruines oubliées[\s\S]*Il reste :.*Pièce ancienne ×9/);
+  assert.ok(p.buttons.includes('La crypte'));
+  assert.deepEqual(validateRendered(p.message), []);
+  p.click(/Fouiller les décombres/);
+  clock.advance(200);
+  engine.tick();
+  const got = engine.player('a')!.items.piece ?? 0;
+  assert.ok(got > 0);
+  assert.equal(engine.snapshot().map!.stocks![pos]!.items.piece, 9 - got, 'ce qui est pris n’y est plus');
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

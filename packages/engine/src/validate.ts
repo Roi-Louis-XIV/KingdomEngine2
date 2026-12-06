@@ -876,7 +876,9 @@ export function validateWorld(w: WorldDef): Issue[] {
         if (m.spots?.some((x) => x.id === s.id)) err(where, 'même identifiant qu’un point placé à la main');
         if (s.yieldRange && !(s.yieldRange[0] > 0 && s.yieldRange[1] >= s.yieldRange[0])) err(where, 'fourchette de rendement incohérente');
         checkSpotCommon(where, s);
+        for (const l of s.stock ?? []) checkItem(`${where} › réserve`, l.item);
       }
+      if (ww.pillage && !(ww.pillage.everyHours > 0 && ww.pillage.percent > 0 && ww.pillage.percent <= 100)) err('Carte › terres sauvages', 'pillards : une période en heures et un pourcentage entre 1 et 100');
     }
   }
   for (const b of w.buildings) {
@@ -901,6 +903,7 @@ export function validateWorld(w: WorldDef): Issue[] {
     if (x.destination) {
       x.destination.actions?.forEach((a) => checkAction(`${where} › but`, a));
       for (const l of x.destination.loot ?? []) checkItem(`${where} › but`, l.item);
+      for (const l of x.destination.stock ?? []) checkItem(`${where} › réserve du but`, l.item);
       if (w.map && !(w.map.wild || (x.destination.x >= 0 && x.destination.y >= 0 && x.destination.x < w.map.width && x.destination.y < w.map.height))) err(where, 'le but est hors de la carte (et il n’y a pas de terres sauvages)');
     }
     if (x.encounters?.length) ids(x.encounters, `${where} › rencontres`);
