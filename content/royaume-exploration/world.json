@@ -4197,7 +4197,7 @@
           }
         ],
         "rewards": [],
-        "description": "Place du village → une sortie → la région : choisis une forêt, une plaine ou une colline, puis Récolter.",
+        "description": "Rejoins une porte du village en vocal, puis le salon d’une forêt, d’une plaine ou d’une colline, et Récolte.",
         "featured": true
       },
       {
@@ -4443,7 +4443,7 @@
           }
         ],
         "rewards": [],
-        "description": "Place du village → 🚪 Sorties du village → Sortie Ouest → Prendre la route."
+        "description": "Rejoins le salon vocal de la Sortie Ouest."
       },
       {
         "id": "q16",
@@ -4518,7 +4518,7 @@
           }
         ],
         "rewards": [],
-        "description": "Chaque sortie du village mène à une région : va voir les trois autres."
+        "description": "Chaque porte du village mène à une région : rejoins les trois autres salons de porte."
       },
       {
         "id": "q19",
@@ -4583,7 +4583,7 @@
           }
         ],
         "rewards": [],
-        "description": "🧭 Expéditions : pars d’une région et marche droit devant, au-delà de ses limites. Le monde se dessine sous tes pas."
+        "description": "Depuis une porte, voyage jusqu’au salon d’expédition et pars : au-delà des limites, le monde se dessine sous tes pas."
       },
       {
         "id": "q30",
@@ -4802,6 +4802,702 @@
         ],
         "rewards": [],
         "description": "Quand la presse de la Monnaie casse, plus une pièce n’est frappée : Place du village → 🏛️ La Monnaie royale."
+      },
+      {
+        "id": "q33",
+        "name": "Le tour des portes",
+        "giver": "Maëlis",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "nord",
+            "kind": "count",
+            "label": "Rejoindre la Sortie Nord",
+            "tags": [
+              "place:sortie-nord"
+            ],
+            "target": 1
+          },
+          {
+            "id": "sud",
+            "kind": "count",
+            "label": "Rejoindre la Sortie Sud",
+            "tags": [
+              "place:sortie-sud"
+            ],
+            "target": 1
+          },
+          {
+            "id": "est",
+            "kind": "count",
+            "label": "Rejoindre la Sortie Est",
+            "tags": [
+              "place:sortie-est"
+            ],
+            "target": 1
+          },
+          {
+            "id": "ouest",
+            "kind": "count",
+            "label": "Rejoindre la Sortie Ouest",
+            "tags": [
+              "place:sortie-ouest"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Fais le tour du village : rejoins le salon vocal de chacune des quatre portes."
+      },
+      {
+        "id": "q34",
+        "name": "Le bruit de la cognée",
+        "giver": "Sylvain",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "couper",
+            "kind": "count",
+            "label": "Couper du bois dans un camp de bûcherons",
+            "tags": [
+              "activity:camp/couper"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Un camp de bûcherons se bâtit sur une forêt : entre dans son salon et lance « Couper du bois »."
+      },
+      {
+        "id": "q35",
+        "name": "Tailleur de pierre",
+        "giver": "Roland",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "tailler",
+            "kind": "count",
+            "label": "Tailler de la pierre dans une carrière",
+            "tags": [
+              "activity:carriere/tailler",
+              "activity:carriere/extraire"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Les collines du Nord et la carrière de l’Ouest attendent leur carrière."
+      },
+      {
+        "id": "q36",
+        "name": "Pêcheur du dimanche",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "eau",
+            "kind": "count",
+            "label": "Récolter au bord de l’eau (lac, rivière, littoral)",
+            "tags": [
+              "spot:gather:lac",
+              "spot:gather:riviere",
+              "spot:gather:littoral"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Le lac de l’Ouest, la rivière et le littoral du Sud : prends ta canne."
+      },
+      {
+        "id": "q37",
+        "name": "Les blés d’or",
+        "giver": "Agathe",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "plaine",
+            "kind": "count",
+            "label": "Récolter dans une plaine ou une prairie",
+            "tags": [
+              "spot:gather:plaine",
+              "spot:gather:plaine-fertile",
+              "spot:gather:prairie"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Les plaines du Nord, du Sud et de l’Ouest, la prairie de l’Est : il y a de quoi faire."
+      },
+      {
+        "id": "q38",
+        "name": "Une assiette chez Edgar",
+        "giver": "Edgar",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "manger",
+            "kind": "count",
+            "label": "Commander un plat à la taverne",
+            "tags": [
+              "shop:taverne/carte"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Rien de tel qu’un plat chaud après une journée dehors : à la taverne, regarde la carte."
+      },
+      {
+        "id": "q39",
+        "name": "Avant le départ",
+        "giver": "Le Roi",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "partir",
+            "kind": "count",
+            "label": "Partir en expédition",
+            "tags": [
+              "expedition:start"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Depuis une porte, voyage jusqu’au salon d’expédition. Emporte des vivres, puis Partir."
+      },
+      {
+        "id": "q40",
+        "name": "Les quatre bois",
+        "giver": "Sylvain",
+        "difficulty": 1,
+        "steps": [
+          {
+            "id": "chenes",
+            "kind": "count",
+            "label": "Récolter dans une forêt de chênes",
+            "tags": [
+              "spot:gather:foret-chene"
+            ],
+            "target": 1
+          },
+          {
+            "id": "bouleaux",
+            "kind": "count",
+            "label": "Récolter dans une forêt de bouleaux",
+            "tags": [
+              "spot:gather:foret-bouleau"
+            ],
+            "target": 1
+          },
+          {
+            "id": "sapins",
+            "kind": "count",
+            "label": "Récolter dans la forêt de sapins de l’Est",
+            "tags": [
+              "spot:gather:foret-sapin"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Chênes au Nord et à l’Ouest, bouleaux au Sud et à l’Ouest, sapins à l’Est."
+      },
+      {
+        "id": "q41",
+        "name": "Le chêne millénaire",
+        "giver": "Sylvain",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "chene",
+            "kind": "count",
+            "label": "Atteindre le chêne millénaire (Expédition Ouest)",
+            "tags": [
+              "expedition:done:ouest-chene"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Porte Ouest → « Voyager vers les grandes forêts » → Le chêne millénaire."
+      },
+      {
+        "id": "q42",
+        "name": "La caravane perdue",
+        "giver": "Maëlis",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "caravane",
+            "kind": "count",
+            "label": "Retrouver la caravane perdue (Expédition Est)",
+            "tags": [
+              "expedition:done:est-caravane"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Porte Est → « Voyager vers les collines lointaines » → La caravane perdue. Trois vivres."
+      },
+      {
+        "id": "q43",
+        "name": "Mauvaises rencontres",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "rencontres",
+            "kind": "count",
+            "label": "Faire 3 rencontres en expédition",
+            "tags": [
+              "expedition:encounter"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Hors des limites, on croise de tout : bêtes, voyageurs, intempéries."
+      },
+      {
+        "id": "q44",
+        "name": "Scieur de long",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "scier",
+            "kind": "count",
+            "label": "Scier des planches à la scierie",
+            "tags": [
+              "activity:scierie/scier",
+              "activity:scierie/serie",
+              "activity:scierie/chene",
+              "activity:scierie/bouleau",
+              "activity:scierie/sapin"
+            ],
+            "target": 4
+          }
+        ],
+        "rewards": [],
+        "description": "La scierie se bâtit au village : les bûches y deviennent des planches."
+      },
+      {
+        "id": "q45",
+        "name": "Lumière et chaleur",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "torche",
+            "kind": "count",
+            "label": "Fabriquer des torches chez le charpentier",
+            "tags": [
+              "activity:charpentier/torche"
+            ],
+            "target": 2
+          },
+          {
+            "id": "charbon",
+            "kind": "count",
+            "label": "Faire du charbon de bois",
+            "tags": [
+              "activity:charpentier/charbon"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Les expéditions vers les Crocs demandent une torche."
+      },
+      {
+        "id": "q46",
+        "name": "Aux champs",
+        "giver": "Agathe",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "champs",
+            "kind": "count",
+            "label": "Travailler aux champs ou à la basse-cour de la ferme",
+            "tags": [
+              "activity:ferme/moisson",
+              "activity:ferme/orge",
+              "activity:ferme/houblon",
+              "activity:ferme/vendange",
+              "activity:ferme/oeufs",
+              "activity:ferme/volaille",
+              "activity:ferme/legumes",
+              "activity:ferme/fromage"
+            ],
+            "target": 4
+          }
+        ],
+        "rewards": [],
+        "description": "Une ferme se bâtit sur une plaine : moisson, œufs, légumes…"
+      },
+      {
+        "id": "q47",
+        "name": "Au fond de la mine",
+        "giver": "Roland",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "minerai",
+            "kind": "count",
+            "label": "Extraire du minerai à la mine",
+            "tags": [
+              "activity:mine/minerai",
+              "activity:mine/cuivre",
+              "activity:mine/etain"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Une mine se bâtit sur un gisement : fer au Nord, cuivre à l’Est."
+      },
+      {
+        "id": "q48",
+        "name": "Le coup de dés",
+        "giver": "Edgar",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "des",
+            "kind": "count",
+            "label": "Gagner une partie de dés à la taverne",
+            "tags": [
+              "dice:taverne/des:win"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "« Une petite partie ? » Edgar ne refuse jamais."
+      },
+      {
+        "id": "q49",
+        "name": "Une porte digne de ce nom",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "porte",
+            "kind": "count",
+            "label": "Livrer 15 matériaux pour renforcer une porte du village",
+            "tags": [
+              "upgrade:deliver"
+            ],
+            "target": 15
+          }
+        ],
+        "rewards": [],
+        "description": "Chaque porte s’améliore en six niveaux, du bois rudimentaire à la porte monumentale."
+      },
+      {
+        "id": "q50",
+        "name": "Fruits de mer",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "peche",
+            "kind": "count",
+            "label": "Pêcher au port",
+            "tags": [
+              "activity:port/pecher",
+              "activity:port/large"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Un port se bâtit sur une rivière, un lac ou le littoral."
+      },
+      {
+        "id": "q51",
+        "name": "Le bon voisin",
+        "giver": "Maëlis",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "commandes",
+            "kind": "count",
+            "label": "Remplir 3 commandes",
+            "tags": [
+              "contract:done"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Place du village → 📜 Commandes : chacune paie, et la prime va à qui la termine."
+      },
+      {
+        "id": "q52",
+        "name": "Les marais salants",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "marais",
+            "kind": "count",
+            "label": "Atteindre la cabane des sauniers (Expédition Sud)",
+            "tags": [
+              "expedition:done:sud-marais"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Porte Sud → « Voyager vers la mer » → Les marais salants. Il faut une corde et quatre vivres.",
+        "unique": true
+      },
+      {
+        "id": "q53",
+        "name": "L’ancien fort",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "fort",
+            "kind": "count",
+            "label": "Atteindre l’ancien fort (Expédition Est)",
+            "tags": [
+              "expedition:done:est-fort"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "lingot",
+            "qty": 2
+          }
+        ],
+        "description": "Des pillards rôdent sur les plateaux : n’y va pas sans arme.",
+        "unique": true
+      },
+      {
+        "id": "q54",
+        "name": "Le filon des Crocs",
+        "giver": "Roland",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "crocs",
+            "kind": "count",
+            "label": "Atteindre le filon des Crocs (Expédition Nord)",
+            "tags": [
+              "expedition:done:nord-crocs"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "minerai_argent",
+            "qty": 2
+          }
+        ],
+        "description": "Tout là-haut, dans le froid : une arme, une torche, cinq vivres.",
+        "unique": true
+      },
+      {
+        "id": "q55",
+        "name": "La bête de l’Ouest",
+        "giver": "Sylvain",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "taniere",
+            "kind": "count",
+            "label": "Trouver la tanière du grand loup (Expédition Ouest)",
+            "tags": [
+              "expedition:done:ouest-taniere"
+            ],
+            "target": 1
+          },
+          {
+            "id": "loup",
+            "kind": "count",
+            "label": "Tenir tête au grand loup",
+            "tags": [
+              "expedition:encounter:grand-loup:won"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "gemme",
+            "qty": 1
+          }
+        ],
+        "description": "Les bûcherons n’en dorment plus. Il te faudra une arme pour lui faire face.",
+        "unique": true
+      },
+      {
+        "id": "q56",
+        "name": "Les quatre horizons",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "nord",
+            "kind": "count",
+            "label": "Une expédition du Nord",
+            "tags": [
+              "expedition:done:nord-campement",
+              "expedition:done:nord-crocs"
+            ],
+            "target": 1
+          },
+          {
+            "id": "sud",
+            "kind": "count",
+            "label": "Une expédition du Sud",
+            "tags": [
+              "expedition:done:sud-epave",
+              "expedition:done:sud-marais"
+            ],
+            "target": 1
+          },
+          {
+            "id": "est",
+            "kind": "count",
+            "label": "Une expédition de l’Est",
+            "tags": [
+              "expedition:done:est-caravane",
+              "expedition:done:est-fort"
+            ],
+            "target": 1
+          },
+          {
+            "id": "ouest",
+            "kind": "count",
+            "label": "Une expédition de l’Ouest",
+            "tags": [
+              "expedition:done:ouest-chene",
+              "expedition:done:ouest-taniere"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "carte_tresor",
+            "qty": 1
+          }
+        ],
+        "description": "Accomplis une expédition par porte du village.",
+        "unique": true
+      },
+      {
+        "id": "q57",
+        "name": "Armé jusqu’aux dents",
+        "giver": "Wagner",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "arme",
+            "kind": "count",
+            "label": "Forger une arme",
+            "tags": [
+              "activity:forge/epee_courte",
+              "activity:forge/epee_longue",
+              "activity:forge/hache_guerre",
+              "activity:forge/marteau_guerre",
+              "activity:forge/dague",
+              "activity:forge/lame_dragon"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "La forge du Dragon Noir, une fois bâtie, forge les armes qu’il faut pour les grandes expéditions.",
+        "unique": true
+      },
+      {
+        "id": "q58",
+        "name": "Le charroi",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "charrette",
+            "kind": "count",
+            "label": "Fabriquer une charrette chez le charpentier",
+            "tags": [
+              "activity:charpentier/rudimentaire",
+              "activity:charpentier/simple",
+              "activity:charpentier/renforcee",
+              "activity:charpentier/grande",
+              "activity:charpentier/transport",
+              "activity:charpentier/prestige"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Plus de place dans le sac, pour rapporter davantage des expéditions.",
+        "unique": true
+      },
+      {
+        "id": "q59",
+        "name": "Sans trembler",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "victoires",
+            "kind": "count",
+            "label": "Repousser 2 dangers en expédition (loups, pillards…)",
+            "tags": [
+              "expedition:encounter:loups:won",
+              "expedition:encounter:pillards:won",
+              "expedition:encounter:grand-loup:won"
+            ],
+            "target": 2
+          }
+        ],
+        "rewards": [],
+        "description": "Une arme dans le sac, et les loups comme les pillards reculent.",
+        "unique": true
+      },
+      {
+        "id": "q60",
+        "name": "Arpenteur des terres inconnues",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "sauvage",
+            "kind": "count",
+            "label": "Explorer 30 lieux des terres inconnues",
+            "tags": [
+              "map:wild"
+            ],
+            "target": 30
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "carte_tresor",
+            "qty": 1
+          }
+        ],
+        "description": "Expédition après expédition, la carte du Royaume s’agrandit grâce à toi.",
+        "unique": true
       },
       {
         "id": "q14",

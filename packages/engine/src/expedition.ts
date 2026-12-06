@@ -271,6 +271,7 @@ export function startExploration(ctx: Ctx, id: Id): string {
   moveTo(ctx, pm, k);
   pm.facing ??= 'n';
   delete pm.stride;
+  qtag(ctx, 'expedition:start');
   qtag(ctx, `expedition:${x.id}`);
   return `${x.emoji ?? '🧭'} **En route : ${x.name}.**${x.objective ? `\n🎯 ${x.objective}` : ''}\nTu marches à la première personne ; « Rentrer » te ramène ici.`;
 }
@@ -316,7 +317,10 @@ export function expeditionStep(ctx: Ctx, pm: import('./state.ts').PlayerMapState
         const out = ok || !r.otherwise ? { text: r.text, actions: r.actions } : r.otherwise;
         for (const a of out.actions) applyAction(ctx, a);
         lines.push(`${r.emoji ?? '❗'} **${r.name}** — ${pickText(ctx, out.text)}`);
+        qtag(ctx, 'expedition:encounter');
         qtag(ctx, `expedition:encounter:${r.id}`);
+        // Une rencontre à condition (une arme…) : réussie, ou subie (« otherwise »).
+        if (r.when) qtag(ctx, ok ? `expedition:encounter:${r.id}:won` : `expedition:encounter:${r.id}:lost`);
         break;
       }
     const here = position(ctx, pm);

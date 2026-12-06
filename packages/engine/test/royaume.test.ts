@@ -87,6 +87,7 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   assert.ok(engine.nearOf('a').includes('camp~1'), 'le camp se voit depuis la forêt');
   // Dans le camp (en vocal) : son travail donne du chêne.
   engine.arrive('a', 'camp~1');
+  engine.adminQuest('a', 'assign', 'q32');
   assert.ok(engine.nearOf('a').includes('lieu-chenes-ouest') && engine.nearOf('a').includes('sortie-ouest'));
   const c = new Player(engine, 'a', 'camp~1', 'Alice');
   const launch = JSON.stringify(c.message).match(/"customId":"([^"]+)","label":"Lancer"/g)!.map((x) => x.match(/"customId":"([^"]+)"/)![1]!);
@@ -96,9 +97,33 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   if (c.buttons.some((x) => /Récupérer|Terminer|Ramasser/.test(x))) c.click(/Récupérer|Terminer|Ramasser/);
   assert.ok((engine.player('a')!.items.buche_chene ?? 0) >= 2, JSON.stringify(engine.player('a')!.items));
   assert.ok(engine.snapshot().royal?.['r-camp']);
+  const quest = engine.player('a')!.quest!;
+  assert.equal(quest.progress.essence, 1, 'le travail du camp n° 1 compte pour « Abattre 3 beaux arbres dans un camp »');
   assert.match(c.refresh().text, /🔒 Il faut Camp de bûcherons — Forêt de chênes de l’Ouest au niveau 2/);
   engine.adminLevel('camp~1', 2);
   assert.doesNotMatch(c.refresh().text, /🔒 Il faut Camp de bûcherons/);
+});
+
+test('Royaume — quêtes : assez de choix à chaque niveau ; chaque repère vise un lieu, un travail ou une expédition qui existe', () => {
+  const w = load();
+  const qs = w.quests!.quests;
+  assert.ok(qs.length >= 55, `${qs.length} quêtes`);
+  for (const d of [1, 2, 3]) assert.ok(qs.filter((q) => q.difficulty === d).length >= 15, `difficulté ${d}`);
+  const exps = new Set(w.map!.expeditions!.map((x) => x.id));
+  const encounters = new Set(w.map!.expeditions!.flatMap((x) => (x.encounters ?? []).map((e) => e.id)));
+  const spotKinds = new Set(w.map!.spots!.flatMap((s) => [s.id, s.kind]));
+  const activity = (b: string, a: string) => w.buildings.find((x) => x.id === b)?.modules.some((m) => (m as { activities?: { id: string }[] }).activities?.some((y) => y.id === a));
+  for (const q of qs)
+    for (const st of q.steps)
+      for (const t of st.kind === 'count' ? st.tags : []) {
+        const [kind, ...rest] = t.split(':');
+        const arg = rest.join(':');
+        if (kind === 'activity') assert.ok(activity(arg.split('/')[0]!, arg.split('/')[1]!), `${q.id} : ${t}`);
+        else if (kind === 'place') assert.ok(w.buildings.some((b) => b.id === arg), `${q.id} : ${t}`);
+        else if (kind === 'expedition' && rest[0] === 'done') assert.ok(exps.has(rest[1]!), `${q.id} : ${t}`);
+        else if (kind === 'expedition' && rest[0] === 'encounter' && rest[1]) assert.ok(encounters.has(rest[1]), `${q.id} : ${t}`);
+        else if (kind === 'spot' && rest[0] === 'gather' && rest[1]) assert.ok(spotKinds.has(rest[1]), `${q.id} : ${t}`);
+      }
 });
 
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {

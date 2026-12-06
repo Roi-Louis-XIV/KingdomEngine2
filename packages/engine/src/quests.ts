@@ -198,8 +198,10 @@ export function questTag(ctx: Ctx, tag: string, amount = 1) {
   const q = findQuest(ctx, ctx.player.quest?.id);
   if (!q || amount <= 0) return;
   let moved = false;
+  // Dans une instance (« camp~2 »), le repère compte aussi sous le nom du modèle (« camp »).
+  const generic = tag.replace(/([^:/~]+)~\d+/, '$1');
   for (const s of openSteps(ctx, q))
-    if (s.kind === 'count' && s.tags.includes(tag)) {
+    if (s.kind === 'count' && (s.tags.includes(tag) || s.tags.includes(generic))) {
       bump(ctx, s, amount);
       moved = true;
     }

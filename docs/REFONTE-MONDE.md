@@ -283,3 +283,30 @@ J'ai vérifié que chaque but est accessible à pied depuis son départ : entre 
 - les niveaux demandés : Éclaireur = 150 XP, Pionnier = 400 XP.
 
 **Mise en service** : Studio › Publier : « Reprendre le modèle », puis « Publier ».
+
+## 11. Plus de quêtes (6 décembre au soir)
+
+Le Royaume passe de 32 à **60 quêtes personnelles** (19 faciles, 26 moyennes, 15 difficiles), en plus des quêtes du Royaume. Le panneau en propose toujours 4, tirées selon le niveau du joueur.
+
+- **Faciles** : le tour des quatre portes ; couper du bois et tailler la pierre ; récolter au bord de l'eau, dans les plaines et dans les trois sortes de forêts ; un plat chez Edgar ; partir pour sa première expédition.
+- **Moyennes** :
+  - le chêne millénaire et la caravane perdue ;
+  - trois rencontres en expédition ;
+  - la scierie, les torches et le charbon ;
+  - la ferme, la mine et le port ;
+  - une partie de dés gagnée ;
+  - renforcer une porte ;
+  - remplir trois commandes.
+- **Difficiles** :
+  - les marais salants, l'ancien fort, le filon des Crocs et la tanière du grand loup. Pour la tanière, il faut aussi tenir tête au loup, donc avoir une arme ;
+  - une expédition par porte ;
+  - forger une arme ;
+  - fabriquer une charrette ;
+  - repousser deux dangers ;
+  - explorer 30 lieux des terres inconnues.
+
+Les quêtes sont confiées par les habitants (Maëlis, Sylvain, Roland, Agathe, Edgar, Wagner) ou par le Roi. Celles qui parlaient encore de menus disent maintenant de rejoindre les salons vocaux.
+
+**Correction** : dans un bâtiment reproductible (le camp n° 2…), le travail n'était pas compté pour les quêtes. « Les bonnes essences », par exemple, ne pouvait pas s'accomplir. C'est réparé.
+
+Un test vérifie que chaque quête vise un lieu, un travail ou une expédition qui existe.
