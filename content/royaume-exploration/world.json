@@ -4244,14 +4244,15 @@
           {
             "id": "fouiller",
             "kind": "count",
-            "label": "Fouiller 3 fois",
+            "label": "Fouiller 3 fois en expédition",
             "tags": [
               "map:investigate"
             ],
             "target": 3
           }
         ],
-        "rewards": []
+        "rewards": [],
+        "description": "En expédition : depuis une porte du village, voyage jusqu’au salon d’expédition, pars, puis 🔎 « Fouiller les environs » sur l’écran de marche."
       },
       {
         "id": "q04",
@@ -4262,14 +4263,15 @@
           {
             "id": "foret",
             "kind": "count",
-            "label": "Fouiller 2 fois une forêt",
+            "label": "Fouiller 2 fois une forêt en expédition",
             "tags": [
               "map:investigate:foret"
             ],
             "target": 2
           }
         ],
-        "rewards": []
+        "rewards": [],
+        "description": "Les grandes forêts sont au-delà de la Porte Ouest. En expédition : depuis une porte du village, voyage jusqu’au salon d’expédition, pars, puis 🔎 « Fouiller les environs » sur l’écran de marche."
       },
       {
         "id": "q05",
@@ -4280,14 +4282,15 @@
           {
             "id": "berge",
             "kind": "count",
-            "label": "Fouiller une berge",
+            "label": "Fouiller une berge en expédition",
             "tags": [
               "map:investigate:berge"
             ],
             "target": 1
           }
         ],
-        "rewards": []
+        "rewards": [],
+        "description": "Les berges longent la mer, au-delà de la Porte Sud. En expédition : depuis une porte du village, voyage jusqu’au salon d’expédition, pars, puis 🔎 « Fouiller les environs » sur l’écran de marche."
       },
       {
         "id": "q06",
@@ -4406,8 +4409,9 @@
           {
             "id": "ruines",
             "kind": "count",
-            "label": "Fouiller des ruines",
+            "label": "Fouiller des ruines oubliées",
             "tags": [
+              "spot:gather:ruines-oubliees",
               "map:investigate:ruines"
             ],
             "target": 1
@@ -4420,6 +4424,7 @@
             "qty": 1
           }
         ],
+        "description": "Des ruines oubliées se cachent dans les terres au-delà des portes : en expédition, fouille les environs pour les trouver, puis « Fouiller les décombres ».",
         "unique": true
       },
       {
@@ -4477,7 +4482,7 @@
           }
         ],
         "rewards": [],
-        "description": "Branchages, cailloux, et parfois mieux : 🔎 Fouiller partout où tu passes."
+        "description": "Branchages, cailloux, et parfois mieux. En expédition : depuis une porte du village, voyage jusqu’au salon d’expédition, pars, puis 🔎 « Fouiller les environs » sur l’écran de marche."
       },
       {
         "id": "q17",

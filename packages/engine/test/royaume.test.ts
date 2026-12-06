@@ -118,7 +118,7 @@ test('Royaume — quêtes : assez de choix à chaque niveau ; chaque repère vis
   for (const d of [1, 2, 3]) assert.ok(qs.filter((q) => q.difficulty === d).length >= 15, `difficulté ${d}`);
   const exps = new Set(w.map!.expeditions!.map((x) => x.id));
   const encounters = new Set(w.map!.expeditions!.flatMap((x) => (x.encounters ?? []).map((e) => e.id)));
-  const spotKinds = new Set(w.map!.spots!.flatMap((s) => [s.id, s.kind]));
+  const spotKinds = new Set([...w.map!.spots!.flatMap((s) => [s.id, s.kind]), ...(w.map!.wild?.spots ?? []).map((s) => s.id)]);
   const activity = (b: string, a: string) => w.buildings.find((x) => x.id === b)?.modules.some((m) => (m as { activities?: { id: string }[] }).activities?.some((y) => y.id === a));
   for (const q of qs)
     for (const st of q.steps)
