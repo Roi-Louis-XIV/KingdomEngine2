@@ -251,6 +251,25 @@ test('Royaume — sacs et vêtements : tannerie et tailleur au village ; chaque 
   assert.deepEqual(enc.find((e) => e.id === 'sangsues')!.when, { type: 'equipment', slot: 'pieds' });
 });
 
+test('Royaume — récolter, puis récolter de nouveau tout de suite (pas de délai entre deux récoltes)', () => {
+  const clock = new Clock();
+  const engine = new Engine(load(), undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.arrive('a', 'sortie-ouest');
+  engine.arrive('a', 'lieu-chenes-ouest');
+  const p = new Player(engine, 'a', 'lieu-chenes-ouest', 'Alice');
+  p.click(/Ramasser du bois/);
+  clock.advance(21);
+  engine.tick();
+  const first = engine.player('a')!.items.buche ?? 0;
+  assert.ok(first > 0);
+  assert.ok(!p.refresh().buttons.some((b) => /^Encore/.test(b)), 'pas de « Encore … » après la récolte');
+  p.click(/Ramasser du bois/);
+  clock.advance(21);
+  engine.tick();
+  assert.ok((engine.player('a')!.items.buche ?? 0) > first, 'la deuxième récolte a eu lieu');
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

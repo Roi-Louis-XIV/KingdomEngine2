@@ -1449,6 +1449,10 @@ for (const t of world.map.terrains) {
   if (t.investigate) t.investigate.durationSec = 20;
 }
 
+// Récoltes sans délai entre deux (Louis, 7 décembre : attendre 20 s de récolte puis encore 20 s, c'était trop). On
+// récolte, puis on peut recommencer tout de suite ; la fouille d'une case en expédition garde son délai.
+for (const s of [...world.map.spots, ...world.map.wild.spots]) if (s.gather) s.gather.cooldownSec = 0;
+
 if (RAPIDE) {
   // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.
   world.map.travelSecPerTile = 5;

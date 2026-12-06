@@ -429,3 +429,4 @@ De plus, les annonces publiques de toutes les actions, y compris celles du Studi
 - Deux nouveaux métiers, **tanneur** et **tailleur** ; deux quêtes du Royaume, « La tannerie » et « L'atelier du tailleur » ; quatre quêtes personnelles : tanner des peaux, coudre une besace, deux vêtements, un sac à dos du voyageur.
 
 Un test vérifie que chaque matière de l'arbre a une source dans le jeu.
+- **Récoltes sans délai** (7 décembre) : il n'y a plus de délai entre deux récoltes (forêts, carrières, plaines, bords d'eau, lieux lointains). On récolte pendant la durée de la récolte, puis on peut recommencer tout de suite. La fouille d'une case en expédition garde son délai. Chaque récolte coûte toujours de l'endurance. Le délai se règle par point de collecte (Studio › Carte › Points de collecte › récolte, « délai »).

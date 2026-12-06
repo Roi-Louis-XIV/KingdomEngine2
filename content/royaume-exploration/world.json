@@ -7966,7 +7966,7 @@
           "label": "Ramasser du bois",
           "emoji": "🪵",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8023,7 +8023,7 @@
           "label": "Ramasser des pierres",
           "emoji": "🪨",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8074,7 +8074,7 @@
           "label": "Ramasser des pierres",
           "emoji": "🪨",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8207,7 +8207,7 @@
           "label": "Détacher du minerai",
           "emoji": "🥈",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8242,7 +8242,7 @@
           "label": "Glaner",
           "emoji": "🌾",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8290,7 +8290,7 @@
           "label": "Glaner",
           "emoji": "🌾",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8347,7 +8347,7 @@
           "label": "Ramasser du bois",
           "emoji": "🪵",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8401,7 +8401,7 @@
           "label": "Pêcher à la ligne",
           "emoji": "🎣",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8449,7 +8449,7 @@
           "label": "Pêcher à la ligne",
           "emoji": "🎣",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8505,7 +8505,7 @@
           "label": "Glaner",
           "emoji": "🌾",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8556,7 +8556,7 @@
           "label": "Ramasser du bois",
           "emoji": "🪵",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8612,7 +8612,7 @@
           "label": "Ramasser des pierres",
           "emoji": "🪨",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8668,7 +8668,7 @@
           "label": "Ramasser des pierres",
           "emoji": "🪨",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8726,7 +8726,7 @@
           "label": "Ramasser du bois",
           "emoji": "🪵",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8783,7 +8783,7 @@
           "label": "Ramasser du bois",
           "emoji": "🪵",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8842,7 +8842,7 @@
           "label": "Pêcher à la ligne",
           "emoji": "🎣",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8893,7 +8893,7 @@
           "label": "Ramasser des pierres",
           "emoji": "🪨",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -8940,7 +8940,7 @@
           "label": "Glaner",
           "emoji": "🌾",
           "durationSec": 20,
-          "cooldownSec": 20,
+          "cooldownSec": 0,
           "costs": [
             {
               "type": "stat.add",
@@ -9047,7 +9047,7 @@
             "label": "Ramasser du bois",
             "emoji": "🪵",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9119,7 +9119,7 @@
             "label": "Ramasser du bois",
             "emoji": "🪵",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9192,7 +9192,7 @@
             "label": "Ramasser du bois",
             "emoji": "🪵",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9265,7 +9265,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9332,7 +9332,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9400,7 +9400,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9468,7 +9468,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9531,7 +9531,7 @@
             "label": "Glaner",
             "emoji": "🌾",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9597,7 +9597,7 @@
             "label": "Glaner",
             "emoji": "🌾",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9660,7 +9660,7 @@
             "label": "Pêcher à la ligne",
             "emoji": "🎣",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9721,7 +9721,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9788,7 +9788,7 @@
             "label": "Ramasser des pierres",
             "emoji": "🪨",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
@@ -9851,7 +9851,7 @@
             "label": "Fouiller les décombres",
             "emoji": "🏚️",
             "durationSec": 20,
-            "cooldownSec": 20,
+            "cooldownSec": 0,
             "costs": [
               {
                 "type": "stat.add",
