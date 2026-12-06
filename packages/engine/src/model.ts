@@ -814,6 +814,12 @@ export interface QuestSystem {
    * jusqu'à ce que le joueur vienne la chercher. Sinon (défaut) : récompense donnée dès la dernière étape.
    */
   claimAtBoard?: boolean;
+  /**
+   * Récompense à récupérer dans « Mon inventaire » (fiche du joueur), dans n'importe quel bâtiment : la quête réussie y
+   * reste affichée avec ce qu'elle rapporte et un bouton « Récupérer ma récompense » ; on voit ensuite ce qu'on a gagné.
+   * Le panneau des quêtes la rend aussi.
+   */
+  claimInInventory?: boolean;
   quests: QuestDef[];
   /**
    * Quêtes du Royaume : communes à tous, en parcours (chacune s'ouvre quand celles d'avant sont accomplies).

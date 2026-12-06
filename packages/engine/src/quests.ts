@@ -231,11 +231,13 @@ function completeIfDone(ctx: Ctx, q: QuestDef) {
   p.questsDone.push(q.id);
   gazetteAct(ctx, 'quest:done', 1);
   p.questDraws = (p.questDraws ?? 0) + 1;
-  if (ctx.world.quests!.claimAtBoard) {
-    // Réussie, mais la récompense attend au panneau : la quête reste affichée jusque-là.
+  const sys = ctx.world.quests!;
+  if (sys.claimAtBoard || sys.claimInInventory) {
+    // Réussie, mais la récompense attend (panneau ou inventaire) : la quête reste affichée jusque-là.
     p.quest!.done = true;
     const msg = pickText(ctx, q.success);
-    ctx.notes?.push(`🏆 **Quête terminée : ${q.name}** ${STARS[q.difficulty]}${msg ? `\n${msg}` : ''}\n🎁 Va récupérer ta récompense au panneau des quêtes de la Place.`);
+    const where = sys.claimInInventory ? 'dans 🎒 Mon inventaire' : 'au panneau des quêtes de la Place';
+    ctx.notes?.push(`🏆 **Quête terminée : ${q.name}** ${STARS[q.difficulty]}${msg ? `\n${msg}` : ''}\n🎁 Va récupérer ta récompense ${where}.`);
     return;
   }
   p.quest = undefined;
@@ -256,13 +258,18 @@ function giveRewards(ctx: Ctx, q: QuestDef): string {
     .join(' · ');
 }
 
-/** Récupérer au panneau la récompense d'une quête réussie (claimAtBoard). */
+/** Récupérer la récompense d'une quête réussie (claimAtBoard, claimInInventory). */
 export function claimQuest(ctx: Ctx): string {
+  return claimQuestDetail(ctx).text;
+}
+
+/** Idem, avec le détail : la quête et ce qu'elle a rapporté (« +15 Écus · +10 XP »). */
+export function claimQuestDetail(ctx: Ctx): { quest: QuestDef; gains: string; text: string } {
   const q = findQuest(ctx, ctx.player.quest?.id);
   if (!q || !ctx.player.quest?.done) throw new RuleError('Aucune récompense à récupérer.');
   ctx.player.quest = undefined;
   const gains = giveRewards(ctx, q);
-  return `🎁 Récompense de **${q.name}** récupérée !${gains ? ` ${gains}` : ''} Choisis ta prochaine quête.`;
+  return { quest: q, gains, text: `🎁 Récompense de **${q.name}** récupérée !${gains ? ` ${gains}` : ''} Choisis ta prochaine quête.` };
 }
 
 export const compare = (op: CompareOp, a: number, b: number) =>

@@ -49,7 +49,7 @@ import { renderAds, handleAds } from './ads.ts';
 import { renderMint, handleMint } from './economy.ts';
 import { renderThrone, handleThrone } from './crown.ts';
 import { renderLordship, handleLordship, lordIncome, ownerPay, ownedLine, ownedSummary } from './lords.ts';
-import { STARS, abandonQuest, acceptQuest, claimQuest, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
+import { STARS, abandonQuest, acceptQuest, claimQuest, claimQuestDetail, claimRoyal, royalOpen, royalUnclaimed, currentOffers, findQuest, nextLevel, questDeliver, questLevel, questTag, rerollOffers, stepDone, stepTarget } from './quests.ts';
 import type { QuestDef } from './model.ts';
 import { equipmentTotals, handleCombat, renderCombat, renderCombatSummary } from './combat.ts';
 
@@ -838,9 +838,24 @@ export function renderWidget(env: WidgetEnv, w: WidgetDef): RTopLevel[] {
         }
       }
       const q = findQuest(ctx, p.quest?.id);
-      lines.push('', q && p.quest?.done ? `🏆 **Quête terminée : ${q.emoji ?? '📜'} ${q.name}**\n🎁 Va récupérer ta récompense au panneau des quêtes de la Place.` : q ? questCard(env, q, true) : '📜 *Aucune quête en cours : passe au panneau des quêtes de la Place.*');
+      const inInventory = !!sys?.claimInInventory;
+      // Ce que la dernière récompense a rapporté (après « Récupérer ma récompense »), en tête de la fiche.
+      const st = env.local(() => ({ claimed: '' }));
+      if (st.claimed) lines.splice(1, 0, st.claimed, '');
+      if (q && p.quest?.done && inInventory) {
+        const reward = effectsLine(ctx, [...(sys!.rewards?.[String(q.difficulty) as '1' | '2' | '3'] ?? []), ...q.rewards]);
+        lines.push('', `🏆 **Quête terminée : ${q.emoji ?? '📜'} ${q.name}** ${STARS[q.difficulty]}\n🎁 **Ta récompense :** ${reward}`);
+      } else lines.push('', q && p.quest?.done ? `🏆 **Quête terminée : ${q.emoji ?? '📜'} ${q.name}**\n🎁 Va récupérer ta récompense au panneau des quêtes de la Place.` : q ? questCard(env, q, true) : '📜 *Aucune quête en cours : passe au panneau des quêtes de la Place.*');
+      // Quêtes du Royaume accomplies dont le joueur n'a pas encore pris sa part.
+      const royalLeft = inInventory ? royalUnclaimed(ctx) : [];
+      if (royalLeft.length) lines.push('', `🏰 **Quête${royalLeft.length > 1 ? 's' : ''} du Royaume accomplie${royalLeft.length > 1 ? 's' : ''} :** ta part t’attend.`);
       const out: RTopLevel[] = [box(lines.join('\n'), w.accent)];
-      if (q) {
+      const claims = [
+        ...(q && p.quest?.done && inInventory ? [button(env.id('claim'), 'Récupérer ma récompense', 'success', '🎁')] : []),
+        ...royalLeft.slice(0, 4).map((r) => button(env.id('royal', r.id), `Ma part : ${r.name}`.slice(0, 80), 'success', r.emoji ?? '🏰')),
+      ];
+      if (claims.length) out.push(...rowOf(claims));
+      if (q && !p.quest?.done) {
         const btns = q.steps
           .filter((st) => st.kind === 'deliver' && st.building === ctx.building.id && !stepDone(ctx, st) && (p.items[st.item] ?? 0) > 0)
           .filter((st, i, all) => !q.ordered || q.steps.find((x) => !stepDone(ctx, x)) === st || all.length === 0)
@@ -1640,6 +1655,16 @@ export function handleWidget(env: WidgetEnv, w: WidgetDef, verb: string, arg: st
 
     case 'player.sheet': {
       if (verb === 'deliver') return { notice: questDeliver(ctx, arg) };
+      if (verb === 'claim' || verb === 'royal') {
+        const st = env.local(() => ({ claimed: '' }));
+        if (verb === 'claim') {
+          const r = claimQuestDetail(ctx);
+          const sys = ctx.world.quests!;
+          const won = effectsLine(ctx, [...(sys.rewards?.[String(r.quest.difficulty) as '1' | '2' | '3'] ?? []), ...r.quest.rewards]);
+          st.claimed = `🎁 **Récompense de ${r.quest.emoji ?? '📜'} ${r.quest.name} récupérée !**\nTu as gagné : ${won || r.gains || 'rien de plus'}\n-# Choisis ta prochaine quête au panneau des quêtes de la Place.`;
+        } else st.claimed = claimRoyal(ctx, arg);
+        return {};
+      }
       return {};
     }
 

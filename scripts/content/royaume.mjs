@@ -1204,6 +1204,8 @@ const world = {
 // peut « voyager » vers le salon d'expédition de cette direction, caché tant qu'on n'y est pas.
 {
   world.map.navigation = 'salons';
+  // La récompense d'une quête se récupère dans « Mon inventaire », avec ce qu'elle a rapporté (Louis, 6 décembre au soir).
+  world.quests.claimInInventory = true;
   const place = (sp) => `lieu-${sp.id}`;
   const ZONE_OF = (x, y) => zones.find((z) => z.id !== 'village' && z.areas.some((a) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h))?.id;
   // Un salon par point de collecte placé à la main (les points cachés n'apparaissent qu'une fois découverts).

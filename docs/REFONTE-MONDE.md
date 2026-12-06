@@ -310,3 +310,5 @@ Les quêtes sont confiées par les habitants (Maëlis, Sylvain, Roland, Agathe, 
 **Correction** : dans un bâtiment reproductible (le camp n° 2…), le travail n'était pas compté pour les quêtes. « Les bonnes essences », par exemple, ne pouvait pas s'accomplir. C'est réparé.
 
 Un test vérifie que chaque quête vise un lieu, un travail ou une expédition qui existe.
+
+**Récompense dans l'inventaire** (même soir) : une quête terminée ne donne plus sa récompense en silence. Le joueur est prévenu (« 🏆 Quête terminée… va récupérer ta récompense dans 🎒 Mon inventaire »). Dans « Mon inventaire », depuis n'importe quel salon, il voit alors la quête terminée, ce qu'elle rapporte et un bouton **🎁 Récupérer ma récompense**. Une fois qu'il a cliqué, la fiche affiche en tête ce qu'il a gagné (« Tu as gagné : 💰 +60 écus · ⭐ +50 XP · 🩶 Minerai d'argent ×2 »). Sa part des quêtes du Royaume accomplies se récupère au même endroit. Le panneau des quêtes rend aussi la récompense. Réglage générique : `quests.claimInInventory`, une case dans Studio › Quêtes.

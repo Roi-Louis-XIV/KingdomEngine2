@@ -126,6 +126,28 @@ test('Royaume — quêtes : assez de choix à chaque niveau ; chaque repère vis
       }
 });
 
+test('Royaume — quête terminée : la récompense se récupère dans « Mon inventaire », et on voit ce qu’on a gagné', () => {
+  const clock = new Clock();
+  const engine = new Engine(load(), undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminQuest('a', 'assign', 'q33');
+  engine.arrive('a', 'sortie-nord');
+  engine.arrive('a', 'sortie-sud');
+  engine.arrive('a', 'sortie-est');
+  engine.arrive('a', 'sortie-ouest');
+  assert.equal(engine.player('a')!.quest?.done, true, 'les quatre portes rejointes');
+  const ecus = engine.player('a')!.stats.ecus ?? 0;
+  const inv = new Player(engine, 'a', 'sortie-ouest', 'Alice').click('🎒 Mon inventaire');
+  assert.match(inv.text, /🏆 \*\*Quête terminée : .*Le tour des portes\*\*[\s\S]*🎁 \*\*Ta récompense :\*\* .*15/);
+  assert.deepEqual(validateRendered(inv.message), []);
+  inv.click('Récupérer ma récompense');
+  assert.match(inv.text, /Récompense de .*Le tour des portes récupérée/);
+  assert.match(inv.text, /Tu as gagné : 💰 \+15 écus · ⭐ \+10 XP/);
+  assert.equal((engine.player('a')!.stats.ecus ?? 0) - ecus, 15);
+  assert.equal(engine.player('a')!.quest, undefined);
+  assert.ok(!inv.buttons.includes('Récupérer ma récompense'));
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

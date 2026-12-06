@@ -5856,7 +5856,8 @@
         ],
         "success": "🏰 **Quête du Royaume accomplie : ⛪ L’église** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
       }
-    ]
+    ],
+    "claimInInventory": true
   },
   "onboarding": {
     "enabled": true,
