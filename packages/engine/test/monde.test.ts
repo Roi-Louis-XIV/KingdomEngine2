@@ -302,3 +302,92 @@ test('migration douce : un joueur resté sur une case disparue ou infranchissabl
   assert.equal(e.player('b')!.map!.pos, '3,3');
   assert.equal(e.player('c')!.map!.pos, '1,0', 'une case toujours valable ne bouge pas');
 });
+
+test('par salon vocal : on est là où l’on est en vocal ; de la Porte Nord on voit le village et les forêts du Nord', async () => {
+  const { salonsWorld } = await import('./monde-fixture.ts');
+  const w = salonsWorld();
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  // Au départ, la Place : on voit ses portes et la taverne (pas encore bâtie : pas de salon), pas les forêts.
+  assert.equal(engine.placeOf('a'), 'place');
+  assert.deepEqual(engine.nearOf('a').sort(), ['sortie-nord', 'sortie-sud']);
+  assert.match(engine.accessDenied('a', 'lieu-chenes') ?? '', /pas accessible d’ici/);
+  // Il rejoint le salon de la Porte Nord : les forêts apparaissent (la grotte cachée, non), le refuge reste caché.
+  const ev = engine.arrive('a', 'sortie-nord');
+  assert.deepEqual((ev.find((e) => e.type === 'player.near') as { buildings: string[] }).buildings.sort(), ['lieu-bouleaux', 'lieu-chenes', 'sortie-nord', 'sortie-sud']);
+  assert.equal(engine.accessDenied('a', 'lieu-chenes'), undefined);
+  assert.ok(engine.accessDenied('a', 'refuge'));
+  // Dans la forêt : récolter, bâtir un camp ; le camp est visible depuis la forêt.
+  engine.arrive('a', 'lieu-chenes');
+  const f = new Player(engine, 'a', 'lieu-chenes', 'Alice');
+  assert.match(f.text, /📍 🌲 La Région Nord › 🌳 Forêt de chênes/);
+  assert.match(f.text, /D’ici, tu vois les salons : .*Sortie Nord/);
+  f.click(/Ramasser du bois/);
+  clock.advance(21);
+  engine.tick();
+  assert.equal(engine.player('a')!.items.buche_chene, 3);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pierre', qty: 1 }]);
+  f.refresh().choose(/Ouvrir un chantier ici/, 'camp');
+  const r = engine.interact('a', f.refresh().selectId(/Livrer au chantier/), ['sac:pierre']);
+  assert.ok(r.events?.some((e) => e.type === 'building.built' && e.building === 'camp~1'));
+  assert.ok(engine.nearOf('a').includes('camp~1'), 'le camp se voit depuis la forêt');
+  assert.equal(engine.snapshot().map!.instances!['camp~1']!.place, 'lieu-chenes');
+  // Rejoindre un salon voisin d'un clic : le bot déplace le joueur (événement goto) ; pas un lieu invisible.
+  const go = engine.interact('a', f.refresh().selectId(/Rejoindre un salon voisin/), ['sortie-nord']);
+  assert.ok(go.events?.some((e) => e.type === 'player.goto' && e.building === 'sortie-nord'));
+  assert.deepEqual(validateRendered(f.message), []);
+});
+
+test('par salon vocal : voyager vers les montagnes mène au salon d’expédition caché ; conditions (niveau, arme, vivres)', async () => {
+  const { salonsWorld } = await import('./monde-fixture.ts');
+  const clock = new Clock();
+  const engine = new Engine(salonsWorld(), undefined, { now: clock.now, random: seeded() });
+  engine.acceptOath('a');
+  engine.arrive('a', 'sortie-nord');
+  const g = new Player(engine, 'a', 'sortie-nord', 'Alice');
+  g.click('Voyager vers les montagnes');
+  assert.ok(g.lastEvents.some((e) => e.type === 'player.goto' && e.building === 'refuge'), 'le bot emmène au salon caché');
+  assert.ok(g.lastEvents.some((e) => e.type === 'player.near' && (e as { buildings: string[] }).buildings.includes('refuge')), 'qui s’ouvre d’abord');
+  assert.equal(engine.placeOf('a'), 'refuge');
+  const x = new Player(engine, 'a', 'refuge', 'Alice');
+  assert.match(x.text, /Préparer une expédition/);
+  assert.match(x.text, /Les contreforts[\s\S]*❌ Vivres : 2 à emporter \(tu en as 0/);
+  assert.match(x.text, /Les cimes[\s\S]*❌ Niveau : 🧭 Éclaireur au moins \(toi : 🥾 Vagabond\)[\s\S]*❌ ⚔️ Une arme/);
+  assert.deepEqual(x.buttons.filter((b) => /Partir|Pas encore/.test(b)), ['Pas encore', 'Pas encore']);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 3 }]);
+  x.refresh().click('Partir');
+  assert.equal(engine.player('a')!.items.pain, 1, 'deux vivres emportés');
+  assert.match(x.text, /Expédition en cours/);
+  assert.ok(Number(engine.player('a')!.map!.pos!.split(',')[1]) < 0, 'au-delà du bord');
+  // Quitter le salon d'expédition (rejoindre la porte) met fin à l'expédition.
+  engine.arrive('a', 'sortie-nord');
+  assert.equal(engine.player('a')!.map!.expedition, undefined);
+  assert.ok(!engine.nearOf('a').includes('refuge'), 'le salon caché se referme');
+});
+
+test('réinitialiser le jeu : tout le monde à la Place, plus de bâtiment ; sac, argent et échoppe rendus', async () => {
+  const { salonsWorld } = await import('./monde-fixture.ts');
+  const engine = new Engine(salonsWorld(), undefined, { now: new Clock().now, random: seeded() });
+  engine.acceptOath('a');
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pierre', qty: 3 }, { type: 'stat.add', stat: 'xp', amount: 150 }]);
+  engine.arrive('a', 'sortie-nord');
+  engine.arrive('a', 'lieu-chenes');
+  const f = new Player(engine, 'a', 'lieu-chenes', 'Alice');
+  f.choose(/Ouvrir un chantier ici/, 'camp');
+  engine.interact('a', f.refresh().selectId(/Livrer au chantier/), ['sac:pierre']);
+  assert.ok(engine.world.buildings.some((b) => b.id === 'camp~1'));
+  const ecus = engine.player('a')!.stats.ecus;
+  const r = engine.adminReset();
+  assert.match(r.summary, /1 joueur\(s\) à la Place/);
+  assert.equal(engine.world.buildings.some((b) => b.id === 'camp~1'), false, 'plus de bâtiment construit');
+  assert.equal(engine.snapshot().map, undefined);
+  const p = engine.player('a')!;
+  assert.equal(p.items.pierre, 2, 'le sac est gardé');
+  assert.equal(p.stats.ecus, ecus, 'l’argent aussi');
+  assert.equal(p.stats.xp, 0, 'le reste repart de zéro');
+  assert.equal(engine.placeOf('a'), 'place');
+  assert.ok(r.events.some((e) => e.type === 'player.goto' && e.building === 'place'), 'le bot ramène chacun sur la Place');
+  assert.ok(p.oathAt, 'pas besoin de reprêter serment');
+});

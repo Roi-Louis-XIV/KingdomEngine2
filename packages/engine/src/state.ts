@@ -454,8 +454,10 @@ export interface PlayerMapState {
   once?: string[];
   /** Dernier compte rendu d'expédition. */
   last?: { text: string; at: number };
-  /** Expédition en cours (menu Expéditions) : région de départ, point de départ, début. */
-  expedition?: { zone: Id; from: TileKey; since: number };
+  /** Expédition en cours (menu Expéditions) : région de départ, point de départ, début ; exploration choisie. */
+  expedition?: { zone: Id; from: TileKey; since: number; id?: Id };
+  /** Déplacements par salon vocal : le lieu (bâtiment) où se trouve le joueur. */
+  at?: Id;
 }
 
 export interface WorldMapState {
@@ -477,6 +479,8 @@ export interface InstanceState {
   name: string;
   /** Point de collecte exploité (clé de case), s'il y en a un. */
   spot?: string;
+  /** Lieu naturel où il a été bâti (son salon le voit). */
+  place?: Id;
   at: number;
   by: Id;
 }

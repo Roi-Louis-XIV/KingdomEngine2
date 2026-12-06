@@ -177,3 +177,36 @@ export function mondeWorld(extra: { wild?: boolean } = {}): WorldDef {
   };
   return w as unknown as WorldDef;
 }
+
+/**
+ * Variante « par salon vocal » : la Place voit les portes et la taverne ; la Porte Nord voit le village et les deux
+ * forêts du Nord (lieux naturels) ; le salon d'expédition du Nord (le refuge) est caché : on y va en voyageant.
+ */
+export function salonsWorld(): WorldDef {
+  const w = mondeWorld({ wild: true }) as unknown as { map: Record<string, unknown>; buildings: Record<string, unknown>[]; items: Record<string, unknown>[]; quests?: unknown };
+  const m = w.map as { navigation?: string; tiles: Record<string, unknown>[]; expeditions?: unknown[] };
+  m.navigation = 'salons';
+  w.items.push({ id: 'pain', name: 'Pain', emoji: '🍞', consumable: { effects: [] } }, { id: 'epee', name: 'Épée', emoji: '🗡️', equipment: { slot: 'arme', attack: 2 } });
+  w.quests = { xpStat: 'xp', offers: 3, rerollMinutes: 30, quests: [], levels: [{ name: 'Vagabond', emoji: '🥾', minXp: 0, weights: [1, 0, 0] }, { name: 'Éclaireur', emoji: '🧭', minXp: 100, weights: [1, 0, 0] }] };
+  const by = (id: string) => w.buildings.find((b) => b.id === id)!;
+  by('place').links = ['sortie-nord', 'sortie-sud', 'taverne'];
+  by('sortie-nord').links = ['place', 'sortie-sud', 'taverne', 'lieu-chenes', 'lieu-bouleaux', 'lieu-grotte'];
+  by('sortie-nord').travel = [{ to: 'refuge', label: 'Voyager vers les montagnes', emoji: '🏔️' }];
+  by('sortie-sud').links = ['place', 'sortie-nord', 'taverne'];
+  by('refuge').hidden = true;
+  by('refuge').links = ['sortie-nord'];
+  by('refuge').homeScreen = 'expe';
+  const lieu = (id: string, name: string, x: number, y: number, terrain: string) => {
+    w.buildings.push({ id, name, emoji: '🌳', natural: true, links: ['sortie-nord', 'lieu-chenes', 'lieu-bouleaux'], modules: [], screens: [{ id: 'accueil', name: 'Accueil', blocks: [{ type: 'notice' }, { type: 'widget', widget: { kind: 'nav' } }] }], homeScreen: 'accueil' });
+    m.tiles = m.tiles.filter((t) => !(t.x === x && t.y === y));
+    m.tiles.push({ x, y, terrain, building: id });
+  };
+  lieu('lieu-chenes', 'Forêt de chênes', 1, 0, 'foret');
+  lieu('lieu-bouleaux', 'Forêt de bouleaux', 5, 0, 'foret');
+  lieu('lieu-grotte', 'La grotte aux cristaux', 3, 5, 'colline');
+  m.expeditions = [
+    { id: 'contreforts', name: 'Les contreforts', emoji: '⛰️', from: 'refuge', start: { x: 3, y: -2 }, provisions: { items: ['pain'], qty: 2 } },
+    { id: 'cimes', name: 'Les cimes', emoji: '🏔️', from: 'refuge', start: { x: 3, y: -12 }, minLevel: 2, equipment: ['arme'], provisions: { items: ['pain'], qty: 3 } },
+  ];
+  return w as unknown as WorldDef;
+}

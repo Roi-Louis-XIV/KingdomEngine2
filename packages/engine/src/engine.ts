@@ -12,6 +12,7 @@ import { DISCORD_LIMITS, countComponents, sanitizeRendered } from './components.
 import { createInitialState, newPlayer, syncStructure, type SessionState, type WorldState } from './state.ts';
 import { adoptLegacy, instancesKey, instancesOf, isTemplate, materialize } from './instances.ts';
 import { bindWild } from './wild.ts';
+import { arriveAt, originBuilding, placeOf } from './places.ts';
 import { type Ctx, type EngineEvent, RuleError, applyAction, describeChanges, evaluate, pickText, driftStats } from './rules.ts';
 import { handleWidget, renderWidget, text, type WidgetEnv } from './widgets.ts';
 import { DEFAULT_TZ, describeSchedule, nextRun, rollWeather } from './clock.ts';
@@ -253,7 +254,8 @@ export class Engine {
    * et celle où se trouve un joueur. Le bot donne à chacun le rôle de sa région, qui seul montre ses salons.
    */
   regionChannels(): boolean {
-    return this.world.map?.movement === 'marche' && !!this.world.map.zones?.length;
+    // Par salon vocal, la visibilité vient des lieux liés, pas d'un rôle de région.
+    return this.world.map?.movement === 'marche' && !!this.world.map.zones?.length && this.world.map.navigation !== 'salons';
   }
   zoneOfBuilding(buildingId: Id): Id | undefined {
     return buildingZone(this.world, this.state, buildingId);
@@ -261,6 +263,26 @@ export class Engine {
   zoneOfPlayer(playerId: Id): Id | undefined {
     return playerZone(this.world, this.state, playerId);
   }
+  /**
+   * Déplacements par salon vocal : le bot signale qu'un joueur a rejoint le salon vocal d'un lieu. Il y est ; les
+   * salons visibles d'ici lui sont ouverts (événement player.near). Sans effet hors de ce mode.
+   */
+  arrive(playerId: Id, buildingId: Id): EngineEvent[] {
+    if (this.world.map?.navigation !== 'salons' || !this.state.players[playerId] || !this.world.buildings.some((b) => b.id === buildingId)) return [];
+    if (this.state.players[playerId]!.map?.at === buildingId) return [];
+    return this.transact((draft) => {
+      const ctx = this.ctx(draft, { id: '__voice__', player: playerId, building: buildingId, screen: '', ui: {}, createdAt: this.now() } as SessionState);
+      arriveAt(ctx, buildingId);
+      this.nearCheck(draft, playerId, ctx.events);
+      return ctx.events;
+    });
+  }
+
+  /** Lieu où se trouve un joueur (déplacements par salon vocal). */
+  placeOf(playerId: Id): Id | undefined {
+    return placeOf(this.world, this.state, playerId);
+  }
+
   /** Région d'une case (terres sauvages comprises : la région la plus proche). */
   zoneAt(x: number, y: number): Id | undefined {
     return this.world.map ? zoneAtMap(this.world.map, x, y)?.id : undefined;
@@ -276,7 +298,7 @@ export class Engine {
 
   /** Après un déplacement : si les lieux à portée ont changé, le noter et prévenir le bot (événement player.near). */
   private nearCheck(draft: WorldState, playerId: Id, events: EngineEvent[]) {
-    if (this.world.map?.nearRadius === undefined || !draft.players[playerId]) return;
+    if ((this.world.map?.nearRadius === undefined && this.world.map?.navigation !== 'salons') || !draft.players[playerId]) return;
     const now = nearBuildings(this.world, draft, playerId);
     const pm = (draft.players[playerId]!.map ??= { seen: [] });
     if (JSON.stringify(pm.near ?? []) === JSON.stringify(now)) return;
@@ -346,6 +368,60 @@ export class Engine {
       const summary = placePlayer(ctx, x, y);
       this.nearCheck(draft, playerId, ctx.events);
       return { summary, events: ctx.events };
+    });
+  }
+
+  /**
+   * Studio : réinitialiser le jeu en gardant l'inventaire de chacun. Tout le monde revient au lieu de départ ; plus
+   * aucun bâtiment construit, chantier, découverte, quête, métier, propriété, échoppe ni annonce. Ce qui était rangé
+   * dans une échoppe ou mis de côté pour une annonce revient dans le sac de son propriétaire. Gardés : les objets
+   * (et l'usure des outils), l'argent (statistiques « monnaie ») si `keepMoney`, le serment, le Roi.
+   */
+  adminReset(opts: { keepMoney?: boolean } = {}): { summary: string; events: EngineEvent[] } {
+    const keepMoney = opts.keepMoney !== false;
+    return this.transact((draft) => {
+      const fresh = createInitialState(this.base);
+      const money = this.base.stats.filter((st) => st.kind === 'currency').map((st) => st.id);
+      const players: WorldState['players'] = {};
+      // Ce qui revient à chacun : rangé dans les échoppes, mis de côté pour les annonces.
+      const back: Record<Id, Record<Id, number>> = {};
+      const refund: Record<Id, number> = {};
+      const giveBack = (pid: Id, item: Id, qty: number) => qty > 0 && ((back[pid] ??= {})[item] = (back[pid]![item] ?? 0) + qty);
+      for (const stalls of Object.values(draft.stalls ?? {})) for (const [pid, st] of Object.entries(stalls)) for (const [i, n] of Object.entries(st.storage ?? {})) giveBack(pid, i, n);
+      for (const list of Object.values(draft.ads ?? {}))
+        for (const ad of list) {
+          if (ad.collect) giveBack(ad.author, ad.item, ad.collect);
+          if (ad.closed) continue;
+          if (ad.kind === 'sell') giveBack(ad.author, ad.item, ad.qty - ad.filled);
+          else refund[ad.author] = (refund[ad.author] ?? 0) + (ad.qty - ad.filled) * ad.unitPrice;
+        }
+      const currency = this.base.economy?.currency ?? money[0];
+      for (const [pid, old] of Object.entries(draft.players)) {
+        const p = newPlayer(this.base);
+        p.items = { ...old.items };
+        for (const [i, n] of Object.entries(back[pid] ?? {})) p.items[i] = (p.items[i] ?? 0) + n;
+        p.tools = { ...old.tools };
+        if (keepMoney) for (const st of money) if (old.stats[st] !== undefined) p.stats[st] = old.stats[st]!;
+        if (currency && refund[pid]) p.stats[currency] = (p.stats[currency] ?? 0) + refund[pid]!;
+        if (old.oathAt) p.oathAt = old.oathAt;
+        if (old.lastActiveAt) p.lastActiveAt = old.lastActiveAt;
+        players[pid] = p;
+      }
+      const next: WorldState = { ...fresh, players, revision: draft.revision, ...(draft.king ? { king: draft.king } : {}), ...(draft.decrees ? { decrees: draft.decrees } : {}) };
+      for (const k of Object.keys(draft) as (keyof WorldState)[]) delete (draft as unknown as Record<string, unknown>)[k];
+      Object.assign(draft, next);
+      const n = Object.keys(players).length;
+      // Le bot referme les salons qui ne sont plus visibles et ramène chacun, en vocal, sur la Place.
+      const origin = originBuilding(this.base);
+      const events: EngineEvent[] = [];
+      for (const pid of Object.keys(players)) {
+        const list = nearBuildings(this.world, draft, pid);
+        draft.players[pid]!.map = { seen: [], near: list };
+        events.push({ type: 'player.near', player: pid, buildings: list } as EngineEvent);
+        if (origin) events.push({ type: 'player.goto', player: pid, building: origin });
+      }
+      events.push({ type: 'announce', text: '🔄 **Le Royaume repart de zéro.** Chacun retrouve la Place du village, son sac et sa bourse ; tout le reste est à rebâtir.', source: 'Studio' });
+      return { summary: `Jeu réinitialisé : ${n} joueur(s) à la Place, inventaires${keepMoney ? ' et argent' : ''} gardés, plus aucun bâtiment construit.`, events };
     });
   }
 

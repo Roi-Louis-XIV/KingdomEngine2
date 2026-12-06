@@ -496,6 +496,14 @@ export function registerApi(router: Router, deps: ApiDeps) {
     };
   });
 
+  // Réinitialiser le jeu : inventaires (et argent) gardés, tout le monde à la Place. Phrase de confirmation exigée.
+  router.post('/api/servers/:id/reset', (r) => {
+    const s = server(r, 'manager');
+    const b = r.body as Record<string, unknown>;
+    if (b.confirm !== 'RÉINITIALISER') throw new HttpError(400, 'Écris RÉINITIALISER pour confirmer.');
+    return { summary: runtimes.adminReset(s.id, me(r), b.keepMoney !== false) };
+  });
+
   router.post('/api/servers/:id/map/intervention', (r) => {
     const s = server(r, 'manager');
     const b = r.body as Record<string, unknown>;

@@ -39,6 +39,7 @@ import {
 } from './map.ts';
 import { type ResolvedSpot, spotAt, spotsIn, startGather, startSecret } from './spots.ts';
 import { isTemplate } from './instances.ts';
+import { originBuilding, salonsMode, travelTo, visibleFrom } from './places.ts';
 
 const text = (content: string) => ({ type: 'text' as const, content });
 const button = (customId: string, label: string, style: RButton['style'] = 'secondary', emoji?: string, disabled?: boolean): RButton => ({ type: 'button', customId, label: label.slice(0, 80), style, emoji, ...(disabled ? { disabled } : {}) });
@@ -184,6 +185,7 @@ export function renderNav(env: MapEnv, accent?: number): RTopLevel[] {
   const { ctx } = env;
   const m = ctx.world.map;
   if (!m) return [text('🧭 Aucune carte n’est définie pour ce monde.')];
+  if (salonsMode(ctx.world)) return renderSalons(env, accent);
   const pm = readMap(ctx);
   const here = position(ctx, pm);
   const zone = zoneAt(m, here.x, here.y);
@@ -258,7 +260,7 @@ function villageLots(ctx: Ctx, z: ZoneDef): { key: string; label: string; descri
 }
 
 /** Un lot (village ou région) : son chantier, ou en ouvrir un ; revenir. */
-function lotPanel(env: MapEnv, key: string, accent?: number): RTopLevel[] {
+function lotPanel(env: MapEnv, key: string, accent?: number, noBack = false): RTopLevel[] {
   const { ctx } = env;
   const m = ctx.world.map!;
   const t = parseKey(key);
@@ -276,7 +278,7 @@ function lotPanel(env: MapEnv, key: string, accent?: number): RTopLevel[] {
     for (const p of plans.filter((x) => !open.includes(x))) lines.push(`🔒 **${ctx.world.buildings.find((b) => b.id === p.building)?.name ?? p.building}** : ${evaluate(ctx, p.when).reason}.`);
   }
   const box: RContainer = { type: 'container', accent, children: [text(lines.join('\n'))] };
-  return [box, ...buildRows(env, info, plan), { type: 'row', items: [button(env.id('hub'), 'Revenir', 'secondary', '↩️')] }];
+  return [box, ...buildRows(env, info, plan), ...(noBack ? [] : [{ type: 'row' as const, items: [button(env.id('hub'), 'Revenir', 'secondary', '↩️')] }])];
 }
 
 /** Dans une sortie : son état (niveau de la porte), prendre la route, revenir au village. */
@@ -325,7 +327,7 @@ function regionPanel(env: MapEnv, z: ZoneDef, accent: number | undefined, waitin
 }
 
 /** Sur un point de collecte : récolter, explorer ses secrets, entrer dans son bâtiment ou en bâtir un ; revenir. */
-function spotPanel(env: MapEnv, s: ResolvedSpot, accent: number | undefined, waiting: boolean): RTopLevel[] {
+function spotPanel(env: MapEnv, s: ResolvedSpot, accent: number | undefined, waiting: boolean, noBack = false): RTopLevel[] {
   const { ctx } = env;
   const m = ctx.world.map!;
   const pm = readMap(ctx);
@@ -359,8 +361,8 @@ function spotPanel(env: MapEnv, s: ResolvedSpot, accent: number | undefined, wai
     if (until > ctx.now) env.wake(until);
     actions.push(button(env.id('gather'), until > ctx.now ? `Récolté · encore ${fmt((until - ctx.now) / 1000)}` : `${g.label ?? 'Récolter'}${g.durationSec > 0 ? ` (${fmt(g.durationSec)})` : ''}`, 'primary', g.emoji ?? '🧺', waiting || until > ctx.now));
   }
-  actions.push(button(env.id('hub'), 'Retour à la région', 'secondary', '↩️', waiting));
-  out.push({ type: 'row', items: actions });
+  if (!noBack) actions.push(button(env.id('hub'), 'Retour à la région', 'secondary', '↩️', waiting));
+  if (actions.length) out.push({ type: 'row', items: actions });
   out.push(...buildRows(env, info, plan));
   return out;
 }
@@ -383,6 +385,7 @@ export function handleNav(env: MapEnv, verb: string, arg: string, values: string
   const m = ctx.world.map;
   if (!m) throw new RuleError('Aucune carte.');
   const v = values[0] ?? '';
+  if (salonsMode(ctx.world)) return handleSalons(env, verb, arg, v);
   switch (verb) {
     case 'go':
       return { notice: goBuilding(ctx, arg || v) };
@@ -408,4 +411,98 @@ export function handleNav(env: MapEnv, verb: string, arg: string, values: string
     }
   }
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// Déplacements par salon vocal (map.navigation « salons »)
+// ---------------------------------------------------------------------------
+
+/** Le lieu où s'affiche le widget, et ce que l'on peut y faire ; les salons voisins, les voyages. */
+function renderSalons(env: MapEnv, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const m = ctx.world.map!;
+  const pm = readMap(ctx);
+  const b = ctx.building;
+  const out: RTopLevel[] = [];
+  const { rows, waiting } = busyBanner(env, pm, accent);
+  out.push(...rows);
+  const t = buildingTile(ctx.world, ctx.state, b.id);
+  const z = t ? zoneAt(m, t.x, t.y) : undefined;
+  const near = visibleFrom(ctx.world, ctx.state, b.id).filter((id) => id !== b.id);
+  const names = near.map((id) => ctx.world.buildings.find((x) => x.id === id)!).filter(Boolean);
+  const lines = [`📍 ${z ? `${z.emoji ?? '🗺️'} ${z.name} › ` : ''}${b.emoji ?? '🏠'} ${b.name}`];
+  if (names.length) lines.push(`-# 🔊 D’ici, tu vois les salons : ${names.map((x) => `${x.emoji ?? '🏠'} ${x.name}`).join(' · ')}. Rejoins un salon vocal pour y aller.`);
+  const box: RContainer = { type: 'container', accent, children: [text(lines.join('\n').slice(0, 3500))] };
+  out.push(box);
+  // Voyages vers un lieu caché (« Voyager vers les montagnes »).
+  const trips = (b.travel ?? []).filter((x) => ctx.world.buildings.some((y) => y.id === x.to));
+  if (trips.length) out.push({ type: 'row', items: trips.slice(0, 5).map((x) => button(env.id('travel', x.to), x.label, 'success', x.emoji ?? '🧭', waiting)) });
+  // Ce qu'il y a sur la case du lieu : point de collecte, lot à bâtir.
+  if (t) {
+    const k = tileKey(t.x, t.y);
+    const spot = spotAt(ctx.world, ctx.state, k);
+    const info = tileInfo(ctx, t.x, t.y);
+    const plan = info.site ? m.plans?.find((p) => p.building === info.site!.plan) : undefined;
+    if (spot) out.push(...spotPanel(env, spot, accent, waiting, true));
+    else if (b.natural || b.id === originBuilding(ctx.world)) {
+      // Au village (la Place) : les lots ; ailleurs, la case du lieu naturel.
+      const lots = b.id === originBuilding(ctx.world) && m.village ? villageLots(ctx, zoneById(ctx, m.village)!) : [];
+      const ui = env.ui('nav-lot', () => ({ lot: '' }));
+      if (lots.length) out.push(...selectRow(env.id('lot'), '🏗️ Lots à bâtir…', lots.map((l) => ({ label: l.label.slice(0, 100), value: l.key, emoji: l.site ? '🏗️' : '📐', description: l.description.slice(0, 100), ...(ui.lot === l.key ? { default: true } : {}) }))));
+      if (ui.lot && lots.some((l) => l.key === ui.lot)) out.push(...lotPanel(env, ui.lot, accent, true));
+      else if (b.natural && !info.building) out.push(...buildRows(env, info, plan));
+    }
+  }
+  // Y aller tout de suite (le bot déplace en vocal) : pratique sur téléphone.
+  if (names.length) out.push(...selectRow(env.id('go'), '🚶 Rejoindre un salon voisin…', names.map((x) => ({ label: x.name.slice(0, 100), value: x.id, emoji: x.emoji }))));
+  return out;
+}
+
+function handleSalons(env: MapEnv, verb: string, arg: string, v: string): { notice?: string } {
+  const { ctx } = env;
+  const m = ctx.world.map!;
+  switch (verb) {
+    case 'go': {
+      const id = arg || v;
+      const b = ctx.world.buildings.find((x) => x.id === id);
+      if (!b || !visibleFrom(ctx.world, ctx.state, ctx.building.id).includes(id)) throw new RuleError('Ce lieu n’est pas visible d’ici.');
+      ctx.events.push({ type: 'player.goto', player: ctx.playerId, building: id });
+      return { notice: `${b.emoji ?? '🚶'} En route vers **${b.name}** : le bot t’emmène dans son salon vocal (ou rejoins-le toi-même).` };
+    }
+    case 'travel':
+      return { notice: travelTo(ctx, arg) };
+    case 'lot': {
+      const ui = env.ui('nav-lot', () => ({ lot: '' }));
+      ui.lot = v;
+      return {};
+    }
+    case 'gather':
+      hereTile(ctx);
+      return { notice: startGather(ctx, env.random) };
+    case 'secret':
+      hereTile(ctx);
+      return { notice: startSecret(ctx, arg, env.random) };
+    case 'site': {
+      // Ouvrir un chantier sur un lot ou la case du lieu : on la connaît d'office (on la voit depuis le salon).
+      const pm = playerMap(ctx);
+      if (!pm.seen.includes(arg)) pm.seen.push(arg);
+      return { notice: openSite(ctx, parseKey(arg), v) };
+    }
+    case 'deliver': {
+      const [from, item] = v.includes(':') ? v.split(':') : ['sac', v];
+      return { notice: deliverSite(ctx, parseKey(arg), item ?? '', from === 'reserve') };
+    }
+  }
+  void m;
+  return {};
+}
+
+/** Par salon vocal : on agit sur la case du lieu dont on utilise l'interface (on y est, en vocal). */
+function hereTile(ctx: Ctx) {
+  const t = buildingTile(ctx.world, ctx.state, ctx.building.id);
+  if (!t) return;
+  const pm = playerMap(ctx);
+  const k = tileKey(t.x, t.y);
+  if (!pm.expedition) pm.pos = k;
+  if (!pm.seen.includes(k)) pm.seen.push(k);
 }

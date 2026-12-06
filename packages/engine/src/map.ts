@@ -21,6 +21,7 @@ import { scopeKey, syncBuilding } from './state.ts';
 import { instanceDef, isTemplate, newInstanceId } from './instances.ts';
 import { discoverSpot, resolveGather, resolveSecret, spotAt } from './spots.ts';
 import { isWild, nearestZone, wildSpotAt, wildTerrain, withinWild } from './wild.ts';
+import { originBuilding, salonDenied, salonsMode, visibleFor } from './places.ts';
 
 // ---------------------------------------------------------------------------
 // Géométrie et génération
@@ -95,6 +96,8 @@ export interface TileInfo {
   description?: string;
   /** Bâtiment présent (placé à la main ou construit). */
   building?: Id;
+  /** Lieu naturel de la case (son salon), s'il y en a un. */
+  place?: Id;
   site?: NonNullable<WorldMapState['sites']>[string];
 }
 
@@ -103,7 +106,9 @@ export function tileInfo(ctx: Ctx, x: number, y: number): TileInfo {
   const fixed = m.tiles?.find((t) => t.x === x && t.y === y);
   const key = tileKey(x, y);
   const built = Object.entries(ctx.state.map?.built ?? {}).find(([, b]) => b.x === x && b.y === y)?.[0];
-  return { x, y, key, coord: coord(x, y), terrain: terrainAt(m, x, y), name: fixed?.name, description: fixed?.description, building: fixed?.building ?? built, site: ctx.state.map?.sites?.[key] };
+  // Un lieu naturel (forêt, gisement…) ne prend pas la place d'un bâtiment : on peut bâtir sur sa case.
+  const natural = !!fixed?.building && !!ctx.world.buildings.find((b) => b.id === fixed.building)?.natural;
+  return { x, y, key, coord: coord(x, y), terrain: terrainAt(m, x, y), name: fixed?.name, description: fixed?.description, building: (natural ? undefined : fixed?.building) ?? built, place: natural ? fixed!.building : undefined, site: ctx.state.map?.sites?.[key] };
 }
 
 // ---------------------------------------------------------------------------
@@ -131,6 +136,8 @@ export function buildingTile(world: WorldDef, state: WorldState, buildingId: Id)
  */
 export function zoneDenied(world: WorldDef, state: WorldState, playerId: Id, buildingId: Id): string | undefined {
   const m = world.map;
+  // Déplacements par salon vocal : on n'accède qu'aux lieux visibles d'où l'on est.
+  if (m && salonsMode(world)) return salonDenied(world, state, playerId, buildingId);
   if (!m?.zones?.length) return nearDenied(world, state, playerId, buildingId);
   const bt = buildingTile(world, state, buildingId);
   if (!bt) return undefined;
@@ -154,6 +161,8 @@ export const isRegionHub = (world: WorldDef, buildingId: Id) => !!world.map?.zon
 
 /** Lieu « visible seulement de près » (map.nearRadius) : sur la carte, construit, pas un lieu d'arrivée de région. */
 export function isProximityBuilding(world: WorldDef, state: WorldState, buildingId: Id): boolean {
+  // Par salon vocal : tout lieu est caché sauf le lieu de départ (chacun ne voit que ce qui est visible d'où il est).
+  if (salonsMode(world)) return buildingId !== originBuilding(world) && (world.buildings.some((b) => b.id === buildingId) || !!state.map?.instances?.[buildingId]);
   if (world.map?.nearRadius === undefined || isRegionHub(world, buildingId)) return false;
   return !!buildingTile(world, state, buildingId);
 }
@@ -161,6 +170,7 @@ export function isProximityBuilding(world: WorldDef, state: WorldState, building
 /** Lieux « de près » à portée d'un joueur (même région, à nearRadius cases ou moins), construits. */
 export function nearBuildings(world: WorldDef, state: WorldState, playerId: Id): Id[] {
   const m = world.map;
+  if (m && salonsMode(world)) return visibleFor(world, state, playerId).filter((id) => isProximityBuilding(world, state, id));
   if (!m || m.nearRadius === undefined) return [];
   const pos = state.players[playerId]?.map?.pos;
   const here = pos ? parseKey(pos) : m.origin;
@@ -342,7 +352,8 @@ export function moveTo(ctx: Ctx, pm: PlayerMapState, k: TileKey): { from?: ZoneD
   }
   pm.zoneSteps = 0;
   if (from) pm.zoneFrom = from.id;
-  ctx.events.push({ type: 'player.zone', player: ctx.playerId, zone: to.id, ...(from ? { from: from.id } : {}), ...(to.building ? { building: to.building } : {}) });
+  // Par salon vocal, le joueur reste dans son salon (celui de l'expédition) : pas de déplacement vers la région.
+  if (!salonsMode(ctx.world)) ctx.events.push({ type: 'player.zone', player: ctx.playerId, zone: to.id, ...(from ? { from: from.id } : {}), ...(to.building ? { building: to.building } : {}) });
   questTag(ctx, `map:zone:${to.id}`);
   return { from, to };
 }
@@ -823,7 +834,8 @@ export function finishBuilding(ctx: Ctx, plan: PlanDef, t: TileRef, by: Id): { i
     name = where ? `${tpl.name} — ${where}` : tpl.name;
     const taken = (n: string) => Object.values(ws.instances ?? {}).some((i) => i.name === n) || ctx.world.buildings.some((b) => b.name === n);
     for (let i = 2; taken(name); i++) name = `${tpl.name} — ${where ?? ''} ${i}`.replace(' —  ', ' — ');
-    (ws.instances ??= {})[id] = { template: tpl.id, name, at: ctx.now, by, ...(spot ? { spot: k } : {}) };
+    const place = tileInfo(ctx, t.x, t.y).place;
+    (ws.instances ??= {})[id] = { template: tpl.id, name, at: ctx.now, by, ...(spot ? { spot: k } : {}), ...(place ? { place } : {}) };
     syncBuilding(instanceDef(tpl, id, name, spot ? k : undefined), ctx.state);
   }
   (ws.built ??= {})[id] = { x: t.x, y: t.y, by, at: ctx.now };

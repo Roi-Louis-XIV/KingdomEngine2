@@ -10,8 +10,15 @@ import type { Id, ZoneDef } from './model.ts';
 import type { RButton, RSelectOption, RTopLevel } from './components.ts';
 import { type Ctx, RuleError, bagCapacity, bagLoad, itemName } from './rules.ts';
 import { type MapEnv, fmt, handleMap, moveTo, notBusy, parseKey, playerMap, position, readMap, renderMap, startBusy, tileKey, zoneAt } from './map.ts';
+import type { RContainer } from './components.ts';
+import { questTag as qtag } from './quests.ts';
 import { isWild } from './wild.ts';
 import { breadcrumb } from './nav.ts';
+import { salonsMode } from './places.ts';
+import { questLevel } from './quests.ts';
+import type { ExplorationDef } from './model.ts';
+import { applyAction, evaluate } from './rules.ts';
+import { isBlocked, inside, tileKey as tk } from './map.ts';
 
 const text = (content: string) => ({ type: 'text' as const, content });
 const button = (customId: string, label: string, style: RButton['style'] = 'secondary', emoji?: string, disabled?: boolean): RButton => ({ type: 'button', customId, label: label.slice(0, 80), style, emoji, ...(disabled ? { disabled } : {}) });
@@ -99,6 +106,7 @@ export function renderExpedition(env: MapEnv, accent?: number): RTopLevel[] {
   const m = ctx.world.map;
   if (!m) return [text('🧭 Aucune carte n’est définie pour ce monde.')];
   const pm = readMap(ctx);
+  if (salonsMode(ctx.world) && !pm.expedition) return renderExplorations(env, accent);
   // En expédition : l'écran de marche, et de quoi rentrer.
   if (pm.expedition) {
     const walk = renderMap(env, accent);
@@ -130,7 +138,10 @@ export function renderExpedition(env: MapEnv, accent?: number): RTopLevel[] {
 export function handleExpedition(env: MapEnv, verb: string, arg: string, values: string[]): ReturnType<typeof handleMap> {
   const { ctx } = env;
   switch (verb) {
+    case 'explore':
+      return { notice: startExploration(ctx, arg) };
     case 'depart':
+      if (salonsMode(ctx.world)) throw new RuleError('Les expéditions partent des salons d’expédition, au-delà des portes du village.');
       return { notice: departExpedition(ctx, arg || values[0] || '') };
     case 'return':
       return { notice: returnExpedition(ctx, env.random) };
@@ -143,4 +154,119 @@ export function handleExpedition(env: MapEnv, verb: string, arg: string, values:
   // Le reste (avancer, tourner, fouiller, lisières, passages, chantiers…) : l'écran de marche.
   if (!readMap(ctx).expedition) throw new RuleError('Pars d’abord en expédition.');
   return handleMap(env, verb, arg, values);
+}
+
+// ---------------------------------------------------------------------------
+// Explorations (déplacements par salon vocal) : dans le salon d'expédition, chacune avec ses conditions
+// ---------------------------------------------------------------------------
+
+/** Rang du niveau du joueur (1 = le premier niveau des quêtes). */
+function levelRank(ctx: Ctx): { rank: number; name: (r: number) => string } {
+  const levels = [...(ctx.world.quests?.levels ?? [])].sort((a, b) => a.minXp - b.minXp);
+  const cur = questLevel(ctx);
+  const rank = cur ? levels.indexOf(cur) + 1 : 1;
+  return { rank, name: (r) => levels[r - 1] ? `${levels[r - 1]!.emoji ?? ''} ${levels[r - 1]!.name}`.trim() : `niveau ${r}` };
+}
+
+/** Ce qu'il faut pour partir, ligne à ligne (✅ / ❌), et si tout y est. */
+export function explorationChecks(ctx: Ctx, x: ExplorationDef): { lines: string[]; ok: boolean } {
+  const p = ctx.player;
+  const w = ctx.world;
+  const lines: string[] = [];
+  let ok = true;
+  const line = (good: boolean, label: string) => {
+    if (!good) ok = false;
+    lines.push(`${good ? '✅' : '❌'} ${label}`);
+  };
+  if (x.minLevel && x.minLevel > 1) {
+    const { rank, name } = levelRank(ctx);
+    line(rank >= x.minLevel, `Niveau : ${name(x.minLevel)} au moins (toi : ${name(rank)})`);
+  }
+  for (const slot of x.equipment ?? []) {
+    const have = w.items.filter((i) => i.equipment?.slot === slot && (p.items[i.id] ?? 0) > 0);
+    line(have.length > 0, `${SLOT_LABEL[slot] ?? `Équipement (${slot})`}${have.length ? ` : ${itemName(w, have[0]!.id)}` : ''}`);
+  }
+  if (x.provisions && x.provisions.qty > 0) {
+    const have = x.provisions.items.reduce((n, i) => n + (p.items[i] ?? 0), 0);
+    line(have >= x.provisions.qty, `Vivres : ${x.provisions.qty} à emporter (tu en as ${have} : ${x.provisions.items.filter((i) => (p.items[i] ?? 0) > 0).map((i) => itemName(w, i)).join(', ') || 'aucun'})`);
+  }
+  for (const [i, n] of Object.entries(x.items ?? {})) line((p.items[i] ?? 0) >= n, `${n} × ${itemName(w, i)} (gardé${n > 1 ? 's' : ''})`);
+  if (x.when) {
+    const v = evaluate(ctx, x.when);
+    line(v.ok, x.whenText ?? v.reason);
+  }
+  return { lines, ok };
+}
+const SLOT_LABEL: Record<string, string> = { arme: '⚔️ Une arme', tir: '🏹 Une arme de tir', armure: '🛡️ Une armure', bouclier: '🛡️ Un bouclier', tete: '⛑️ Un casque' };
+
+function renderExplorations(env: MapEnv, accent?: number): RTopLevel[] {
+  const { ctx } = env;
+  const m = ctx.world.map!;
+  const list = (m.expeditions ?? []).filter((x) => x.from === ctx.building.id);
+  const out: RTopLevel[] = [];
+  const pm = readMap(ctx);
+  if (pm.arrival && ctx.now - pm.arrival.at < 120_000) out.push({ type: 'container', accent, children: [text(pm.arrival.text.slice(0, 1200))] });
+  if (!list.length) {
+    out.push({ type: 'container', accent, children: [text('### 🧭 Expéditions\nLes expéditions partent des salons d’expédition : depuis une porte du village, « Voyager vers… ».')] });
+    return out;
+  }
+  const head: RContainer = { type: 'container', accent, children: [text(['### 🧭 Préparer une expédition', ...equipmentLines(ctx)].join('\n'))] };
+  out.push(head);
+  const box: RContainer = { type: 'container', accent, children: [] };
+  for (const x of list.slice(0, 6)) {
+    const c = explorationChecks(ctx, x);
+    if (box.children.length) box.children.push({ type: 'separator' });
+    box.children.push({ type: 'section', texts: [text([`**${x.emoji ?? '🧭'} ${x.name}**${x.description ? `\n*${x.description}*` : ''}`, ...c.lines].join('\n').slice(0, 1500))], accessory: button(env.id('explore', x.id), c.ok ? 'Partir' : 'Pas encore', c.ok ? 'success' : 'secondary', x.emoji ?? '🧭', !c.ok) });
+  }
+  out.push(box);
+  const ui = env.ui('exp', () => ({ found: false }));
+  if (ui.found) out.push({ type: 'container', accent, children: [text(discoveries(ctx).join('\n').slice(0, 3000))] });
+  out.push({ type: 'row', items: [button(env.id('found'), ui.found ? 'Cacher mes découvertes' : 'Mes découvertes', 'secondary', '📜')] });
+  return out;
+}
+
+/** La case franchissable la plus proche (en spirale) : le départ prévu peut tomber sur un lac ou une montagne. */
+function nearestOpen(ctx: Ctx, at: { x: number; y: number }): { x: number; y: number } {
+  const m = ctx.world.map!;
+  for (let r = 0; r <= 8; r++)
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = at.x + dx;
+        const y = at.y + dy;
+        if (inside(m, x, y) && !isBlocked(m, x, y)) return { x, y };
+      }
+  return at;
+}
+
+/** Partir : conditions vérifiées, vivres et coûts pris, la marche commence au départ de l'exploration. */
+export function startExploration(ctx: Ctx, id: Id): string {
+  const m = ctx.world.map!;
+  const pm = playerMap(ctx);
+  if (pm.expedition) throw new RuleError('Tu es déjà en expédition.');
+  notBusy(ctx, pm);
+  const x = (m.expeditions ?? []).find((e) => e.id === id && e.from === ctx.building.id);
+  if (!x) throw new RuleError('Cette exploration ne part pas d’ici.');
+  const c = explorationChecks(ctx, x);
+  if (!c.ok) throw new RuleError(`Pas encore prêt·e :\n${c.lines.filter((l) => l.startsWith('❌')).join('\n')}`);
+  // Vivres : pris dans l'ordre de la liste.
+  let left = x.provisions?.qty ?? 0;
+  for (const i of x.provisions?.items ?? []) {
+    if (left <= 0) break;
+    const n = Math.min(left, ctx.player.items[i] ?? 0);
+    if (n > 0) applyAction(ctx, { type: 'item.take', item: i, qty: n });
+    left -= n;
+  }
+  for (const a of x.costs ?? []) applyAction(ctx, a);
+  const home = pm.pos ?? tk(m.origin.x, m.origin.y);
+  const s = nearestOpen(ctx, x.start);
+  const k = tk(s.x, s.y);
+  if (!pm.seen.includes(k)) pm.seen.push(k);
+  const z = zoneAt(m, s.x, s.y);
+  pm.expedition = { zone: z?.id ?? '', from: home, since: ctx.now, id: x.id };
+  moveTo(ctx, pm, k);
+  pm.facing ??= 'n';
+  delete pm.stride;
+  qtag(ctx, `expedition:${x.id}`);
+  return `${x.emoji ?? '🧭'} **En route : ${x.name}.** Tu marches maintenant à la première personne ; « Rentrer » te ramène ici.`;
 }

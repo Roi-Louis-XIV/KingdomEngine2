@@ -277,6 +277,38 @@ export class Runtimes {
     return summary;
   }
 
+  /** Studio : réinitialiser le jeu (inventaires gardés, tout le monde à la Place). */
+  adminReset(serverId: string, account: Account, keepMoney: boolean): string {
+    const engine = this.require(serverId);
+    let r: { summary: string; events: EngineEvent[] };
+    try {
+      r = engine.adminReset({ keepMoney });
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    this.persist(serverId);
+    this.platform.audit(serverId, account.id, 'world.reset', r.summary, { keepMoney });
+    this.platform.logActivity(serverId, null, null, `🛠️ ${account.displayName} : ${r.summary}`);
+    this.dispatch(serverId, r.events);
+    this.emit({ type: 'changed', serverId });
+    return r.summary;
+  }
+
+  /**
+   * Déplacements par salon vocal : un joueur a rejoint le salon vocal d'un lieu (signalé par le bot). Le moteur le
+   * place là et ouvre les salons visibles d'ici (événement player.near, appliqué par le bot).
+   */
+  arrive(serverId: string, playerId: string, building: string): void {
+    const engine = this.engine(serverId);
+    if (!engine) return;
+    const before = engine.revision;
+    const events = engine.arrive(playerId, building);
+    if (engine.revision === before) return;
+    this.persist(serverId);
+    if (events.length) this.dispatch(serverId, events);
+    this.emit({ type: 'changed', serverId });
+  }
+
   // -------------------------------------------------------------------------
   // Horloge du monde
   // -------------------------------------------------------------------------

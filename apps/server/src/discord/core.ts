@@ -127,6 +127,7 @@ export class CoreBot implements DiscordBridge {
       // Une publication met à jour les panneaux d'entrée.
       if (sig.type === 'reloaded') void this.syncBuildings(sig.serverId).catch(() => {});
       // Annonces des événements et de la météo dans le salon choisi.
+      const nearDone = new Map<string, Promise<unknown>>();
       if (sig.type === 'engine')
         for (const e of sig.events) {
           if (e.type === 'announce') void this.announce(sig.serverId, e.text).catch((err) => console.warn('Annonce :', err.message));
@@ -135,8 +136,9 @@ export class CoreBot implements DiscordBridge {
           // Changement de région : rôle de la région (ses salons seuls visibles) et déplacement dans son salon vocal.
           if (e.type === 'player.zone') void this.onRegion(sig.serverId, e.player, e.zone, e.building).catch((err) => console.warn('Changement de région :', err.message));
           // Lieux « de près » : le joueur voit les salons des lieux à sa portée, plus les autres.
-          if (e.type === 'player.near') void this.onNear(sig.serverId, e.player, e.buildings).catch((err) => console.warn('Lieux proches :', err.message));
-          if (e.type === 'player.goto') void this.goto(sig.serverId, e.player, e.building).catch((err) => console.warn('Déplacement vocal :', err.message));
+          // Un déplacement attend que les salons du joueur soient ouverts (lieu caché d'une expédition…).
+          if (e.type === 'player.near') nearDone.set(e.player, this.onNear(sig.serverId, e.player, e.buildings).catch((err) => console.warn('Lieux proches :', err.message)));
+          if (e.type === 'player.goto') void (nearDone.get(e.player) ?? Promise.resolve()).then(() => this.goto(sig.serverId, e.player, e.building)).catch((err) => console.warn('Déplacement vocal :', err.message));
           // Message privé demandé par le joueur (vente dans son échoppe…) : jamais bloquant, MP fermés = tant pis.
           if (e.type === 'player.dm') void this.dm(sig.serverId, e.player, e.text).catch((err) => console.warn('Message privé :', err.message));
           // Gazette du Royaume : publiée dans son salon, créé s'il manque.
@@ -816,6 +818,8 @@ export class CoreBot implements DiscordBridge {
       await this.setAccess(after.guild, channels[left]?.text, member.id, false);
     }
     if (joined) await this.setAccess(after.guild, channels[joined]?.text, member.id, true);
+    // Déplacements par salon vocal : le joueur est désormais dans ce lieu (le moteur ouvre les salons visibles d'ici).
+    if (joined) this.runtimes.arrive(server.id, member.id, joined);
   }
 
   private async setAccess(g: Guild, textId: string | undefined, memberId: string, open: boolean) {

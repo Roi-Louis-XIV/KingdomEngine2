@@ -9,7 +9,7 @@
  */
 import type { EncounterDef, FixedTileDef, MapDef, PassageDef, PlanDef, TerrainDef, TileRef, WorldDef, ZoneDef } from '../../../../packages/engine/src/index.ts';
 import { coord, terrainAt, zoneAt } from '../../../../packages/engine/src/index.ts';
-import { h, clear, emptyState, field, selectField, uniqueId, toast, ago, confirmDialog } from '../ui.ts';
+import { h, clear, emptyState, field, selectField, uniqueId, toast, ago, confirmDialog, modal } from '../ui.ts';
 import { can, draft, touch, server } from '../store.ts';
 import { conditionEditor, effectsEditor, opts, qtyMapEditor, textEditor } from '../editors.ts';
 import { get, post } from '../api.ts';
@@ -733,6 +733,44 @@ export async function mapPage(main: HTMLElement) {
       h('section', { class: 'block' }, h('h2', null, 'Passages'), h('p', { class: 'muted' }, 'Pont, porte, sentier secret… Un passage caché se découvre en fouillant sa case de départ.'), passBox),
       h('section', { class: 'block' }, h('h2', null, 'Bâtiments à construire'), h('p', { class: 'muted' }, 'Un bâtiment cité ici n’existe qu’une fois construit sur la carte : ses salons Discord sont alors créés. Crée d’abord le bâtiment dans la page Bâtiments.'), planBox),
       h('section', { class: 'block' }, h('h2', null, 'En direct'), liveBox),
+      manager
+        ? h(
+            'section',
+            { class: 'block' },
+            h('h2', null, '🔄 Réinitialiser le jeu'),
+            h('p', { class: 'muted' }, 'Tout le monde revient sur la Place (le bot les y ramène en vocal). Plus aucun bâtiment construit, chantier, découverte, quête, métier, propriété, échoppe ni annonce. Chacun garde son sac (objets et outils) — ce qui était rangé dans son échoppe ou mis de côté pour une annonce lui revient — et, si la case est cochée, son argent. Le Roi et ses décrets restent. Les salons Discord des bâtiments disparus restent à supprimer à la main.'),
+            h(
+              'button',
+              {
+                class: 'btn danger',
+                onclick: () => {
+                  const phrase = h('input', { placeholder: 'RÉINITIALISER' });
+                  const keep = h('input', { type: 'checkbox', checked: true });
+                  modal(
+                    'Réinitialiser le jeu',
+                    h('div', { class: 'form' }, h('p', null, 'Cette action ne se défait pas. Écris RÉINITIALISER pour confirmer.'), phrase, h('label', { class: 'check' }, keep, 'Garder l’argent des joueurs')),
+                    [
+                      {
+                        label: 'Réinitialiser',
+                        kind: 'danger',
+                        onclick: async (close) => {
+                          try {
+                            toast((await post(`/api/servers/${s.id}/reset`, { confirm: phrase.value.trim(), keepMoney: keep.checked })).summary);
+                            close();
+                            redraw();
+                          } catch (e) {
+                            toast((e as Error).message, 'error');
+                          }
+                        },
+                      },
+                    ],
+                  );
+                },
+              },
+              'Réinitialiser le jeu (inventaires gardés)',
+            ),
+          )
+        : null,
     ),
   );
   return () => (clearInterval(poll), window.removeEventListener('mouseup', stopPaint));

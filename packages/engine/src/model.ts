@@ -382,6 +382,39 @@ export interface MapDef {
   village?: Id;
   /** Sorties du village : chacune est un bâtiment (améliorable : porte en bois, en pierre…) qui mène à une région. */
   exits?: ExitDef[];
+  /**
+   * Façon de circuler au quotidien. « salons » : tout se fait par salon vocal — le joueur est là où il est en vocal ;
+   * de chaque lieu, il voit les salons des lieux liés (`BuildingDef.links`) et peut les rejoindre ; les lieux cachés
+   * (`BuildingDef.hidden`) ne s'atteignent qu'en voyageant (`BuildingDef.travel`). Sinon, menus (widget nav).
+   */
+  navigation?: 'salons';
+  /** Explorations proposées dans un salon d'expédition (conditions : niveau, équipement, vivres…). */
+  expeditions?: ExplorationDef[];
+}
+
+/** Une exploration qu'on peut lancer depuis un salon d'expédition (`from`). */
+export interface ExplorationDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  description?: string;
+  /** Salon d'expédition où elle se prépare. */
+  from: Id;
+  /** Où commence la marche (au-delà du bord : les terres sauvages ; la case franchissable la plus proche si besoin). */
+  start: TileRef;
+  /** Niveau du joueur au moins (rang dans les niveaux des quêtes, 1 = le premier). */
+  minLevel?: number;
+  /** Équipement à posséder : un objet de chacun de ces emplacements (« arme », « armure »…). */
+  equipment?: string[];
+  /** Vivres consommés au départ : `qty` objets pris parmi `items` (dans l'ordre). */
+  provisions?: { items: Id[]; qty: number };
+  /** Objets à posséder (non consommés : une corde, une torche…). */
+  items?: Record<Id, number>;
+  /** Coûts au départ (endurance…). */
+  costs?: Action[];
+  /** Autre condition, et son explication. */
+  when?: Condition;
+  whenText?: string;
 }
 
 export interface ExitDef {
@@ -892,6 +925,14 @@ export interface BuildingDef {
   instanceOf?: Id;
   /** (Rempli par le moteur) Point de collecte où se trouve l'instance (clé de case). */
   spot?: string;
+  /** Déplacements par salon vocal : salons visibles depuis ce lieu (et que l'on peut rejoindre). */
+  links?: Id[];
+  /** Caché : ne se voit que lorsqu'on y est (on y va en voyageant depuis un autre lieu). */
+  hidden?: boolean;
+  /** Voyages possibles depuis ce lieu vers un lieu caché (« Voyager vers les montagnes »). */
+  travel?: { to: Id; label: string; emoji?: string; when?: Condition; text?: string }[];
+  /** Lieu naturel (forêt, gisement…) : son salon existe dès le départ, et l'on peut bâtir sur sa case. */
+  natural?: boolean;
 }
 
 export interface KnowledgeDef {
