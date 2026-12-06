@@ -322,24 +322,34 @@ Chaque bâtiment a maintenant son **plan**, un parchemin à avoir dans son sac :
 
 Les plans ne s'apprennent plus pour tout le Royaume : il faut un plan par bâtiment construit, donc un par camp, par mine, etc.
 
-**Où trouver les plans**
+**Où trouver les plans** (revu le même soir avec Louis : un seul bâtiment par point de collecte, donc peu de plans)
 
-| Plan | Où |
-|---|---|
-| Camp de bûcherons | Donné au serment ; colporteur, 60 écus |
-| Carrière | Colporteur, 60 écus |
-| Mine | Colporteur, 90 écus |
-| Ferme, maison forestière | Colporteur, 120 écus |
-| Scierie | Colporteur, 180 écus |
-| Atelier du charpentier | Colporteur, 220 écus (il faut aussi la scierie construite) |
-| Forge | Le campement des mineurs, 40 % de chances ; fouilles des collines |
-| Port de pêche | L'épave de la crique, 45 % ; fouilles au bord de l'eau |
-| Pont | Les marais salants, 40 % |
-| Taverne | La caravane perdue, 40 % |
-| Moulin | Le chêne millénaire, 40 % ; ruines oubliées |
-| Église | L'ancien fort, 25 % ; crypte des ruines |
+Il n'y a que peu d'emplacements :
+- 5 forêts, que se partagent le camp de bûcherons et la maison forestière ;
+- 3 carrières ;
+- 3 gisements, dont le filon d'argent caché ;
+- 4 plaines ;
+- 3 bords d'eau.
 
-La réserve du colporteur démarre avec 40 plans de camp, 40 de carrière, 30 de mine, 20 de ferme, 20 de maison forestière, 6 de scierie et 6 d'atelier du charpentier. Elle ne se remplit pas d'elle-même.
+Le colporteur n'a donc pas plus de plans que d'emplacements visibles. Les plans supplémentaires, pour les lieux découverts au loin, se trouvent en expédition.
+
+| Plan | Colporteur (stock de départ, prix) | Ailleurs |
+|---|---|---|
+| Camp de bûcherons | 3 × 60 écus | Le chêne millénaire, 30 % |
+| Maison forestière | 2 × 120 écus | La tanière du grand loup, 30 % |
+| Carrière | 3 × 60 écus | — |
+| Mine | 2 × 90 écus | Le campement des mineurs, 30 % ; la galerie obscure, 25 % |
+| Ferme | 4 × 120 écus | La caravane perdue, 30 % |
+| Scierie | 1 × 180 écus | — |
+| Atelier du charpentier | 1 × 220 écus (il faut aussi la scierie construite) | — |
+| Port de pêche | — | L'épave de la crique, 45 % ; les marais salants, 25 % ; fouilles au bord de l'eau |
+| Forge | — | Le campement des mineurs, 40 % ; fouilles des collines |
+| Pont | — | Les marais salants, 40 % |
+| Taverne | — | La caravane perdue, 40 % |
+| Moulin | — | Le chêne millénaire, 40 % ; ruines oubliées |
+| Église | — | L'ancien fort, 25 % ; crypte des ruines |
+
+Il n'y a plus de plan offert au serment. La réserve du colporteur ne se remplit pas d'elle-même. Un test vérifie que le colporteur n'a pas plus de plans que d'emplacements visibles.
 
 Les parchemins de plan déjà trouvés deviennent des plans à garder : on ne les lit plus. Les recettes, elles, se lisent toujours et profitent à leur lecteur.
 
@@ -349,4 +359,4 @@ Réglage générique : `PlanDef.item`, le champ « Plan à avoir dans son sac »
 - les prix ;
 - les stocks du colporteur et leur réapprovisionnement ;
 - les chances de trouver les grands plans ;
-- le plan du camp offert au serment.
+- faut-il un plan pour les lieux découverts au loin, ou ceux-là se bâtissent-ils librement ?

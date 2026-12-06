@@ -51,7 +51,7 @@ test('Royaume — tout par salon vocal : Place → Porte Ouest → forêt de ch�
   const clock = new Clock();
   const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
   engine.acceptOath('a');
-  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 6 }, { type: 'item.give', item: 'pierre', qty: 2 }]);
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 6 }, { type: 'item.give', item: 'pierre', qty: 2 }, { type: 'item.give', item: 'parchemin-plan-camp', qty: 1 }]);
   // Sur la Place : on voit les salons du village (les quatre portes ; le reste est à bâtir), pas ceux des régions.
   assert.equal(engine.placeOf('a'), 'place');
   assert.deepEqual(engine.nearOf('a').sort(), ['sortie-est', 'sortie-nord', 'sortie-ouest', 'sortie-sud']);
@@ -255,7 +255,12 @@ test('Royaume : un plan de bâtiment se garde dans le sac ; sans lui, le bâtime
   assert.ok(w.map!.plans!.every((p) => p.item === `parchemin-plan-${p.building}`), 'chaque bâtiment a son plan');
   const engine = new Engine(w, undefined, { now: new Clock().now, random: seeded() });
   for (const id of ['a', 'b']) engine.acceptOath(id);
-  assert.equal(engine.player('a')!.items['parchemin-plan-camp'], 1, 'le serment donne le plan du camp');
+  assert.equal(engine.player('a')!.items['parchemin-plan-camp'] ?? 0, 0, 'pas de plan offert au serment');
+  // Pas plus de plans chez le colporteur que d'emplacements sur la carte (un bâtiment par point de collecte).
+  const reserve = (w.buildings.find((x) => x.id === 'place')!.modules.find((m) => m.type === 'inventory' && m.id === 'reserve') as { initial: Record<string, number> }).initial;
+  const spotsFor = (b: string) => w.map!.spots!.filter((s) => !s.hidden && s.plans?.includes(b)).length;
+  assert.ok(reserve['parchemin-plan-camp']! + reserve['parchemin-plan-foret']! <= spotsFor('camp'), 'forêts');
+  for (const b of ['carriere', 'mine', 'ferme']) assert.ok(reserve[`parchemin-plan-${b}`]! <= spotsFor(b), b);
   // Sans plan du moulin : son terrain n'apparaît pas parmi les lots à bâtir.
   const lotNames = (pl: Player) => {
     try {

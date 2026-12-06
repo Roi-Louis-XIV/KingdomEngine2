@@ -5893,11 +5893,6 @@
         "type": "item.give",
         "item": "pain",
         "qty": 3
-      },
-      {
-        "type": "item.give",
-        "item": "parchemin-plan-camp",
-        "qty": 1
       }
     ]
   },
@@ -7781,6 +7776,12 @@
                 "chance": 40,
                 "min": 1,
                 "max": 2
+              },
+              {
+                "item": "parchemin-plan-mine",
+                "chance": 25,
+                "min": 1,
+                "max": 1
               }
             ],
             "text": "Ta torche crépite. Au fond de la galerie, la roche scintille…",
@@ -9597,6 +9598,12 @@
               "chance": 40,
               "min": 1,
               "max": 1
+            },
+            {
+              "item": "parchemin-plan-mine",
+              "chance": 30,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -9954,6 +9961,12 @@
               "chance": 40,
               "min": 1,
               "max": 1
+            },
+            {
+              "item": "parchemin-plan-port",
+              "chance": 25,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -10062,6 +10075,12 @@
             {
               "item": "parchemin-plan-taverne",
               "chance": 40,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-ferme",
+              "chance": 30,
               "min": 1,
               "max": 1
             }
@@ -10294,6 +10313,12 @@
               "chance": 40,
               "min": 1,
               "max": 1
+            },
+            {
+              "item": "parchemin-plan-camp",
+              "chance": 30,
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -10396,6 +10421,12 @@
             },
             {
               "item": "carte_tresor",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "parchemin-plan-foret",
               "chance": 30,
               "min": 1,
               "max": 1
@@ -10534,13 +10565,13 @@
             "blason": 10,
             "banniere": 5,
             "statue": 2,
-            "parchemin-plan-camp": 40,
-            "parchemin-plan-carriere": 40,
-            "parchemin-plan-mine": 30,
-            "parchemin-plan-ferme": 20,
-            "parchemin-plan-foret": 20,
-            "parchemin-plan-scierie": 6,
-            "parchemin-plan-charpentier": 6
+            "parchemin-plan-camp": 3,
+            "parchemin-plan-foret": 2,
+            "parchemin-plan-carriere": 3,
+            "parchemin-plan-mine": 2,
+            "parchemin-plan-ferme": 4,
+            "parchemin-plan-scierie": 1,
+            "parchemin-plan-charpentier": 1
           },
           "targets": {
             "buche": 60,
