@@ -182,6 +182,34 @@ test('Royaume — lieu lointain : on n’y bâtit pas ; sa réserve s’épuise 
   assert.equal(engine.snapshot().map!.stocks![pos]!.items.piece, 9 - got, 'ce qui est pris n’y est plus');
 });
 
+test('Royaume — gazette : récoltes et expéditions comptées (une fois), et la journée survit à une réinitialisation', () => {
+  const clock = new Clock();
+  const engine = new Engine(load(), undefined, { now: clock.now, random: seeded() });
+  for (const id of ['n', 'a']) engine.acceptOath(id);
+  // Nartox récolte dans la forêt de chênes de l'Ouest.
+  engine.arrive('n', 'sortie-ouest');
+  engine.arrive('n', 'lieu-chenes-ouest');
+  new Player(engine, 'n', 'lieu-chenes-ouest', 'Nartox').click(/Ramasser du bois/);
+  clock.advance(21);
+  engine.tick();
+  // Attila part en expédition et avance de quelques cases.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
+  engine.arrive('a', 'sortie-nord');
+  new Player(engine, 'a', 'sortie-nord', 'Attila').click('Voyager vers les montagnes');
+  const x = new Player(engine, 'a', 'refuge', 'Attila');
+  x.click('Partir');
+  march(x, clock, 'Avancer');
+  march(x.refresh(), clock, 'Avancer');
+  // Le Studio remet le jeu à zéro dans l'après-midi : la gazette du soir n'oublie pas la matinée.
+  engine.adminReset({ keepMoney: true });
+  const text = engine.gazettePreview().text;
+  assert.match(text, /Le Royaume repart de zéro/);
+  assert.match(text, /🧭 \*\*Explorateur du jour\*\* : Attila \(1 expédition\)/);
+  assert.match(text, /🧺 \*\*Récolteur du jour\*\* : Nartox \(1 récolte\)/);
+  assert.match(text, /🗺️ \*\*Arpenteur du jour\*\* : Attila \(1 lieu parcouru/);
+  assert.match(text, /2 habitants actifs/);
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

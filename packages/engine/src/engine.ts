@@ -153,6 +153,9 @@ export class Engine {
   private transact<T>(fn: (draft: WorldState) => T): T {
     const draft = structuredClone(this.state);
     const result = fn(draft);
+    // Les annonces publiques de toute transaction (Studio compris) deviennent des nouvelles de la gazette.
+    const evs = Array.isArray(result) ? result : (result as { events?: unknown } | undefined)?.events;
+    if (Array.isArray(evs)) gazetteNews(this.world, draft, evs as EngineEvent[], this.now());
     draft.revision += 1;
     this.state = draft;
     this.syncInstances();
@@ -408,7 +411,8 @@ export class Engine {
         if (old.lastActiveAt) p.lastActiveAt = old.lastActiveAt;
         players[pid] = p;
       }
-      const next: WorldState = { ...fresh, players, revision: draft.revision, ...(draft.king ? { king: draft.king } : {}), ...(draft.decrees ? { decrees: draft.decrees } : {}) };
+      // La gazette du jour garde ce qui s'est passé avant la remise à zéro (et l'annonce de celle-ci).
+      const next: WorldState = { ...fresh, players, revision: draft.revision, ...(draft.king ? { king: draft.king } : {}), ...(draft.decrees ? { decrees: draft.decrees } : {}), ...(draft.gazette ? { gazette: draft.gazette } : {}) };
       for (const k of Object.keys(draft) as (keyof WorldState)[]) delete (draft as unknown as Record<string, unknown>)[k];
       Object.assign(draft, next);
       const n = Object.keys(players).length;

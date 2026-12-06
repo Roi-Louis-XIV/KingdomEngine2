@@ -16,8 +16,13 @@ const gz = (state: WorldState, now: number): GazetteState => (state.gazette ??= 
 
 /** Famille d'un repère de quête, pour les « habitants à l'honneur ». */
 function family(tag: string): string | undefined {
+  // Un seul repère par geste : « map:explore » et pas aussi « map:explore:<terrain> » (sinon tout compte double).
   if (tag === 'map:deliver' || tag === 'upgrade:deliver' || tag === 'contract:deliver') return 'build';
-  if (tag === 'map:explore' || tag.startsWith('map:explore:') || tag === 'map:investigate' || tag.startsWith('map:investigate:')) return 'explore';
+  if (tag === 'expedition:start') return 'explore';
+  if (tag.startsWith('expedition:done:') || tag === 'map:spot') return 'found';
+  if (tag === 'map:explore') return 'land';
+  if (tag === 'map:investigate') return 'search';
+  if (tag === 'spot:gather') return 'gather';
   if (tag === 'stall:sell' || tag === 'ad:fill') return 'trade';
   if (tag === 'contract:done') return 'contract';
   if (tag === 'quest:done') return 'quest';
@@ -62,6 +67,10 @@ function frenchDate(now: number, tz: string): string {
 const HONOURS: { key: string; emoji: string; title: string; unit: (n: number) => string }[] = [
   { key: 'build', emoji: '🔨', title: 'Bâtisseur du jour', unit: (n) => `${n} matériau${n > 1 ? 'x' : ''} livré${n > 1 ? 's' : ''} aux chantiers et commandes` },
   { key: 'explore', emoji: '🧭', title: 'Explorateur du jour', unit: (n) => `${n} expédition${n > 1 ? 's' : ''}` },
+  { key: 'found', emoji: '🏁', title: 'Découvreur du jour', unit: (n) => `${n} lieu${n > 1 ? 'x' : ''} atteint${n > 1 ? 's' : ''} ou découvert${n > 1 ? 's' : ''}` },
+  { key: 'land', emoji: '🗺️', title: 'Arpenteur du jour', unit: (n) => `${n} lieu${n > 1 ? 'x' : ''} parcouru${n > 1 ? 's' : ''} pour la première fois` },
+  { key: 'search', emoji: '🔎', title: 'Fouilleur du jour', unit: (n) => `${n} fouille${n > 1 ? 's' : ''}` },
+  { key: 'gather', emoji: '🧺', title: 'Récolteur du jour', unit: (n) => `${n} récolte${n > 1 ? 's' : ''}` },
   { key: 'trade', emoji: '🏪', title: 'Marchand du jour', unit: (n) => `${n} objet${n > 1 ? 's' : ''} vendu${n > 1 ? 's' : ''}` },
   { key: 'contract', emoji: '📜', title: 'Fournisseur du jour', unit: (n) => `${n} commande${n > 1 ? 's' : ''} remplie${n > 1 ? 's' : ''}` },
   { key: 'quest', emoji: '🎯', title: 'Aventurier du jour', unit: (n) => `${n} quête${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}` },

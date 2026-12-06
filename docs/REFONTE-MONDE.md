@@ -381,3 +381,18 @@ Les réserves sont gardées dans l'état du monde (`map.stocks`). La réinitiali
 - la fréquence des pillards ;
 - la moitié emportée à chaque arrivée ;
 - les quantités : une réserve ne se remplit jamais d'elle-même.
+
+## 14. La gazette compte le nouveau monde (6 décembre au soir)
+
+La gazette du 6 décembre disait « journée calme » alors que Nartox et Attila avaient joué le matin. Trois causes, toutes corrigées :
+
+1. **La réinitialisation effaçait le carnet du jour.** Elle le garde maintenant, et son annonce devient une nouvelle du jour.
+2. **Les gestes du nouveau monde n'étaient pas comptés.** Les nouveaux « habitants à l'honneur » :
+   - 🧺 Récolteur : les récoltes dans les lieux ;
+   - 🧭 Explorateur : les expéditions lancées ;
+   - 🏁 Découvreur : les buts atteints et les lieux découverts ;
+   - 🗺️ Arpenteur : les cases parcourues pour la première fois ;
+   - 🔎 Fouilleur : les fouilles.
+3. **Chaque case explorée comptait double** (repère général et repère du terrain), et elle comptait comme une « expédition ».
+
+De plus, les annonces publiques de toutes les actions, y compris celles du Studio, entrent dans les nouvelles du jour. Ce qui a été effacé le 6 au matin ne peut pas être retrouvé.
