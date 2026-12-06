@@ -361,6 +361,25 @@ export async function overviewPage(main: HTMLElement) {
                         ),
                       ),
                       can('manager') ? h('button', { class: 'btn small', onclick: () => void restock(b, inv) }, '＋ Ajouter un objet') : null,
+                      can('manager') && inv.missing?.length
+                        ? h(
+                            'button',
+                            {
+                              class: 'btn small',
+                              title: inv.missing.map((x: any) => `${x.item} +${x.qty}`).join(', '),
+                              onclick: async () => {
+                                try {
+                                  for (const x of inv.missing) await post(`/api/servers/${s.id}/buildings/${b.id}/stock`, { inventory: inv.id, item: x.item, qty: x.qty });
+                                  toast(`${inv.name} : ${inv.missing.length} objet(s) complété(s) jusqu’au stock de départ.`);
+                                  await draw();
+                                } catch (e) {
+                                  toast((e as Error).message, 'error');
+                                }
+                              },
+                            },
+                            `↺ Compléter jusqu’au stock de départ (${inv.missing.length})`,
+                          )
+                        : null,
                     ),
                   ),
                 ),

@@ -276,7 +276,9 @@ export function registerApi(router: Router, deps: ApiDeps) {
               link: `building:${b.id}`,
             });
           const maxQ = inventoryMax({ world: engine!.world, state: snap }, b.id, m.id);
-          return { id: m.id, name: m.name, items, max: maxQ === Infinity ? null : maxQ };
+          // Ce qui manque pour revenir au stock de départ (une réserve déjà créée ne reprend pas un stock de départ modifié).
+          const missing = Object.entries(m.initial ?? {}).map(([it, q]) => ({ item: it, qty: q - (inv[it] ?? 0) })).filter((x) => x.qty > 0);
+          return { id: m.id, name: m.name, items, max: maxQ === Infinity ? null : maxQ, missing };
         })
         .filter(Boolean);
       const stations = b.modules

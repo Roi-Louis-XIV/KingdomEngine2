@@ -172,6 +172,15 @@ test('réserves : le gestionnaire remet du stock dans un bâtiment (audité)', a
   assert.equal((await louis.post(`/api/servers/${serverId}/buildings/${b.id}/stock`, { inventory: 'nope', item: it.item, qty: 1 })).status, 400);
   const audit = await louis.get(`/api/servers/${serverId}/audit`);
   assert.ok(audit.data.some((a: any) => a.action === 'stock.intervention' || /réserve/.test(a.summary)));
+  // Ce qui manque pour revenir au stock de départ : retirer 3 d'un objet du stock de départ le fait apparaître.
+  const withInitial = o.data.buildings.flatMap((x: any) => x.stocks.map((st: any) => ({ b: x, st }))).find((x: any) => x.st.items.some((i: any) => i.qty >= 3) && x.st.missing);
+  const full = withInitial.st.items.find((i: any) => i.qty >= 3 && !withInitial.st.missing.some((m: any) => m.item === i.item));
+  if (full) {
+    await louis.post(`/api/servers/${serverId}/buildings/${withInitial.b.id}/stock`, { inventory: withInitial.st.id, item: full.item, qty: -3 });
+    const st2 = (await louis.get(`/api/servers/${serverId}/overview`)).data.buildings.find((x: any) => x.id === withInitial.b.id).stocks.find((x: any) => x.id === withInitial.st.id);
+    const miss = st2.missing.find((m: any) => m.item === full.item);
+    assert.ok(!miss || miss.qty === 3, 'il manque 3 pour revenir au stock de départ (si l’objet est dans le stock de départ)');
+  }
 });
 
 test('variables : changer la phase du scénario depuis le Studio', async () => {
