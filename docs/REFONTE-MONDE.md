@@ -215,3 +215,45 @@ Le Studio compile sans erreur de typage. Je l'ai ouvert dans un vrai navigateur 
 5. **Valeurs** : coûts des six niveaux de porte, et conditions des charrettes (niveau de charpentier, niveau de l'atelier, essences).
 6. **Points découverts au loin** : on peut s'y rendre directement par le menu de la région. Ou faut-il refaire le chemin en expédition ?
 7. **Noms** : régions, lieux d'arrivée, points de collecte.
+
+## 9. Suite du 6 décembre (après-midi) : tout par salon vocal, réinitialisation, métiers
+Demandes de Louis après lecture du rapport. Commits `8624207` et `c7249c5`.
+- **Plus de déplacement par menus : tout se fait par salon vocal.** Le joueur est là où il est en vocal, et le bot prévient le moteur à chaque salon rejoint.
+  - **Visibilité** : depuis chaque lieu, on ne voit que les salons des lieux voisins.
+    - à la Place : les salons du village ;
+    - à une porte : ceux du village et ceux des lieux de sa région (forêts, gisements, plaines…) ;
+    - dans un lieu naturel : sa porte, ses voisins et les bâtiments qu'on y a bâtis.
+  - **Lieux naturels** : chaque point de collecte a son salon dès le départ, ainsi que le vieux gué, où l'on bâtit le pont. On y récolte et on y bâtit ; le bâtiment construit a son propre salon, visible depuis le lieu.
+  - **Salons d'expédition** : un par direction, cachés. Depuis une porte, un bouton les ouvre et le bot y emmène le joueur : « Voyager vers les montagnes » (Nord), « vers la mer » (Sud), « vers les collines lointaines » (Est), « vers les grandes forêts » (Ouest).
+  - **Explorations** : chaque salon d'expédition en propose trois, avec leurs conditions affichées ligne à ligne :
+    - le niveau du joueur (premier, deuxième ou troisième niveau des quêtes) ;
+    - une arme pour la troisième exploration ;
+    - les vivres emportés (2 à 6, consommés au départ) ;
+    - parfois une corde.
+
+    Partir lance la marche à la première personne au-delà de la carte. Quitter le salon d'expédition met fin à l'expédition.
+- **Réinitialiser le jeu** (Studio › Carte, en bas de page ; il faut écrire RÉINITIALISER pour confirmer) :
+  - tout le monde revient sur la Place, et le bot y ramène les joueurs connectés en vocal ;
+  - plus aucun bâtiment construit, chantier, découverte, quête, XP, métier, propriété, échoppe ni annonce ;
+  - chacun garde son sac (objets et outils) et son argent, que l'on peut aussi remettre à zéro (case à décocher) ;
+  - ce qui était rangé dans une échoppe ou mis de côté pour une annonce revient à son propriétaire ;
+  - le Roi et ses décrets restent ;
+  - pas besoin de prêter serment à nouveau.
+- **Salons des bâtiments disparus** : le bot supprime la catégorie, le salon texte et le salon vocal de tout bâtiment qui n'existe plus. Cela vaut après une réinitialisation, après une publication qui retire un bâtiment, et pour les anciens bâtiments devenus des modèles. Les salons créés à la main ne sont jamais touchés.
+- **Métiers** : jusqu'au niveau 20, et chaque niveau coûte 20 % d'XP de plus que le précédent.
+
+  | Niveau | XP au total |
+  |---|---|
+  | 2 | 1 200 |
+  | 3 | 2 640 |
+  | 5 | ~6 400 |
+  | 10 | ~25 000 |
+  | 20 | ~185 000 |
+
+  Environ 3 000 XP, à peu près ce qu'Attila a pu gagner en 3 heures, donnent le niveau 3. Les bonus de niveau sont à régler plus tard.
+
+**Mise en service** :
+1. Attendre la mise à jour automatique.
+2. Studio › Publier : « Reprendre le modèle », puis « Publier ».
+3. Studio › Carte : « Réinitialiser le jeu ».
+4. Discord & voix : « Créer les salons ».
