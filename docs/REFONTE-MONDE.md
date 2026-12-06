@@ -257,3 +257,29 @@ Demandes de Louis après lecture du rapport. Commits `8624207` et `c7249c5`.
 2. Studio › Publier : « Reprendre le modèle », puis « Publier ».
 3. Studio › Carte : « Réinitialiser le jeu ».
 4. Discord & voix : « Créer les salons ».
+
+## 10. Les expéditions (6 décembre au soir)
+
+Les passages secrets entre régions sont retirés : on passe d'une région à l'autre par le village. Au-delà des portes, les expéditions ont maintenant **un but** : un lieu à trouver dans les terres inconnues. La marche indique sa direction et sa distance (« au nord-est, pas très loin »). En chemin, des **rencontres** ont lieu, au plus une par pas. Certaines dépendent d'une arme : sans arme, on fuit et on perd de l'endurance ou des écus. Le but atteint donne un récit, des objets et un butin, une seule fois par joueur.
+
+| Porte | Expédition | Départ | But et récompense |
+|---|---|---|---|
+| Nord | ⛺ Le campement des mineurs | 2 vivres | Minerai, torches ; parfois une pioche ou une carte au trésor |
+| Nord | 🏔️ Le filon des Crocs | Pionnier, arme, 5 vivres, une torche | Argent, or ; souvent une gemme, rarement un diamant |
+| Sud | ⚓ L'épave de la crique | 2 vivres | Cordes, planches, écus ; parfois une carte au trésor |
+| Sud | 🐸 Les marais salants | Éclaireur, 4 vivres, une corde | Herbes, écrevisses, anguilles |
+| Est | 🐪 La caravane perdue | 3 vivres | Épices, écus |
+| Est | 🏰 L'ancien fort | Éclaireur, arme, 4 vivres | Lingots ; parfois le plan de l'église |
+| Ouest | 🌳 Le chêne millénaire | 2 vivres | Bûches de chêne, bois noble, miel |
+| Ouest | 🐺 La tanière du grand loup | Pionnier, arme, 5 vivres | Viande, écus, gemme |
+
+Les rencontres : chèvres, prospecteur, éboulis, loups, blizzard, pêcheur, marée, sangsues, feu follet, marchand, tempête de poussière, pillards, source, biche, ruche, grand loup, brume.
+
+J'ai vérifié que chaque but est accessible à pied depuis son départ : entre 6 et 26 pas. Les quêtes q13 (« Le campement des mineurs »), q19 (« L'épave de la crique ») et q20 (« Grand explorateur » : 3 expéditions différentes) remplacent celles des passages.
+
+**À valider** :
+- les distances ;
+- les récompenses : le plan de l'église à l'ancien fort, 25 % de chances ;
+- les niveaux demandés : Éclaireur = 150 XP, Pionnier = 400 XP.
+
+**Mise en service** : Studio › Publier : « Reprendre le modèle », puis « Publier ».

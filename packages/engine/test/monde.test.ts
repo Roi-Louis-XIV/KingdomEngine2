@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Engine, validateWorld } from '../src/index.ts';
 import { type Ctx, applyAction, bagCapacity } from '../src/rules.ts';
 import { validateRendered } from '../src/components.ts';
-import { Clock, Player, seeded } from './harness.ts';
+import { Clock, Player, march, seeded } from './harness.ts';
 import { mondeWorld } from './monde-fixture.ts';
 
 function setup(extra: { wild?: boolean } = {}) {
@@ -365,6 +365,44 @@ test('par salon vocal : voyager vers les montagnes mène au salon d’expéditio
   engine.arrive('a', 'sortie-nord');
   assert.equal(engine.player('a')!.map!.expedition, undefined);
   assert.ok(!engine.nearOf('a').includes('refuge'), 'le salon caché se referme');
+});
+
+test('expédition : le but est indiqué en chemin ; une rencontre (avec ou sans arme) ; atteindre le but, une seule fois', async () => {
+  const { salonsWorld } = await import('./monde-fixture.ts');
+  for (const armed of [false, true]) {
+    const clock = new Clock();
+    const engine = new Engine(salonsWorld(), undefined, { now: clock.now, random: seeded() });
+    engine.acceptOath('a');
+    engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }, ...(armed ? [{ type: 'item.give' as const, item: 'epee', qty: 1 }] : [])]);
+    engine.arrive('a', 'sortie-nord');
+    new Player(engine, 'a', 'sortie-nord', 'Alice').click('Voyager vers les montagnes');
+    const x = new Player(engine, 'a', 'refuge', 'Alice');
+    assert.match(x.text, /🎯 Trouver le vieux cairn/);
+    x.click('Partir');
+    assert.match(x.refresh().text, /Expédition en cours[\s\S]*🎯 Trouver le vieux cairn[^\n]*tout près/);
+    const xp0 = engine.player('a')!.stats.xp ?? 0;
+    // Marcher vers le but, une case à la fois (on se tourne, puis on avance).
+    const pm = () => engine.player('a')!.map!;
+    const [dx, dy] = pm().expedition!.dest!.split(',').map(Number);
+    const dest = { x: dx, y: dy };
+    for (let i = 0; i < 20 && pm().pos !== `${dest.x},${dest.y}`; i++) {
+      const [px, py] = pm().pos!.split(',').map(Number);
+      const want = py > dest.y ? 'n' : py < dest.y ? 's' : px < dest.x ? 'e' : 'o';
+      for (let t = 0; t < 4 && (pm().facing ?? 'n') !== want; t++) x.refresh().click('Tourner à droite');
+      march(x, clock, 'Avancer');
+    }
+    const xp1 = engine.player('a')!.stats.xp ?? 0;
+    assert.equal(xp1 - xp0, armed ? 7 : 1, armed ? 'l’arme fait fuir le loup' : 'sans arme, on fuit');
+    assert.equal(pm().pos, `${dest.x},${dest.y}`);
+    assert.equal(engine.player('a')!.items.pain, 5, 'la récompense du but');
+    assert.equal(engine.player('a')!.map!.expedition!.done, true);
+    assert.match(x.refresh().text, /🏁 🗿 Le vieux cairn : atteint/);
+    x.click(/Rentrer au point de départ/);
+    clock.advance(900);
+    engine.tick();
+    assert.equal(pm().expedition, undefined);
+    assert.match(x.refresh().text, /Les contreforts[\s\S]*🏁 déjà accomplie/);
+  }
 });
 
 test('réinitialiser le jeu : tout le monde à la Place, plus de bâtiment ; sac, argent et échoppe rendus', async () => {

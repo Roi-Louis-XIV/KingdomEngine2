@@ -14,10 +14,11 @@ import type { RContainer } from './components.ts';
 import { questTag as qtag } from './quests.ts';
 import { isWild } from './wild.ts';
 import { breadcrumb } from './nav.ts';
+import { nameOf } from './kit.ts';
 import { salonsMode } from './places.ts';
 import { questLevel } from './quests.ts';
 import type { ExplorationDef } from './model.ts';
-import { applyAction, evaluate } from './rules.ts';
+import { applyAction, describeChanges, evaluate, pickText } from './rules.ts';
 import { isBlocked, inside, tileKey as tk } from './map.ts';
 
 const text = (content: string) => ({ type: 'text' as const, content });
@@ -115,7 +116,8 @@ export function renderExpedition(env: MapEnv, accent?: number): RTopLevel[] {
     walk.push({ type: 'row', items: [button(env.id('return'), `Rentrer au point de départ`, 'danger', '🏕️', busy), button(env.id('found'), 'Mes découvertes', 'secondary', '📜')] });
     const ui = env.ui('exp', () => ({ found: false }));
     if (ui.found) walk.unshift({ type: 'container', accent, children: [text(discoveries(ctx).join('\n').slice(0, 3000))] });
-    walk.unshift({ type: 'container', accent, children: [text(`🧭 **Expédition en cours** · depuis ${since}`)] });
+    const hint = destinationHint(ctx);
+    walk.unshift({ type: 'container', accent, children: [text(`🧭 **Expédition en cours** · depuis ${since}${hint ? `\n${hint}` : ''}`)] });
     return walk;
   }
   const ui = env.ui('exp', () => ({ found: false }));
@@ -216,7 +218,8 @@ function renderExplorations(env: MapEnv, accent?: number): RTopLevel[] {
   for (const x of list.slice(0, 6)) {
     const c = explorationChecks(ctx, x);
     if (box.children.length) box.children.push({ type: 'separator' });
-    box.children.push({ type: 'section', texts: [text([`**${x.emoji ?? '🧭'} ${x.name}**${x.description ? `\n*${x.description}*` : ''}`, ...c.lines].join('\n').slice(0, 1500))], accessory: button(env.id('explore', x.id), c.ok ? 'Partir' : 'Pas encore', c.ok ? 'success' : 'secondary', x.emoji ?? '🧭', !c.ok) });
+    const done = !!x.destination && !!pm.once?.includes(`exp:${x.id}`);
+    box.children.push({ type: 'section', texts: [text([`**${x.emoji ?? '🧭'} ${x.name}**${done ? ' · 🏁 déjà accomplie' : ''}${x.description ? `\n*${x.description}*` : ''}${x.objective ? `\n🎯 ${x.objective}` : ''}`, ...c.lines].join('\n').slice(0, 1500))], accessory: button(env.id('explore', x.id), c.ok ? 'Partir' : 'Pas encore', c.ok ? 'success' : 'secondary', x.emoji ?? '🧭', !c.ok) });
   }
   out.push(box);
   const ui = env.ui('exp', () => ({ found: false }));
@@ -263,10 +266,82 @@ export function startExploration(ctx: Ctx, id: Id): string {
   const k = tk(s.x, s.y);
   if (!pm.seen.includes(k)) pm.seen.push(k);
   const z = zoneAt(m, s.x, s.y);
-  pm.expedition = { zone: z?.id ?? '', from: home, since: ctx.now, id: x.id };
+  const dest = x.destination ? nearestOpen(ctx, x.destination) : undefined;
+  pm.expedition = { zone: z?.id ?? '', from: home, since: ctx.now, id: x.id, ...(dest ? { dest: tk(dest.x, dest.y) } : {}) };
   moveTo(ctx, pm, k);
   pm.facing ??= 'n';
   delete pm.stride;
   qtag(ctx, `expedition:${x.id}`);
-  return `${x.emoji ?? '🧭'} **En route : ${x.name}.** Tu marches maintenant à la première personne ; « Rentrer » te ramène ici.`;
+  return `${x.emoji ?? '🧭'} **En route : ${x.name}.**${x.objective ? `\n🎯 ${x.objective}` : ''}\nTu marches à la première personne ; « Rentrer » te ramène ici.`;
+}
+
+/** « au nord-est, encore loin » : où est le but, vu d'ici (jamais de coordonnées). */
+export function destinationHint(ctx: Ctx): string {
+  const pm = readMap(ctx);
+  const e = pm.expedition;
+  const x = e?.id ? ctx.world.map?.expeditions?.find((d) => d.id === e.id) : undefined;
+  if (!e?.dest || !x?.destination) return x?.objective ? `🎯 ${x.objective}` : '';
+  if (e.done) return `🏁 ${x.destination.emoji ?? ''} ${x.destination.name} : atteint. Tu peux rentrer, ou explorer encore.`.replace('  ', ' ');
+  const here = position(ctx, pm);
+  const to = parseKey(e.dest);
+  const dx = to.x - here.x;
+  const dy = to.y - here.y;
+  const d = Math.max(Math.abs(dx), Math.abs(dy));
+  if (d === 0) return `🎯 ${x.destination.name} : tu y es !`;
+  const ns = dy < 0 && Math.abs(dy) * 2 >= Math.abs(dx) ? 'nord' : dy > 0 && Math.abs(dy) * 2 >= Math.abs(dx) ? 'sud' : '';
+  const ew = dx > 0 && Math.abs(dx) * 2 >= Math.abs(dy) ? 'est' : dx < 0 && Math.abs(dx) * 2 >= Math.abs(dy) ? 'ouest' : '';
+  const dir = ns && ew ? `${ns}-${ew}` : ns || ew;
+  const far = d <= 2 ? 'tout près' : d <= 5 ? 'pas très loin' : d <= 10 ? 'encore loin' : 'très loin';
+  return `🎯 ${x.objective ?? x.destination.name} — **au ${dir}**, ${far}.`;
+}
+
+/**
+ * Un pas d'expédition est fait : rencontres (sur une case nouvelle, chacune au plus une fois par expédition), puis
+ * le but s'il est atteint (récit, gains, butin, une fois par joueur ; annoncé au Royaume).
+ */
+export function expeditionStep(ctx: Ctx, pm: import('./state.ts').PlayerMapState, fresh: boolean, random: () => number): string {
+  const e = pm.expedition;
+  const x = e?.id ? ctx.world.map?.expeditions?.find((d) => d.id === e.id) : undefined;
+  if (!e || !x) return '';
+  const lines: string[] = [];
+  const before = ctx.changes.length;
+  const prev = ctx.overflow;
+  ctx.overflow = prev ?? 'drop';
+  try {
+    if (fresh)
+      for (const r of x.encounters ?? []) {
+        if (e.met?.includes(r.id) || random() * 100 >= r.chance) continue;
+        (e.met ??= []).push(r.id);
+        const ok = evaluate(ctx, r.when).ok;
+        const out = ok || !r.otherwise ? { text: r.text, actions: r.actions } : r.otherwise;
+        for (const a of out.actions) applyAction(ctx, a);
+        lines.push(`${r.emoji ?? '❗'} **${r.name}** — ${pickText(ctx, out.text)}`);
+        qtag(ctx, `expedition:encounter:${r.id}`);
+        break;
+      }
+    const here = position(ctx, pm);
+    if (e.dest && !e.done && tk(here.x, here.y) === e.dest && x.destination) {
+      e.done = true;
+      const dst = x.destination;
+      const key = `exp:${x.id}`;
+      if (pm.once?.includes(key)) lines.push(`🏁 ${dst.emoji ?? ''} **${dst.name}** — tu reconnais l’endroit : tu l’as déjà fouillé lors d’une autre expédition.`.replace('  ', ' '));
+      else {
+        (pm.once ??= []).push(key);
+        for (const a of dst.actions ?? []) applyAction(ctx, a);
+        for (const l of dst.loot ?? []) {
+          if (random() * 100 >= l.chance) continue;
+          const qty = l.min + Math.floor(random() * (l.max - l.min + 1));
+          if (qty > 0) applyAction(ctx, { type: 'item.give', item: l.item, qty });
+        }
+        lines.push(`🏁 **Objectif atteint : ${dst.emoji ?? ''} ${dst.name} !**${dst.text ? `\n${pickText(ctx, dst.text)}` : ''}`.replace('  ', ' '));
+        ctx.events.push({ type: 'announce', text: `🏁 ${nameOf(ctx)} a atteint **${dst.name}** (${x.name}).`, source: 'Expéditions' });
+        qtag(ctx, `expedition:done:${x.id}`);
+      }
+    }
+  } finally {
+    ctx.overflow = prev;
+  }
+  const gains = describeChanges(ctx, ctx.changes.slice(before));
+  if (gains && lines.length) lines.push(gains);
+  return lines.join('\n');
 }

@@ -72,7 +72,8 @@ export function nearestZone(m: MapDef, x: number, y: number): ZoneDef | undefine
     for (const a of z.areas) {
       const dx = x < a.x ? a.x - x : x >= a.x + a.w ? x - (a.x + a.w - 1) : 0;
       const dy = y < a.y ? a.y - y : y >= a.y + a.h ? y - (a.y + a.h - 1) : 0;
-      const d = Math.max(dx, dy);
+      // Distance « à vol d'oiseau » (au carré) : en diagonale, la région la plus en face l'emporte.
+      const d = dx * dx + dy * dy;
       if (d < bd) ((bd = d), (best = z));
     }
   }

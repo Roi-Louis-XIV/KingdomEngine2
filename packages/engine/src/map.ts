@@ -22,6 +22,7 @@ import { instanceDef, isTemplate, newInstanceId } from './instances.ts';
 import { discoverSpot, resolveGather, resolveSecret, spotAt } from './spots.ts';
 import { isWild, nearestZone, wildSpotAt, wildTerrain, withinWild } from './wild.ts';
 import { originBuilding, salonDenied, salonsMode, visibleFor } from './places.ts';
+import { expeditionStep } from './expedition.ts';
 
 // ---------------------------------------------------------------------------
 // Géométrie et génération
@@ -508,6 +509,7 @@ export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): 
   if (!p) return undefined;
   const m = ctx.world.map!;
   let text: string;
+  const fresh = (p.type === 'move' || p.type === 'arrive') && !pm.seen.includes(p.to);
   if (p.type === 'search') text = resolveAt(ctx, pm, 'investigate', p.tile, random);
   else if (p.type === 'gather') text = resolveGather(ctx, pm, p.tile, random);
   else if (p.type === 'secret') text = resolveSecret(ctx, pm, p.tile, p.secret, random);
@@ -531,6 +533,11 @@ export function settleWalk(ctx: Ctx, pm: PlayerMapState, random: () => number): 
     const t = parseKey(p.to);
     runAll(ctx, terrainAt(m, t.x, t.y).exploreCosts);
     text = resolveAt(ctx, pm, 'explore', p.to, random);
+  }
+  // En expédition : rencontres en chemin, et le but quand on l'atteint.
+  if ((p.type === 'move' || p.type === 'arrive') && pm.expedition) {
+    const extra = expeditionStep(ctx, pm, fresh, random);
+    if (extra) text = `${text}\n${extra}`;
   }
   pm.result = { text, at: ctx.now };
   return text;
@@ -570,15 +577,19 @@ export function walk(ctx: Ctx, s: Step, random: () => number): string {
     delete pm.stride;
     return startBusy(ctx, pm, stepSecAt(m, here), `🚶 Encore quelques pas vers ${target}…`, { type: 'move', to: k }, random);
   }
-  if (pm.seen.includes(k)) {
+  const fresh = !pm.seen.includes(k);
+  let text: string;
+  if (!fresh) {
     moveTo(ctx, pm, k);
     const info = tileInfo(ctx, t.x, t.y);
-    const text = `👣 ${info.terrain.emoji} **${placeName(ctx, info)}**`;
+    text = `👣 ${info.terrain.emoji} **${placeName(ctx, info)}**`;
     pm.last = { text, at: ctx.now };
-    return text;
+  } else {
+    runAll(ctx, terrain.exploreCosts);
+    text = resolveAt(ctx, pm, 'explore', k, random);
   }
-  runAll(ctx, terrain.exploreCosts);
-  return resolveAt(ctx, pm, 'explore', k, random);
+  const extra = pm.expedition ? expeditionStep(ctx, pm, fresh, random) : '';
+  return extra ? `${text}\n${extra}` : text;
 }
 
 /** Régions voisines atteignables à pied depuis ici (lisières), dans l'ordre devant, gauche, droite, derrière. */

@@ -77,6 +77,9 @@ export function validateWorld(w: WorldDef): Issue[] {
       case 'tool':
         if (!w.items.find((i) => i.id === c.item)?.tool) err(where, `${c.item} n’est pas un outil`);
         break;
+      case 'equipment':
+        if (!w.items.some((i) => i.equipment?.slot === c.slot)) warn(where, `aucun objet ne va dans l’emplacement « ${c.slot} »`);
+        break;
       case 'compare':
         if (!vars.has(c.left)) err(where, `variable inconnue : ${c.left}`);
         if (!vars.has(c.right)) err(where, `variable inconnue : ${c.right}`);
@@ -894,6 +897,19 @@ export function validateWorld(w: WorldDef): Issue[] {
     if (x.minLevel && x.minLevel > (w.quests?.levels.length ?? 1)) err(where, `niveau ${x.minLevel} inexistant (il y en a ${w.quests?.levels.length ?? 1})`);
     x.costs?.forEach((a) => checkAction(where, a));
     checkCondition(where, x.when);
+    if (x.destination) {
+      x.destination.actions?.forEach((a) => checkAction(`${where} › but`, a));
+      for (const l of x.destination.loot ?? []) checkItem(`${where} › but`, l.item);
+      if (w.map && !(w.map.wild || (x.destination.x >= 0 && x.destination.y >= 0 && x.destination.x < w.map.width && x.destination.y < w.map.height))) err(where, 'le but est hors de la carte (et il n’y a pas de terres sauvages)');
+    }
+    if (x.encounters?.length) ids(x.encounters, `${where} › rencontres`);
+    for (const r of x.encounters ?? []) {
+      const rw = `${where} › rencontre ${r.name}`;
+      if (!(r.chance >= 0 && r.chance <= 100)) err(rw, 'chance entre 0 et 100');
+      checkCondition(rw, r.when);
+      r.actions.forEach((a) => checkAction(rw, a));
+      r.otherwise?.actions.forEach((a) => checkAction(rw, a));
+    }
   }
   if (w.map?.navigation === 'salons' && !w.map.tiles?.some((t) => t.x === w.map!.origin.x && t.y === w.map!.origin.y && t.building)) err('Carte', 'déplacements par salon vocal : la case de départ doit porter un bâtiment (le lieu visible de tous)');
   for (const j of w.jobs) if (j.xpGrowth !== undefined && !(j.xpGrowth >= 1)) err(`Métier ${j.name}`, 'la hausse par niveau doit être d’au moins 1');

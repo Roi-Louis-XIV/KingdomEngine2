@@ -41,6 +41,8 @@ export function describeCondition(w: WorldDef, c: Condition | undefined): string
       return [c.modifier ? `bonus ${name(w.modifiers, c.modifier)} actif` : 'un bonus actif'];
     case 'tool':
       return [`outil ${itemLabel(w, c.item)} en état`];
+    case 'equipment':
+      return [`posséder un équipement « ${c.slot} »`];
     case 'compare':
       return [`${name(w.variables, c.left)} ${OP[c.op]} ${name(w.variables, c.right)}`];
     case 'objective':

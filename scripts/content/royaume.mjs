@@ -263,9 +263,9 @@ const terrains = [
   { id: 'lac', name: 'Lac', emoji: '🏞️', description: 'Un grand lac aux eaux sombres.', weight: 4, blocked: true },
 ];
 
-// Régions (refonte du 6 décembre) : le village au centre (7×7), une région de chaque côté. On passe du village à
-// une région par sa sortie (menus), et d'une région à l'autre seulement par un passage (col caché, gué avec une
-// corde, éboulis avec une pioche). Chaque région mêle plusieurs terrains.
+// Régions (refonte du 6 décembre) : le village au centre (7×7), une région de chaque côté, chacune mêlant plusieurs
+// terrains. On passe du village à une région par sa porte (salons vocaux) ; plus de passages secrets (Louis,
+// 6 décembre au soir) : au-delà, ce sont les expéditions.
 //        x 0 ────────────────────── 20
 //   y 0  │        Région Nord         │   collines, chênes, gisements de fer ; montagnes au-delà
 //   y 5  │__________ relais __________│
@@ -303,13 +303,6 @@ const tiles = [
   { x: 5, y: 10, terrain: 'foret', name: 'Le camp de l’orée', description: 'Quelques tentes à l’orée des grandes forêts.', building: 'camp-oree' },
   // Le lot du pont (Région Sud), sur la rivière.
   { x: 8, y: 18, terrain: 'berge', name: 'Le vieux gué', description: 'La rivière y est large et peu profonde : on pourrait y jeter un pont.' },
-  // Départs et arrivées des passages entre régions.
-  { x: 17, y: 5, terrain: 'colline', name: 'Le pied des Crocs' },
-  { x: 17, y: 7, terrain: 'colline', name: 'Le versant des sapins' },
-  { x: 3, y: 13, terrain: 'berge', name: 'La rive des saules' },
-  { x: 3, y: 15, terrain: 'berge', name: 'Le gué aux Saules' },
-  { x: 19, y: 13, terrain: 'colline', name: 'Le bord de l’éboulis' },
-  { x: 19, y: 15, terrain: 'plaine', name: 'Le pied de l’éboulis' },
   // Ruines à découvrir.
   { x: 1, y: 1, terrain: 'ruines', name: 'La tour de guet effondrée' },
   { x: 19, y: 19, terrain: 'ruines', name: 'Le temple englouti' },
@@ -325,14 +318,13 @@ const tiles = [
   { x: 1, y: 10, terrain: 'lac' },
 ];
 
-const PASSAGE_SEC = 60;
-const passages = [
-  { id: 'col', name: 'Le col des Brumes', emoji: '🌫️', from: { x: 17, y: 5 }, to: { x: 17, y: 7 }, twoWay: true, hidden: true, chance: 35, travelSec: PASSAGE_SEC * 2, text: '🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres franchit les fourrés, du Nord vers l’Est.' },
-  { id: 'gue', name: 'Le gué aux Saules', emoji: '🪨', from: { x: 3, y: 13 }, to: { x: 3, y: 15 }, twoWay: true, travelSec: PASSAGE_SEC, requires: { type: 'item', item: 'corde', op: 'gte', value: 1 }, requiresText: 'Le courant est fort : il te faut une corde pour traverser le gué.' },
-  { id: 'eboulis', name: 'L’éboulis', emoji: '🪨', from: { x: 19, y: 13 }, to: { x: 19, y: 15 }, twoWay: true, hidden: true, chance: 30, travelSec: PASSAGE_SEC, requires: { type: 'tool', item: 'pioche' }, requiresText: 'Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.', text: '🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Sud.' },
-];
+// Plus de passages secrets entre régions (Louis, 6 décembre au soir).
+const passages = [];
 
 // ---------------------------------------------------------------------------
+// Repères des expéditions accomplies (pour les quêtes).
+const EXPEDITION_DONE = ['nord-campement', 'nord-crocs', 'sud-epave', 'sud-marais', 'est-caravane', 'est-fort', 'ouest-chene', 'ouest-taniere'].map((id) => `expedition:done:${id}`);
+
 // Points de collecte (refonte du 6 décembre)
 // ---------------------------------------------------------------------------
 // Chacun a sa récolte à la main, les bâtiments que l'on peut y bâtir, son rendement et ce qu'il donne : deux forêts
@@ -1064,13 +1056,13 @@ const quests = {
     q('q10', 'Les brumes du marais', 'Le Roi', 2, [count('marais', 'Explorer un marais', 'map:explore:marais', 1)]),
     q('q11', 'Le chroniqueur', 'Le Roi', 2, [count('livre', 'Écrire 3 pages dans le Livre du village', 'map:book', 3)]),
     q('q12', 'Chercheur de trésors', 'Le Roi', 3, [count('ruines', 'Fouiller des ruines', 'map:investigate:ruines', 1)], { rewards: [give('gemme')] }),
-    q('q13', 'Le passage secret', 'Le Roi', 3, [count('passage', 'Découvrir un passage caché', ['map:passage:col', 'map:passage:eboulis'], 1)]),
+    q('q13', 'Le campement des mineurs', 'Le Roi', 2, [count('campement', 'Atteindre le campement des mineurs (Expédition Nord)', 'expedition:done:nord-campement', 1)], { description: 'Porte Nord → « Voyager vers les montagnes » → Le campement des mineurs. Emporte deux vivres.' }),
     q('q15', 'La route de l’Ouest', 'Le Roi', 1, [count('ouest', 'Rejoindre la Région Ouest', 'map:zone:ouest', 1)], { description: 'Place du village → 🚪 Sorties du village → Sortie Ouest → Prendre la route.' }),
     q('q16', 'Fouineur', 'Le Roi', 1, [count('fouiller', 'Fouiller 5 fois', 'map:investigate', 5)], { description: 'Branchages, cailloux, et parfois mieux : 🔎 Fouiller partout où tu passes.' }),
     q('q17', 'Main-d’œuvre', 'Le Roi', 1, [count('livrer', 'Livrer 5 matériaux sur un chantier', 'map:deliver', 5)], { description: 'Rejoins un chantier des quêtes du Royaume et livre-lui ce qu’il attend.' }),
     q('q18', 'Les quatre routes', 'Le Roi', 2, [count('sud', 'Rejoindre la Région Sud', 'map:zone:sud', 1), count('est', 'Rejoindre la Région Est', 'map:zone:est', 1), count('nord', 'Rejoindre la Région Nord', 'map:zone:nord', 1)], { description: 'Chaque sortie du village mène à une région : va voir les trois autres.' }),
-    q('q19', 'Le passeur', 'Le Roi', 2, [count('gue', 'Traverser le gué aux Saules', 'map:zone:sud', 1)], { description: 'En expédition dans la Région Ouest, au sud, un gué mène au Sud. Il te faudra une corde.' }),
-    q('q20', 'Le col des Brumes', 'Le Roi', 3, [count('col', 'Découvrir le col des Brumes', 'map:passage:col', 1)], { description: 'En expédition dans la Région Nord, au pied des Crocs (à l’est), un col se cache. Fouille.' }),
+    q('q19', 'L’épave de la crique', 'Le Roi', 2, [count('epave', 'Atteindre l’épave de la crique (Expédition Sud)', 'expedition:done:sud-epave', 1)], { description: 'Porte Sud → « Voyager vers la mer » → L’épave de la crique.' }),
+    q('q20', 'Grand explorateur', 'Le Roi', 3, [count('expeditions', 'Accomplir 3 expéditions différentes', EXPEDITION_DONE, 3)], { description: 'Chaque porte du village mène à un salon d’expédition : à toi de les accomplir.' }),
     q('q29', 'Au-delà de la carte', 'Le Roi', 2, [count('sauvage', 'Explorer 5 lieux des terres inconnues', 'map:wild', 5)], { description: '🧭 Expéditions : pars d’une région et marche droit devant, au-delà de ses limites. Le monde se dessine sous tes pas.' }),
     q('q30', 'Découvreur', 'Le Roi', 3, [count('point', 'Découvrir un point de collecte', 'map:spot', 1)], { description: 'En expédition, fouille les terres inconnues : forêts, filons et terres fertiles s’y cachent.' }),
     q('q31', 'Lumière sous la roche', 'Le Roi', 3, [count('galerie', 'Explorer la galerie obscure du gisement de fer', 'spot:secret:galerie-obscure', 1)], { description: 'Il te faut une torche (charpentier) et un briquet (colporteur). Région Nord → Gisement de fer.', rewards: [give('gemme')] }),
@@ -1210,23 +1202,82 @@ const world = {
     for (const id of regionPlaces(z)) if (by(id)) by(id).links = [gate, ...regionPlaces(z).filter((x) => x !== id)];
     by(HUB[z]).links = [gate];
   }
-  // Explorations, par direction (Louis : le niveau du joueur, des vivres et des armes pour partir).
+  // Expéditions (Louis, 6 décembre au soir : « une ou deux par région, pour valider le concept »). Chacune a un but
+  // (un lieu à atteindre au-delà de la carte : la marche indique sa direction), des rencontres en chemin, et ses
+  // conditions de départ : niveau du joueur, vivres emportés, parfois une arme ou une corde.
   const VIVRES = ['pain', 'soupe', 'poisson', 'baies', 'champignon', 'pain_emballe', 'gamelle_soupe', 'gamelle_ragout'].filter((i) => world.items.some((x) => x.id === i));
-  const vivres = (qty) => ({ items: VIVRES, qty });
-  const exp = (dir, id, name, emoji, description, start, o = {}) => ({ id, name, emoji, description, from: HUB[dir], start, costs: [energy(o.energy ?? 10)], ...(o.level ? { minLevel: o.level } : {}), ...(o.arme ? { equipment: ['arme'] } : {}), provisions: vivres(o.vivres ?? 2), ...(o.items ? { items: o.items } : {}) });
+  const arme = { type: 'equipment', slot: 'arme' };
+  const enc = (id, name, emoji, chance, text, actions, o = {}) => ({ id, name, emoji, chance, text, actions, ...o });
+  const exp = (dir, id, name, emoji, description, objective, start, destination, o = {}) => ({
+    id,
+    name,
+    emoji,
+    description,
+    objective,
+    from: HUB[dir],
+    start,
+    destination,
+    costs: [energy(o.energy ?? 10)],
+    provisions: { items: VIVRES, qty: o.vivres ?? 2 },
+    ...(o.level ? { minLevel: o.level } : {}),
+    ...(o.arme ? { equipment: ['arme'] } : {}),
+    ...(o.items ? { items: o.items } : {}),
+    encounters: o.encounters ?? [],
+  });
   world.map.expeditions = [
-    exp('nord', 'nord-contreforts', 'Les contreforts', '⛰️', 'Les premières pentes au-delà des collines : de la pierre, du minerai, et des sentiers de chèvres.', { x: 10, y: -2 }, { vivres: 2 }),
-    exp('nord', 'nord-col', 'Le col des Brumes', '🌫️', 'Plus haut, là où le brouillard ne se lève jamais. On dit qu’un filon d’argent s’y cache.', { x: 16, y: -9 }, { level: 2, vivres: 4, items: { corde: 1 } }),
-    exp('nord', 'nord-cimes', 'Les cimes', '🏔️', 'Les sommets, leurs loups et leurs gisements d’or. Seuls les plus aguerris en reviennent.', { x: 7, y: -20 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
-    exp('sud', 'sud-cote', 'La côte', '🏖️', 'Le littoral au-delà du Royaume : des criques, des épaves, des eaux poissonneuses.', { x: 6, y: 23 }, { vivres: 2 }),
-    exp('sud', 'sud-marais', 'Les marais salants', '🐸', 'Une étendue d’eau et de roseaux, où l’on se perd vite.', { x: 14, y: 27 }, { level: 2, vivres: 4 }),
-    exp('sud', 'sud-cap', 'Le cap des tempêtes', '🌊', 'Au bout du monde connu, battu par les vagues. Des pillards y rôdent.', { x: 3, y: 33 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
-    exp('est', 'est-collines', 'Les collines lointaines', '🌄', 'Des collines rondes à perte de vue : argile, calcaire, cuivre.', { x: 23, y: 10 }, { vivres: 2 }),
-    exp('est', 'est-plateaux', 'Les plateaux arides', '🏜️', 'Un vent sec, peu d’eau : emporte de quoi tenir.', { x: 29, y: 6 }, { level: 2, vivres: 5 }),
-    exp('est', 'est-terres-brulees', 'Les terres brûlées', '🔥', 'Une terre noire où plus rien ne pousse, et des ruines plus anciennes que le Royaume.', { x: 37, y: 12 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
-    exp('ouest', 'ouest-lisiere', 'La lisière', '🌳', 'L’orée des grandes forêts : du bois de chêne et de bouleau, du gibier.', { x: -2, y: 10 }, { vivres: 2 }),
-    exp('ouest', 'ouest-foret-ancienne', 'La forêt ancienne', '🌲', 'Des arbres immenses, des sentiers effacés. On s’y perd sans corde.', { x: -9, y: 13 }, { level: 2, vivres: 4, items: { corde: 1 } }),
-    exp('ouest', 'ouest-coeur', 'Le cœur des bois', '🐺', 'Là où même les bûcherons n’osent pas aller. Des loups, et pire.', { x: -19, y: 8 }, { level: 3, arme: true, vivres: 6, energy: 20 }),
+    // ── Nord ──
+    exp('nord', 'nord-campement', 'Le campement des mineurs', '⛺', 'Au-delà des collines, les anciens mineurs avaient un camp. Personne n’y est retourné depuis l’hiver noir.', 'Retrouver le campement abandonné des mineurs, quelque part au nord.', { x: 10, y: -1 },
+      { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4)] },
+      { vivres: 2, encounters: [
+        enc('chevres', 'Des chèvres sauvages', '🐐', 18, 'Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.', [give('viande', 1)]),
+        enc('prospecteur', 'Un vieux prospecteur', '🧔', 14, '« Le camp ? Plus au nord. Tiens, tu en auras besoin. » Il te tend une torche.', [give('torche', 1)]),
+        enc('eboulis', 'Un éboulis', '🪨', 14, 'Des pierres dévalent la pente : tu t’abrites de justesse.', [energy(8)]),
+      ] }),
+    exp('nord', 'nord-crocs', 'Le filon des Crocs', '🏔️', 'Tout là-haut, entre les pics qu’on appelle les Crocs, brille un filon que personne n’a jamais exploité.', 'Atteindre le filon des Crocs, loin au nord, dans les montagnes.', { x: 8, y: -3 },
+      { x: 6, y: -22, name: 'Le filon des Crocs', emoji: '💎', text: 'La roche scintille sous le givre : argent, or, et une gemme grosse comme un œuf.', actions: [xp(120), give('minerai_argent', 3), give('minerai_or', 1)], loot: [loot('gemme', 60, 1), loot('diamant', 10, 1)] },
+      { level: 3, arme: true, vivres: 5, energy: 20, items: { torche: 1 }, encounters: [
+        enc('loups', 'Une meute de loups', '🐺', 30, 'Les loups encerclent ton campement ; ton arme au poing, tu les repousses. Leur chef s’enfuit en boitant.', [xp(15), give('viande', 2)], { when: arme, otherwise: { text: 'Sans arme, tu fuis à toutes jambes et laisses ton sac s’ouvrir dans la neige.', actions: [energy(20)] } }),
+        enc('blizzard', 'Un blizzard', '🌨️', 18, 'Le vent te plaque contre la roche ; tu attends qu’il passe, transi.', [energy(12)]),
+      ] }),
+    // ── Sud ──
+    exp('sud', 'sud-epave', 'L’épave de la crique', '⚓', 'Les pêcheurs parlent d’un navire échoué dans une crique, au sud de la côte. Sa cale serait encore pleine.', 'Trouver l’épave échouée, au sud, le long de la côte.', { x: 6, y: 22 },
+      { x: 3, y: 28, name: 'L’épave de la crique', emoji: '🚢', text: 'La coque éventrée gît sur le sable. Dans la cale : des cordages, du bois, une bourse oubliée.', actions: [xp(40), give('corde', 2), give('planche', 10), stat('ecus', 30)], loot: [loot('carte_tresor', 40, 1), loot('bouteille_vin', 50, 1, 2)] },
+      { vivres: 2, encounters: [
+        enc('pecheur', 'Un pêcheur solitaire', '🎣', 18, '« L’épave ? Suis la côte vers le sud. » Il partage sa pêche avec toi.', [give('poisson', 2)]),
+        enc('maree', 'La marée monte', '🌊', 15, 'Les vagues te coupent la route ; tu fais un long détour par les rochers.', [energy(8)]),
+      ] }),
+    exp('sud', 'sud-marais', 'Les marais salants', '🐸', 'Au sud-est, une étendue d’eau et de roseaux où l’on se perd vite. Les herboristes y paient cher ce qu’on rapporte.', 'Traverser les marais jusqu’à la cabane des sauniers, loin au sud.', { x: 10, y: 21 },
+      { x: 14, y: 31, name: 'La cabane des sauniers', emoji: '🛖', text: 'Une cabane sur pilotis, abandonnée. Des herbes séchées pendent au plafond, des nasses pleines dans l’eau.', actions: [xp(70), give('herbes', 6), give('ecrevisses', 4)], loot: [loot('anguille', 70, 1, 2), loot('gemme', 15, 1)] },
+      { level: 2, vivres: 4, items: { corde: 1 }, encounters: [
+        enc('sangsues', 'Des sangsues', '🩸', 20, 'Tu sors de l’eau couvert de sangsues. Beurk.', [energy(10)]),
+        enc('feu-follet', 'Un feu follet', '✨', 12, 'Une lueur danse sur l’eau ; tu la suis… et trouves un éclat brillant dans la vase.', [give('eclat', 1)]),
+      ] }),
+    // ── Est ──
+    exp('est', 'est-caravane', 'La caravane perdue', '🐪', 'Une caravane de marchands n’est jamais arrivée au village. Sa dernière halte était à l’est, dans les collines.', 'Retrouver la caravane perdue, à l’est, au-delà des collines.', { x: 22, y: 10 },
+      { x: 31, y: 12, name: 'La caravane perdue', emoji: '🐪', text: 'Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.', actions: [xp(50), give('epices', 4), stat('ecus', 40)], loot: [loot('banniere', 30, 1), loot('carte_tresor', 25, 1)] },
+      { vivres: 3, encounters: [
+        enc('marchand', 'Un marchand ambulant', '🧳', 16, 'Il a vu la caravane passer, il y a des semaines. Il t’offre une gourde d’eau.', [give('gourde_eau', 1)]),
+        enc('poussiere', 'Une tempête de poussière', '🌪️', 16, 'Le sable te fouette le visage ; tu avances à l’aveugle.', [energy(10)]),
+      ] }),
+    exp('est', 'est-fort', 'L’ancien fort', '🏰', 'Sur un plateau aride, un fort plus vieux que le Royaume. Des pillards s’y abriteraient.', 'Atteindre l’ancien fort, loin à l’est, sur les plateaux.', { x: 23, y: 8 },
+      { x: 38, y: 9, name: 'L’ancien fort', emoji: '🏰', text: 'Les murs tiennent encore. Dans la salle d’armes : des lingots, et un parchemin roulé dans un étui de cuir.', actions: [xp(90), give('lingot', 4)], loot: [loot('parchemin-plan-eglise', 25, 1), loot('gemme', 40, 1), loot('epee_courte', 20, 1)] },
+      { level: 2, arme: true, vivres: 4, energy: 15, encounters: [
+        enc('pillards', 'Des pillards', '🗡️', 30, 'Trois pillards te barrent la route ; ton arme les fait reculer, et l’un d’eux lâche sa bourse en fuyant.', [xp(15), stat('ecus', 15)], { when: arme, otherwise: { text: 'Sans arme, tu leur abandonnes ta bourse.', actions: [stat('ecus', -20)] } }),
+        enc('source', 'Une source', '💧', 15, 'Une source fraîche au pied d’un rocher : tu remplis ta gourde et reprends des forces.', [energy(-10)]),
+      ] }),
+    // ── Ouest ──
+    exp('ouest', 'ouest-chene', 'Le chêne millénaire', '🌳', 'Au cœur des grandes forêts se dresse, dit-on, un chêne si vieux que le Royaume est né à son ombre.', 'Trouver le chêne millénaire, à l’ouest, au cœur des forêts.', { x: -1, y: 10 },
+      { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4)] },
+      { vivres: 2, encounters: [
+        enc('biche', 'Une biche', '🦌', 16, 'Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.', [give('viande', 1)]),
+        enc('ruche', 'Une ruche sauvage', '🐝', 14, 'Tu voles un rayon de miel… et quelques piqûres.', [give('miel', 1), energy(5)]),
+      ] }),
+    exp('ouest', 'ouest-taniere', 'La tanière du grand loup', '🐺', 'Un loup énorme décime les troupeaux de l’Ouest. Les bûcherons disent qu’il a sa tanière loin dans les bois.', 'Trouver la tanière du grand loup, au fond des bois, à l’ouest.', { x: -1, y: 8 },
+      { x: -9, y: 8, name: 'La tanière du grand loup', emoji: '🐺', text: 'Des os partout, et au fond, le trésor que le loup a accumulé : des bourses arrachées aux voyageurs.', actions: [xp(120), give('viande', 6), stat('ecus', 60)], loot: [loot('gemme', 50, 1), loot('carte_tresor', 30, 1)] },
+      { level: 3, arme: true, vivres: 5, energy: 20, encounters: [
+        enc('grand-loup', 'Le grand loup', '🐺', 35, 'Il bondit des fourrés ; tu lui fais face, arme levée, et il recule en grondant vers sa tanière.', [xp(20)], { when: arme, otherwise: { text: 'Il te renverse et te poursuit longtemps dans les bois.', actions: [energy(25)] } }),
+        enc('brume', 'La brume', '🌫️', 15, 'Une brume épaisse tombe sur la forêt ; tu tournes en rond un moment.', [energy(8)]),
+      ] }),
   ];
 }
 
@@ -1250,7 +1301,6 @@ for (const t of world.map.terrains) {
 if (RAPIDE) {
   // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.
   world.map.travelSecPerTile = 5;
-  for (const p of world.map.passages) p.travelSec = 20;
   for (const t of world.map.terrains) {
     if (t.exploreSec !== undefined) t.exploreSec = 15;
     if (t.investigate) Object.assign(t.investigate, { durationSec: 20, cooldownSec: 20 });

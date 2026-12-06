@@ -20,7 +20,8 @@ test('Royaume — exploration : monde valide ; la Place, les quatre sorties et l
   // Par salon vocal ; les salons d'expédition sont cachés (on y va en voyageant depuis une porte).
   assert.equal(w.map!.navigation, 'salons');
   for (const id of ['refuge', 'ponton', 'cabane', 'camp-oree']) assert.equal(w.buildings.find((b) => b.id === id)!.hidden, true, id);
-  assert.equal(w.map!.expeditions!.length, 12);
+  assert.equal(w.map!.expeditions!.length, 8);
+  assert.equal(w.map!.passages?.length ?? 0, 0, 'plus de passages secrets');
   for (const b of w.buildings.filter((x) => !fixed.has(x.id))) assert.equal(e.isUnbuilt(b.id), true, b.id);
   assert.deepEqual(w.buildings.filter((b) => b.repeatable).map((b) => b.id).sort(), ['camp', 'carriere', 'ferme', 'foret', 'mine', 'port']);
   assert.deepEqual(w.map!.zones!.map((z) => z.id), ['village', 'nord', 'sud', 'est', 'ouest']);
@@ -114,9 +115,8 @@ test('Royaume — expédition Nord : voyager vers les montagnes, les exploration
   assert.equal(engine.placeOf('a'), 'refuge');
   const x = new Player(engine, 'a', 'refuge', 'Alice');
   assert.match(x.text, /EXPÉDITION NORD/);
-  assert.match(x.text, /Les contreforts[\s\S]*❌ Vivres : 2 à emporter/);
-  assert.match(x.text, /Le col des Brumes[\s\S]*❌ Niveau : 🧭 Éclaireur au moins[\s\S]*❌ 1 × 🪢 Corde/);
-  assert.match(x.text, /Les cimes[\s\S]*❌ ⚔️ Une arme/);
+  assert.match(x.text, /Le campement des mineurs[\s\S]*🎯 Retrouver le campement[\s\S]*❌ Vivres : 2 à emporter/);
+  assert.match(x.text, /Le filon des Crocs[\s\S]*❌ Niveau : 🏕️ Pionnier au moins[\s\S]*❌ ⚔️ Une arme[\s\S]*❌ 1 × 🔥 Torche/);
   assert.deepEqual(validateRendered(x.message), []);
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
   x.refresh().click('Partir');

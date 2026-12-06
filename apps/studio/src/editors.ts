@@ -305,6 +305,7 @@ const COND_TYPES: { value: string; label: string }[] = [
   { value: 'stat', label: 'Statistique' },
   { value: 'item', label: 'Possède un objet' },
   { value: 'tool', label: 'Possède un outil en état' },
+  { value: 'equipment', label: 'Possède un équipement (arme, armure…)' },
   { value: 'variable', label: 'Variable du monde' },
   { value: 'modifierActive', label: 'Bonus actif' },
   { value: 'objective', label: 'Avancement d’un objectif commun' },
@@ -342,6 +343,8 @@ function newCondition(type: string, w: WorldDef, b?: BuildingDef): Condition {
       return { type: 'item', item: w.items[0]?.id ?? '', op: 'gte', value: 1 };
     case 'tool':
       return { type: 'tool', item: w.items.find((i) => i.tool)?.id ?? '' };
+    case 'equipment':
+      return { type: 'equipment', slot: w.items.find((i) => i.equipment)?.equipment?.slot ?? 'arme' };
     case 'variable':
       return { type: 'variable', variable: w.variables[0]?.id ?? '', op: 'eq', value: w.variables[0]?.options?.[0]?.value ?? '' };
     case 'modifierActive':
@@ -420,6 +423,11 @@ export function conditionEditor(w: WorldDef, b: BuildingDef | undefined, value: 
       case 'tool':
         fields.push(selectField(null, inner.item, w.items.filter((i) => i.tool).map((i) => ({ value: i.id, label: `${i.emoji ?? ''} ${i.name}` })), (v) => setInner({ ...inner, item: v })));
         break;
+      case 'equipment': {
+        const slots = [...new Set(w.items.flatMap((i) => (i.equipment ? [i.equipment.slot] : [])))];
+        fields.push(selectField(null, inner.slot, (slots.length ? slots : ['arme']).map((x) => ({ value: x, label: x })), (v) => setInner({ ...inner, slot: v })));
+        break;
+      }
       case 'variable': {
         const v = w.variables.find((x) => x.id === inner.variable);
         fields.push(

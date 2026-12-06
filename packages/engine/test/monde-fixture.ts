@@ -205,7 +205,10 @@ export function salonsWorld(): WorldDef {
   lieu('lieu-bouleaux', 'Forêt de bouleaux', 5, 0, 'foret');
   lieu('lieu-grotte', 'La grotte aux cristaux', 3, 5, 'colline');
   m.expeditions = [
-    { id: 'contreforts', name: 'Les contreforts', emoji: '⛰️', from: 'refuge', start: { x: 3, y: -2 }, provisions: { items: ['pain'], qty: 2 } },
+    { id: 'contreforts', name: 'Les contreforts', emoji: '⛰️', from: 'refuge', start: { x: 3, y: -2 }, provisions: { items: ['pain'], qty: 2 },
+      objective: 'Trouver le vieux cairn, au nord.',
+      destination: { x: 3, y: -4, name: 'Le vieux cairn', emoji: '🗿', text: 'Un tas de pierres, et dessous une bourse.', actions: [{ type: 'item.give', item: 'pain', qty: 5 }] },
+      encounters: [{ id: 'loup', name: 'Un loup', emoji: '🐺', chance: 100, when: { type: 'equipment', slot: 'arme' }, text: 'Ton épée le fait fuir.', actions: [{ type: 'stat.add', stat: 'xp', amount: 7 }], otherwise: { text: 'Sans arme, tu fuis.', actions: [{ type: 'stat.add', stat: 'xp', amount: 1 }] } }] },
     { id: 'cimes', name: 'Les cimes', emoji: '🏔️', from: 'refuge', start: { x: 3, y: -12 }, minLevel: 2, equipment: ['arme'], provisions: { items: ['pain'], qty: 3 } },
   ];
   return w as unknown as WorldDef;

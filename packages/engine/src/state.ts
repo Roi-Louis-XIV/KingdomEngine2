@@ -455,7 +455,7 @@ export interface PlayerMapState {
   /** Dernier compte rendu d'expédition. */
   last?: { text: string; at: number };
   /** Expédition en cours (menu Expéditions) : région de départ, point de départ, début ; exploration choisie. */
-  expedition?: { zone: Id; from: TileKey; since: number; id?: Id };
+  expedition?: { zone: Id; from: TileKey; since: number; id?: Id; dest?: TileKey; met?: Id[]; done?: boolean };
   /** Déplacements par salon vocal : le lieu (bâtiment) où se trouve le joueur. */
   at?: Id;
 }

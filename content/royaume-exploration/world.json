@@ -4409,23 +4409,22 @@
       },
       {
         "id": "q13",
-        "name": "Le passage secret",
+        "name": "Le campement des mineurs",
         "giver": "Le Roi",
-        "difficulty": 3,
+        "difficulty": 2,
         "steps": [
           {
-            "id": "passage",
+            "id": "campement",
             "kind": "count",
-            "label": "Découvrir un passage caché",
+            "label": "Atteindre le campement des mineurs (Expédition Nord)",
             "tags": [
-              "map:passage:col",
-              "map:passage:eboulis"
+              "expedition:done:nord-campement"
             ],
             "target": 1
           }
         ],
         "rewards": [],
-        "unique": true
+        "description": "Porte Nord → « Voyager vers les montagnes » → Le campement des mineurs. Emporte deux vivres."
       },
       {
         "id": "q15",
@@ -4523,41 +4522,48 @@
       },
       {
         "id": "q19",
-        "name": "Le passeur",
+        "name": "L’épave de la crique",
         "giver": "Le Roi",
         "difficulty": 2,
         "steps": [
           {
-            "id": "gue",
+            "id": "epave",
             "kind": "count",
-            "label": "Traverser le gué aux Saules",
+            "label": "Atteindre l’épave de la crique (Expédition Sud)",
             "tags": [
-              "map:zone:sud"
+              "expedition:done:sud-epave"
             ],
             "target": 1
           }
         ],
         "rewards": [],
-        "description": "En expédition dans la Région Ouest, au sud, un gué mène au Sud. Il te faudra une corde."
+        "description": "Porte Sud → « Voyager vers la mer » → L’épave de la crique."
       },
       {
         "id": "q20",
-        "name": "Le col des Brumes",
+        "name": "Grand explorateur",
         "giver": "Le Roi",
         "difficulty": 3,
         "steps": [
           {
-            "id": "col",
+            "id": "expeditions",
             "kind": "count",
-            "label": "Découvrir le col des Brumes",
+            "label": "Accomplir 3 expéditions différentes",
             "tags": [
-              "map:passage:col"
+              "expedition:done:nord-campement",
+              "expedition:done:nord-crocs",
+              "expedition:done:sud-epave",
+              "expedition:done:sud-marais",
+              "expedition:done:est-caravane",
+              "expedition:done:est-fort",
+              "expedition:done:ouest-chene",
+              "expedition:done:ouest-taniere"
             ],
-            "target": 1
+            "target": 3
           }
         ],
         "rewards": [],
-        "description": "En expédition dans la Région Nord, au pied des Crocs (à l’est), un col se cache. Fouille.",
+        "description": "Chaque porte du village mène à un salon d’expédition : à toi de les accomplir.",
         "unique": true
       },
       {
@@ -6340,42 +6346,6 @@
         "building": "camp-oree"
       },
       {
-        "x": 17,
-        "y": 5,
-        "terrain": "colline",
-        "name": "Le pied des Crocs"
-      },
-      {
-        "x": 17,
-        "y": 7,
-        "terrain": "colline",
-        "name": "Le versant des sapins"
-      },
-      {
-        "x": 3,
-        "y": 13,
-        "terrain": "berge",
-        "name": "La rive des saules"
-      },
-      {
-        "x": 3,
-        "y": 15,
-        "terrain": "berge",
-        "name": "Le gué aux Saules"
-      },
-      {
-        "x": 19,
-        "y": 13,
-        "terrain": "colline",
-        "name": "Le bord de l’éboulis"
-      },
-      {
-        "x": 19,
-        "y": 15,
-        "terrain": "plaine",
-        "name": "Le pied de l’éboulis"
-      },
-      {
         "x": 1,
         "y": 1,
         "terrain": "ruines",
@@ -6646,71 +6616,7 @@
         "building": "lieu-vieux-gue"
       }
     ],
-    "passages": [
-      {
-        "id": "col",
-        "name": "Le col des Brumes",
-        "emoji": "🌫️",
-        "from": {
-          "x": 17,
-          "y": 5
-        },
-        "to": {
-          "x": 17,
-          "y": 7
-        },
-        "twoWay": true,
-        "hidden": true,
-        "chance": 35,
-        "travelSec": 20,
-        "text": "🌫️ **Passage découvert : le col des Brumes !** Un sentier de chèvres franchit les fourrés, du Nord vers l’Est."
-      },
-      {
-        "id": "gue",
-        "name": "Le gué aux Saules",
-        "emoji": "🪨",
-        "from": {
-          "x": 3,
-          "y": 13
-        },
-        "to": {
-          "x": 3,
-          "y": 15
-        },
-        "twoWay": true,
-        "travelSec": 20,
-        "requires": {
-          "type": "item",
-          "item": "corde",
-          "op": "gte",
-          "value": 1
-        },
-        "requiresText": "Le courant est fort : il te faut une corde pour traverser le gué."
-      },
-      {
-        "id": "eboulis",
-        "name": "L’éboulis",
-        "emoji": "🪨",
-        "from": {
-          "x": 19,
-          "y": 13
-        },
-        "to": {
-          "x": 19,
-          "y": 15
-        },
-        "twoWay": true,
-        "hidden": true,
-        "chance": 30,
-        "travelSec": 20,
-        "requires": {
-          "type": "tool",
-          "item": "pioche"
-        },
-        "requiresText": "Des rochers barrent le passage : il faut une pioche pour dégager l’éboulis.",
-        "text": "🪨 **Passage découvert : l’éboulis !** Derrière les rochers, une pente descend vers le Sud."
-      }
-    ],
+    "passages": [],
     "plans": [
       {
         "building": "camp",
@@ -8976,14 +8882,59 @@
     "navigation": "salons",
     "expeditions": [
       {
-        "id": "nord-contreforts",
-        "name": "Les contreforts",
-        "emoji": "⛰️",
-        "description": "Les premières pentes au-delà des collines : de la pierre, du minerai, et des sentiers de chèvres.",
+        "id": "nord-campement",
+        "name": "Le campement des mineurs",
+        "emoji": "⛺",
+        "description": "Au-delà des collines, les anciens mineurs avaient un camp. Personne n’y est retourné depuis l’hiver noir.",
+        "objective": "Retrouver le campement abandonné des mineurs, quelque part au nord.",
         "from": "refuge",
         "start": {
           "x": 10,
-          "y": -2
+          "y": -1
+        },
+        "destination": {
+          "x": 13,
+          "y": -9,
+          "name": "Le campement des mineurs",
+          "emoji": "⛺",
+          "text": "Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 40
+            },
+            {
+              "type": "item.give",
+              "item": "minerai",
+              "qty": 6
+            },
+            {
+              "type": "item.give",
+              "item": "torche",
+              "qty": 2
+            }
+          ],
+          "loot": [
+            {
+              "item": "pioche",
+              "chance": 35,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "carte_tresor",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "minerai_cuivre",
+              "chance": 60,
+              "min": 2,
+              "max": 4
+            }
+          ]
         },
         "costs": [
           {
@@ -9004,150 +8955,100 @@
             "gamelle_ragout"
           ],
           "qty": 2
-        }
-      },
-      {
-        "id": "nord-col",
-        "name": "Le col des Brumes",
-        "emoji": "🌫️",
-        "description": "Plus haut, là où le brouillard ne se lève jamais. On dit qu’un filon d’argent s’y cache.",
-        "from": "refuge",
-        "start": {
-          "x": 16,
-          "y": -9
         },
-        "costs": [
+        "encounters": [
           {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -10
+            "id": "chevres",
+            "name": "Des chèvres sauvages",
+            "emoji": "🐐",
+            "chance": 18,
+            "text": "Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "viande",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "id": "prospecteur",
+            "name": "Un vieux prospecteur",
+            "emoji": "🧔",
+            "chance": 14,
+            "text": "« Le camp ? Plus au nord. Tiens, tu en auras besoin. » Il te tend une torche.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "torche",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "id": "eboulis",
+            "name": "Un éboulis",
+            "emoji": "🪨",
+            "chance": 14,
+            "text": "Des pierres dévalent la pente : tu t’abrites de justesse.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -8
+              }
+            ]
           }
-        ],
-        "minLevel": 2,
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 4
-        },
-        "items": {
-          "corde": 1
-        }
+        ]
       },
       {
-        "id": "nord-cimes",
-        "name": "Les cimes",
+        "id": "nord-crocs",
+        "name": "Le filon des Crocs",
         "emoji": "🏔️",
-        "description": "Les sommets, leurs loups et leurs gisements d’or. Seuls les plus aguerris en reviennent.",
+        "description": "Tout là-haut, entre les pics qu’on appelle les Crocs, brille un filon que personne n’a jamais exploité.",
+        "objective": "Atteindre le filon des Crocs, loin au nord, dans les montagnes.",
         "from": "refuge",
         "start": {
-          "x": 7,
-          "y": -20
+          "x": 8,
+          "y": -3
         },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -20
-          }
-        ],
-        "minLevel": 3,
-        "equipment": [
-          "arme"
-        ],
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 6
-        }
-      },
-      {
-        "id": "sud-cote",
-        "name": "La côte",
-        "emoji": "🏖️",
-        "description": "Le littoral au-delà du Royaume : des criques, des épaves, des eaux poissonneuses.",
-        "from": "ponton",
-        "start": {
+        "destination": {
           "x": 6,
-          "y": 23
-        },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -10
-          }
-        ],
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
+          "y": -22,
+          "name": "Le filon des Crocs",
+          "emoji": "💎",
+          "text": "La roche scintille sous le givre : argent, or, et une gemme grosse comme un œuf.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 120
+            },
+            {
+              "type": "item.give",
+              "item": "minerai_argent",
+              "qty": 3
+            },
+            {
+              "type": "item.give",
+              "item": "minerai_or",
+              "qty": 1
+            }
           ],
-          "qty": 2
-        }
-      },
-      {
-        "id": "sud-marais",
-        "name": "Les marais salants",
-        "emoji": "🐸",
-        "description": "Une étendue d’eau et de roseaux, où l’on se perd vite.",
-        "from": "ponton",
-        "start": {
-          "x": 14,
-          "y": 27
-        },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -10
-          }
-        ],
-        "minLevel": 2,
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 4
-        }
-      },
-      {
-        "id": "sud-cap",
-        "name": "Le cap des tempêtes",
-        "emoji": "🌊",
-        "description": "Au bout du monde connu, battu par les vagues. Des pillards y rôdent.",
-        "from": "ponton",
-        "start": {
-          "x": 3,
-          "y": 33
+          "loot": [
+            {
+              "item": "gemme",
+              "chance": 60,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "diamant",
+              "chance": 10,
+              "min": 1,
+              "max": 1
+            }
+          ]
         },
         "costs": [
           {
@@ -9156,73 +9057,6 @@
             "amount": -20
           }
         ],
-        "minLevel": 3,
-        "equipment": [
-          "arme"
-        ],
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 6
-        }
-      },
-      {
-        "id": "est-collines",
-        "name": "Les collines lointaines",
-        "emoji": "🌄",
-        "description": "Des collines rondes à perte de vue : argile, calcaire, cuivre.",
-        "from": "cabane",
-        "start": {
-          "x": 23,
-          "y": 10
-        },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -10
-          }
-        ],
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 2
-        }
-      },
-      {
-        "id": "est-plateaux",
-        "name": "Les plateaux arides",
-        "emoji": "🏜️",
-        "description": "Un vent sec, peu d’eau : emporte de quoi tenir.",
-        "from": "cabane",
-        "start": {
-          "x": 29,
-          "y": 6
-        },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -10
-          }
-        ],
-        "minLevel": 2,
         "provisions": {
           "items": [
             "pain",
@@ -9235,52 +9069,117 @@
             "gamelle_ragout"
           ],
           "qty": 5
-        }
-      },
-      {
-        "id": "est-terres-brulees",
-        "name": "Les terres brûlées",
-        "emoji": "🔥",
-        "description": "Une terre noire où plus rien ne pousse, et des ruines plus anciennes que le Royaume.",
-        "from": "cabane",
-        "start": {
-          "x": 37,
-          "y": 12
         },
-        "costs": [
-          {
-            "type": "stat.add",
-            "stat": "energie",
-            "amount": -20
-          }
-        ],
         "minLevel": 3,
         "equipment": [
           "arme"
         ],
-        "provisions": {
-          "items": [
-            "pain",
-            "soupe",
-            "poisson",
-            "baies",
-            "champignon",
-            "pain_emballe",
-            "gamelle_soupe",
-            "gamelle_ragout"
-          ],
-          "qty": 6
-        }
+        "items": {
+          "torche": 1
+        },
+        "encounters": [
+          {
+            "id": "loups",
+            "name": "Une meute de loups",
+            "emoji": "🐺",
+            "chance": 30,
+            "text": "Les loups encerclent ton campement ; ton arme au poing, tu les repousses. Leur chef s’enfuit en boitant.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "xp",
+                "amount": 15
+              },
+              {
+                "type": "item.give",
+                "item": "viande",
+                "qty": 2
+              }
+            ],
+            "when": {
+              "type": "equipment",
+              "slot": "arme"
+            },
+            "otherwise": {
+              "text": "Sans arme, tu fuis à toutes jambes et laisses ton sac s’ouvrir dans la neige.",
+              "actions": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -20
+                }
+              ]
+            }
+          },
+          {
+            "id": "blizzard",
+            "name": "Un blizzard",
+            "emoji": "🌨️",
+            "chance": 18,
+            "text": "Le vent te plaque contre la roche ; tu attends qu’il passe, transi.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -12
+              }
+            ]
+          }
+        ]
       },
       {
-        "id": "ouest-lisiere",
-        "name": "La lisière",
-        "emoji": "🌳",
-        "description": "L’orée des grandes forêts : du bois de chêne et de bouleau, du gibier.",
-        "from": "camp-oree",
+        "id": "sud-epave",
+        "name": "L’épave de la crique",
+        "emoji": "⚓",
+        "description": "Les pêcheurs parlent d’un navire échoué dans une crique, au sud de la côte. Sa cale serait encore pleine.",
+        "objective": "Trouver l’épave échouée, au sud, le long de la côte.",
+        "from": "ponton",
         "start": {
-          "x": -2,
-          "y": 10
+          "x": 6,
+          "y": 22
+        },
+        "destination": {
+          "x": 3,
+          "y": 28,
+          "name": "L’épave de la crique",
+          "emoji": "🚢",
+          "text": "La coque éventrée gît sur le sable. Dans la cale : des cordages, du bois, une bourse oubliée.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 40
+            },
+            {
+              "type": "item.give",
+              "item": "corde",
+              "qty": 2
+            },
+            {
+              "type": "item.give",
+              "item": "planche",
+              "qty": 10
+            },
+            {
+              "type": "stat.add",
+              "stat": "ecus",
+              "amount": 30
+            }
+          ],
+          "loot": [
+            {
+              "item": "carte_tresor",
+              "chance": 40,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "bouteille_vin",
+              "chance": 50,
+              "min": 1,
+              "max": 2
+            }
+          ]
         },
         "costs": [
           {
@@ -9301,17 +9200,86 @@
             "gamelle_ragout"
           ],
           "qty": 2
-        }
+        },
+        "encounters": [
+          {
+            "id": "pecheur",
+            "name": "Un pêcheur solitaire",
+            "emoji": "🎣",
+            "chance": 18,
+            "text": "« L’épave ? Suis la côte vers le sud. » Il partage sa pêche avec toi.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "poisson",
+                "qty": 2
+              }
+            ]
+          },
+          {
+            "id": "maree",
+            "name": "La marée monte",
+            "emoji": "🌊",
+            "chance": 15,
+            "text": "Les vagues te coupent la route ; tu fais un long détour par les rochers.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -8
+              }
+            ]
+          }
+        ]
       },
       {
-        "id": "ouest-foret-ancienne",
-        "name": "La forêt ancienne",
-        "emoji": "🌲",
-        "description": "Des arbres immenses, des sentiers effacés. On s’y perd sans corde.",
-        "from": "camp-oree",
+        "id": "sud-marais",
+        "name": "Les marais salants",
+        "emoji": "🐸",
+        "description": "Au sud-est, une étendue d’eau et de roseaux où l’on se perd vite. Les herboristes y paient cher ce qu’on rapporte.",
+        "objective": "Traverser les marais jusqu’à la cabane des sauniers, loin au sud.",
+        "from": "ponton",
         "start": {
-          "x": -9,
-          "y": 13
+          "x": 10,
+          "y": 21
+        },
+        "destination": {
+          "x": 14,
+          "y": 31,
+          "name": "La cabane des sauniers",
+          "emoji": "🛖",
+          "text": "Une cabane sur pilotis, abandonnée. Des herbes séchées pendent au plafond, des nasses pleines dans l’eau.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 70
+            },
+            {
+              "type": "item.give",
+              "item": "herbes",
+              "qty": 6
+            },
+            {
+              "type": "item.give",
+              "item": "ecrevisses",
+              "qty": 4
+            }
+          ],
+          "loot": [
+            {
+              "item": "anguille",
+              "chance": 70,
+              "min": 1,
+              "max": 2
+            },
+            {
+              "item": "gemme",
+              "chance": 15,
+              "min": 1,
+              "max": 1
+            }
+          ]
         },
         "costs": [
           {
@@ -9320,7 +9288,6 @@
             "amount": -10
           }
         ],
-        "minLevel": 2,
         "provisions": {
           "items": [
             "pain",
@@ -9334,30 +9301,96 @@
           ],
           "qty": 4
         },
+        "minLevel": 2,
         "items": {
           "corde": 1
-        }
+        },
+        "encounters": [
+          {
+            "id": "sangsues",
+            "name": "Des sangsues",
+            "emoji": "🩸",
+            "chance": 20,
+            "text": "Tu sors de l’eau couvert de sangsues. Beurk.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -10
+              }
+            ]
+          },
+          {
+            "id": "feu-follet",
+            "name": "Un feu follet",
+            "emoji": "✨",
+            "chance": 12,
+            "text": "Une lueur danse sur l’eau ; tu la suis… et trouves un éclat brillant dans la vase.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "eclat",
+                "qty": 1
+              }
+            ]
+          }
+        ]
       },
       {
-        "id": "ouest-coeur",
-        "name": "Le cœur des bois",
-        "emoji": "🐺",
-        "description": "Là où même les bûcherons n’osent pas aller. Des loups, et pire.",
-        "from": "camp-oree",
+        "id": "est-caravane",
+        "name": "La caravane perdue",
+        "emoji": "🐪",
+        "description": "Une caravane de marchands n’est jamais arrivée au village. Sa dernière halte était à l’est, dans les collines.",
+        "objective": "Retrouver la caravane perdue, à l’est, au-delà des collines.",
+        "from": "cabane",
         "start": {
-          "x": -19,
-          "y": 8
+          "x": 22,
+          "y": 10
+        },
+        "destination": {
+          "x": 31,
+          "y": 12,
+          "name": "La caravane perdue",
+          "emoji": "🐪",
+          "text": "Les chariots sont renversés, les bêtes envolées. Mais les caisses d’épices sont intactes.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 50
+            },
+            {
+              "type": "item.give",
+              "item": "epices",
+              "qty": 4
+            },
+            {
+              "type": "stat.add",
+              "stat": "ecus",
+              "amount": 40
+            }
+          ],
+          "loot": [
+            {
+              "item": "banniere",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "carte_tresor",
+              "chance": 25,
+              "min": 1,
+              "max": 1
+            }
+          ]
         },
         "costs": [
           {
             "type": "stat.add",
             "stat": "energie",
-            "amount": -20
+            "amount": -10
           }
-        ],
-        "minLevel": 3,
-        "equipment": [
-          "arme"
         ],
         "provisions": {
           "items": [
@@ -9370,8 +9403,385 @@
             "gamelle_soupe",
             "gamelle_ragout"
           ],
-          "qty": 6
-        }
+          "qty": 3
+        },
+        "encounters": [
+          {
+            "id": "marchand",
+            "name": "Un marchand ambulant",
+            "emoji": "🧳",
+            "chance": 16,
+            "text": "Il a vu la caravane passer, il y a des semaines. Il t’offre une gourde d’eau.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "gourde_eau",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "id": "poussiere",
+            "name": "Une tempête de poussière",
+            "emoji": "🌪️",
+            "chance": 16,
+            "text": "Le sable te fouette le visage ; tu avances à l’aveugle.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -10
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "est-fort",
+        "name": "L’ancien fort",
+        "emoji": "🏰",
+        "description": "Sur un plateau aride, un fort plus vieux que le Royaume. Des pillards s’y abriteraient.",
+        "objective": "Atteindre l’ancien fort, loin à l’est, sur les plateaux.",
+        "from": "cabane",
+        "start": {
+          "x": 23,
+          "y": 8
+        },
+        "destination": {
+          "x": 38,
+          "y": 9,
+          "name": "L’ancien fort",
+          "emoji": "🏰",
+          "text": "Les murs tiennent encore. Dans la salle d’armes : des lingots, et un parchemin roulé dans un étui de cuir.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 90
+            },
+            {
+              "type": "item.give",
+              "item": "lingot",
+              "qty": 4
+            }
+          ],
+          "loot": [
+            {
+              "item": "parchemin-plan-eglise",
+              "chance": 25,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "gemme",
+              "chance": 40,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "epee_courte",
+              "chance": 20,
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        "costs": [
+          {
+            "type": "stat.add",
+            "stat": "energie",
+            "amount": -15
+          }
+        ],
+        "provisions": {
+          "items": [
+            "pain",
+            "soupe",
+            "poisson",
+            "baies",
+            "champignon",
+            "pain_emballe",
+            "gamelle_soupe",
+            "gamelle_ragout"
+          ],
+          "qty": 4
+        },
+        "minLevel": 2,
+        "equipment": [
+          "arme"
+        ],
+        "encounters": [
+          {
+            "id": "pillards",
+            "name": "Des pillards",
+            "emoji": "🗡️",
+            "chance": 30,
+            "text": "Trois pillards te barrent la route ; ton arme les fait reculer, et l’un d’eux lâche sa bourse en fuyant.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "xp",
+                "amount": 15
+              },
+              {
+                "type": "stat.add",
+                "stat": "ecus",
+                "amount": 15
+              }
+            ],
+            "when": {
+              "type": "equipment",
+              "slot": "arme"
+            },
+            "otherwise": {
+              "text": "Sans arme, tu leur abandonnes ta bourse.",
+              "actions": [
+                {
+                  "type": "stat.add",
+                  "stat": "ecus",
+                  "amount": -20
+                }
+              ]
+            }
+          },
+          {
+            "id": "source",
+            "name": "Une source",
+            "emoji": "💧",
+            "chance": 15,
+            "text": "Une source fraîche au pied d’un rocher : tu remplis ta gourde et reprends des forces.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": 10
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ouest-chene",
+        "name": "Le chêne millénaire",
+        "emoji": "🌳",
+        "description": "Au cœur des grandes forêts se dresse, dit-on, un chêne si vieux que le Royaume est né à son ombre.",
+        "objective": "Trouver le chêne millénaire, à l’ouest, au cœur des forêts.",
+        "from": "camp-oree",
+        "start": {
+          "x": -1,
+          "y": 10
+        },
+        "destination": {
+          "x": -5,
+          "y": 12,
+          "name": "Le chêne millénaire",
+          "emoji": "🌳",
+          "text": "Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 40
+            },
+            {
+              "type": "item.give",
+              "item": "buche_chene",
+              "qty": 10
+            },
+            {
+              "type": "item.give",
+              "item": "bois_noble",
+              "qty": 4
+            }
+          ],
+          "loot": [
+            {
+              "item": "miel",
+              "chance": 60,
+              "min": 1,
+              "max": 2
+            },
+            {
+              "item": "plume",
+              "chance": 50,
+              "min": 2,
+              "max": 4
+            }
+          ]
+        },
+        "costs": [
+          {
+            "type": "stat.add",
+            "stat": "energie",
+            "amount": -10
+          }
+        ],
+        "provisions": {
+          "items": [
+            "pain",
+            "soupe",
+            "poisson",
+            "baies",
+            "champignon",
+            "pain_emballe",
+            "gamelle_soupe",
+            "gamelle_ragout"
+          ],
+          "qty": 2
+        },
+        "encounters": [
+          {
+            "id": "biche",
+            "name": "Une biche",
+            "emoji": "🦌",
+            "chance": 16,
+            "text": "Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "viande",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "id": "ruche",
+            "name": "Une ruche sauvage",
+            "emoji": "🐝",
+            "chance": 14,
+            "text": "Tu voles un rayon de miel… et quelques piqûres.",
+            "actions": [
+              {
+                "type": "item.give",
+                "item": "miel",
+                "qty": 1
+              },
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -5
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ouest-taniere",
+        "name": "La tanière du grand loup",
+        "emoji": "🐺",
+        "description": "Un loup énorme décime les troupeaux de l’Ouest. Les bûcherons disent qu’il a sa tanière loin dans les bois.",
+        "objective": "Trouver la tanière du grand loup, au fond des bois, à l’ouest.",
+        "from": "camp-oree",
+        "start": {
+          "x": -1,
+          "y": 8
+        },
+        "destination": {
+          "x": -9,
+          "y": 8,
+          "name": "La tanière du grand loup",
+          "emoji": "🐺",
+          "text": "Des os partout, et au fond, le trésor que le loup a accumulé : des bourses arrachées aux voyageurs.",
+          "actions": [
+            {
+              "type": "stat.add",
+              "stat": "xp",
+              "amount": 120
+            },
+            {
+              "type": "item.give",
+              "item": "viande",
+              "qty": 6
+            },
+            {
+              "type": "stat.add",
+              "stat": "ecus",
+              "amount": 60
+            }
+          ],
+          "loot": [
+            {
+              "item": "gemme",
+              "chance": 50,
+              "min": 1,
+              "max": 1
+            },
+            {
+              "item": "carte_tresor",
+              "chance": 30,
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        "costs": [
+          {
+            "type": "stat.add",
+            "stat": "energie",
+            "amount": -20
+          }
+        ],
+        "provisions": {
+          "items": [
+            "pain",
+            "soupe",
+            "poisson",
+            "baies",
+            "champignon",
+            "pain_emballe",
+            "gamelle_soupe",
+            "gamelle_ragout"
+          ],
+          "qty": 5
+        },
+        "minLevel": 3,
+        "equipment": [
+          "arme"
+        ],
+        "encounters": [
+          {
+            "id": "grand-loup",
+            "name": "Le grand loup",
+            "emoji": "🐺",
+            "chance": 35,
+            "text": "Il bondit des fourrés ; tu lui fais face, arme levée, et il recule en grondant vers sa tanière.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "xp",
+                "amount": 20
+              }
+            ],
+            "when": {
+              "type": "equipment",
+              "slot": "arme"
+            },
+            "otherwise": {
+              "text": "Il te renverse et te poursuit longtemps dans les bois.",
+              "actions": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -25
+                }
+              ]
+            }
+          },
+          {
+            "id": "brume",
+            "name": "La brume",
+            "emoji": "🌫️",
+            "chance": 15,
+            "text": "Une brume épaisse tombe sur la forêt ; tu tournes en rond un moment.",
+            "actions": [
+              {
+                "type": "stat.add",
+                "stat": "energie",
+                "amount": -8
+              }
+            ]
+          }
+        ]
       }
     ],
     "stepSec": 6

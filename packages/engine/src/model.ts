@@ -42,6 +42,8 @@ export type Condition =
   | { type: 'modifierActive'; modifier?: Id }
   /** Le joueur possède cet outil, en état de servir (durabilité ≥ minDurability, 1 par défaut). */
   | { type: 'tool'; item: Id; minDurability?: number }
+  /** Possède un objet d'équipement de cet emplacement (« arme », « armure »…). */
+  | { type: 'equipment'; slot: string }
   /** Compare deux variables du monde (ex. votes pour / votes contre). */
   | { type: 'compare'; left: Id; op: CompareOp; right: Id }
   /** Avancement d'un objectif commun, en pourcentage (100 = atteint). */
@@ -421,6 +423,28 @@ export interface ExplorationDef {
   /** Autre condition, et son explication. */
   when?: Condition;
   whenText?: string;
+  /** Ce que l'on cherche (affiché au départ et pendant la marche). */
+  objective?: string;
+  /**
+   * Le but : un lieu à atteindre (la case franchissable la plus proche). Pendant la marche, une indication dit dans
+   * quelle direction il se trouve et s'il est loin. À l'arrivée : récit, gains et butin (une fois par joueur).
+   */
+  destination?: { x: number; y: number; name: string; emoji?: string; text?: Text; actions?: Action[]; loot?: LootDef[] };
+  /** Rencontres en chemin : chacune au plus une fois par expédition, tirée à chaque pas sur une case nouvelle. */
+  encounters?: ExpeditionEncounterDef[];
+}
+
+/** Rencontre d'expédition ; si la condition manque (pas d'arme face aux loups…), l'issue « sinon ». */
+export interface ExpeditionEncounterDef {
+  id: Id;
+  name: string;
+  emoji?: string;
+  /** Chance en % à chaque pas sur une case nouvelle. */
+  chance: number;
+  when?: Condition;
+  text: Text;
+  actions: Action[];
+  otherwise?: { text: Text; actions: Action[] };
 }
 
 export interface ExitDef {

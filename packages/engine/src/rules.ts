@@ -303,6 +303,11 @@ export function evaluate(ctx: Ctx, c: Condition | undefined): Verdict {
       const min = c.minDurability ?? 1;
       return dur >= min ? { ok: true, reason: `${name} : ${dur} de durabilité` } : { ok: false, reason: dur <= 0 ? `${name} cassé(e) : fais-le réparer` : `${name} trop usé(e) (${dur}/${min})` };
     }
+    case 'equipment': {
+      const it = w.items.find((i) => i.equipment?.slot === c.slot && (p.items[i.id] ?? 0) > 0);
+      const label = c.slot === 'arme' ? 'une arme' : c.slot === 'armure' ? 'une armure' : `un équipement « ${c.slot} »`;
+      return it ? { ok: true, reason: `${itemName(w, it.id)}` } : { ok: false, reason: `il faut ${label}` };
+    }
     case 'compare': {
       const a = Number(ctx.state.variables[c.left] ?? 0);
       const b = Number(ctx.state.variables[c.right] ?? 0);
