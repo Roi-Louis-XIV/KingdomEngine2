@@ -506,7 +506,7 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
           notice(),
           widget({ kind: 'activity.board', activity: 'travaux', accent: ACCENT }),
           ...(extra.blocks ?? []),
-          buttons([moveButton, go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
+          buttons([...(VILLAGE_BUILDINGS.includes(id) ? [] : [moveButton]), go('🎒 Mon inventaire', 'inventaire'), go('📚 Carnet de recettes', 'carnet'), go('🔨 Améliorer', 'ameliorer'), go('🔄 Actualiser', 'accueil')]),
           ...(extra.lifeButtons ? [buttons(extra.lifeButtons)] : []),
         ],
       },
@@ -523,6 +523,8 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
 /** Écran « Se déplacer » (vie quotidienne) : où l'on est, et où aller d'ici, par menus. */
 const navScreen = (accent, back = 'accueil') => ({ id: 'deplacer', name: 'Se déplacer', blocks: [notice(), widget({ kind: 'nav', accent }), buttons([go('↩️ Retour', back), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'deplacer')])] });
 const moveButton = go('🧭 Se déplacer', 'deplacer', { style: 'primary' });
+// Au village, pas de bouton « Se déplacer » (Louis, 6 décembre) : on change de salon vocal.
+const VILLAGE_BUILDINGS = ['taverne', 'forge', 'scierie', 'charpentier', 'eglise', 'moulin'];
 /** Écran « Améliorer » : chantier collectif vers le niveau suivant. */
 const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'ameliorer')])] });
 /**
@@ -942,9 +944,9 @@ const betaBuildings = beta.buildings
     const stock = b.modules.filter((m) => m.type === 'inventory' && Object.keys(m.targets ?? {}).length).sort((x, y) => Object.keys(y.targets).length - Object.keys(x.targets).length)[0];
     const lord = LORDS[b.id];
     // Se déplacer (vie quotidienne, par menus) : en tête de la rangée des commandes et de la propriété.
-    const life = [moveButton, ...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Propriété', 'seigneurie')] : [])];
+    const life = [...(VILLAGE_BUILDINGS.includes(b.id) ? [] : [moveButton]), ...(stock ? [go('📜 Commandes', 'commandes')] : []), ...(lord ? [go('👑 Propriété', 'seigneurie')] : [])];
     const i = home.blocks.indexOf(rows.at(-1));
-    home.blocks.splice(i + 1, 0, buttons(life));
+    if (life.length) home.blocks.splice(i + 1, 0, buttons(life));
     const accent = b.accentColor ?? ACCENT;
     const inv = b.screens.find((s) => s.id === 'inventaire');
     const invRow = inv?.blocks.filter((x) => x.type === 'buttons').at(-1);

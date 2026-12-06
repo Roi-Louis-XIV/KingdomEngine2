@@ -15322,15 +15322,6 @@
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
-                },
-                {
                   "label": "🎒 Mon inventaire",
                   "rule": {
                     "onSuccess": {
@@ -16184,15 +16175,6 @@
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
-                },
-                {
                   "label": "🎒 Mon inventaire",
                   "rule": {
                     "onSuccess": {
@@ -16794,15 +16776,6 @@
             {
               "type": "buttons",
               "buttons": [
-                {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
-                },
                 {
                   "label": "🎒 Mon inventaire",
                   "rule": {
@@ -20463,15 +20436,6 @@
             {
               "type": "buttons",
               "buttons": [
-                {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
-                },
                 {
                   "label": "📜 Commandes",
                   "rule": {
@@ -29877,15 +29841,6 @@
               "type": "buttons",
               "buttons": [
                 {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
-                },
-                {
                   "label": "📜 Commandes",
                   "rule": {
                     "onSuccess": {
@@ -38665,20 +38620,6 @@
                       "goto": "ameliorer"
                     }
                   }
-                }
-              ]
-            },
-            {
-              "type": "buttons",
-              "buttons": [
-                {
-                  "label": "🧭 Se déplacer",
-                  "rule": {
-                    "onSuccess": {
-                      "goto": "deplacer"
-                    }
-                  },
-                  "style": "primary"
                 }
               ]
             }
