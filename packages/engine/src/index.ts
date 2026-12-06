@@ -15,3 +15,6 @@ export { describeCondition, itemSources, itemUses, knowledgeUnlocks, knowledgeSo
 export { contractPrice } from './contracts.ts';
 export { composeGazette, dayKey } from './gazette.ts';
 export { titleOf } from './lords.ts';
+export { isWild, climate, wildTerrain, nearestZone } from './wild.ts';
+export { templateOf, instancesOf, isTemplate } from './instances.ts';
+export { spotAt, knownSpots, type ResolvedSpot } from './spots.ts';

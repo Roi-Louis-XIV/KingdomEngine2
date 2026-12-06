@@ -737,3 +737,8 @@ body.mobile .btn.block { width: 100%; margin-top: 8px; }
 .king-block h2 { font-family: Georgia, serif; color: #e0b04f; margin: 0 0 6px; }
 b.gold { color: #e0b04f; }
 .small-input { width: 110px; }
+/* Refonte du monde : terres sauvages, points de collecte, expéditions. */
+.map-cell.wild-unknown { background: #020202; border-color: #111; cursor: default; }
+.map-spot { position: absolute; top: 1px; right: 2px; font-size: 9px; line-height: 1; }
+.map-spot.hidden { opacity: .35; filter: grayscale(1); }
+.map-who.exp { background: #e0b04f; }

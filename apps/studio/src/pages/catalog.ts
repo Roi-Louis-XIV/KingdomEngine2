@@ -387,7 +387,7 @@ function itemsTab(w: WorldDef, changed: () => void, redraw: () => void) {
                 'div',
                 { class: 'form' },
                 h('div', { class: 'row-fields' }, field(it, 'emoji', { label: 'Symbole' }, changed), field(it, 'name', { label: 'Nom' }, changed), field(it, 'category', { label: 'Catégorie' }, changed), field(it, 'baseValue', { label: 'Valeur de référence', type: 'number', min: 0 }, changed)),
-                h('div', { class: 'row-fields' }, field(it, 'bulk', { label: 'Place dans le sac (défaut 1 ; 0 = ne compte pas)', type: 'number', min: 0 }, changed), field(it, 'bagBonus', { label: 'Agrandit le sac de… (sac, charrette)', type: 'number', min: 0 }, changed)),
+                h('div', { class: 'row-fields' }, field(it, 'bulk', { label: 'Place dans le sac (défaut 1 ; 0 = ne compte pas)', type: 'number', min: 0 }, changed), field(it, 'bagBonus', { label: 'Agrandit le sac de… (sac, charrette)', type: 'number', min: 0 }, changed), field(it as unknown as Record<string, unknown>, 'bagSlot', { label: 'Emplacement (un seul compte : « transport », « sac »…)', placeholder: 'transport' }, changed)),
                 field(it, 'description', { label: 'Description', type: 'textarea' }, changed),
                 h(
                   'label',

@@ -89,6 +89,10 @@ test('Royaume — la vie quotidienne par menus : Place → Sortie Ouest → rég
   assert.ok((engine.player('a')!.items.buche_chene ?? 0) >= 2, JSON.stringify(engine.player('a')!.items));
   // La quête du Royaume « Le camp de bûcherons » est accomplie.
   assert.ok(engine.snapshot().royal?.['r-camp']);
+  // « Niveau du camp ≥ 2 » vise ce camp-là : au niveau 2, son grand arbre s'ouvre (pas celui d'un autre camp).
+  assert.match(c.refresh().text, /🔒 Il faut Camp de bûcherons — Forêt de chênes de l’Ouest au niveau 2/);
+  engine.adminLevel('camp~1', 2);
+  assert.doesNotMatch(c.refresh().text, /🔒 Il faut Camp de bûcherons/);
 });
 
 test('Royaume — expédition depuis le Nord : au-delà de la carte, des terres générées ; retour au relais', () => {

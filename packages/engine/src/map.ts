@@ -656,7 +656,7 @@ export function placePlayer(ctx: Ctx, x: number, y: number): string {
   if (!pm.seen.includes(k)) pm.seen.push(k);
   const { to } = moveTo(ctx, pm, k);
   const info = tileInfo(ctx, x, y);
-  return `placé·e sur ${coord(x, y)} (${placeName(ctx, info)})${to ? `, région ${to.name}` : ''}`;
+  return `placé·e sur ${isWild(m, x, y) ? `${x},${y} (terres sauvages)` : coord(x, y)} (${placeName(ctx, info)})${to ? `, région ${to.name}` : ''}`;
 }
 
 /** Passer la lisière vers une région voisine. */

@@ -293,6 +293,13 @@ function generalTab(w: WorldDef, b: BuildingDef, changed: () => void) {
       h('h2', null, 'Écran d’accueil'),
       selectField('Écran affiché à l’ouverture', b.homeScreen, b.screens.map((s) => ({ value: s.id, label: s.name })), (v) => ((b.homeScreen = v), changed())),
     ),
+    h(
+      'section',
+      { class: 'block' },
+      h('h2', null, '🔁 Bâtiment reproductible'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!b.repeatable, onchange: (e: Event) => ((b.repeatable = (e.target as HTMLInputElement).checked || undefined), changed()) }), 'Modèle : on peut en bâtir autant que de bons emplacements (camp de bûcherons, mine, ferme…)'),
+      h('p', { class: 'muted small' }, 'Le modèle lui-même n’a pas de salon. Chaque chantier achevé (page Carte › Bâtiments à construire) crée un exemplaire indépendant, nommé d’après l’endroit : sa réserve, son niveau, son propriétaire, ses salons. Une règle qui cite ce bâtiment (« niveau du camp ≥ 2 ») vise l’exemplaire où l’on se trouve.'),
+    ),
     levelsEditor(w, b, changed),
   );
   void w;
@@ -1038,7 +1045,9 @@ const WIDGETS: { kind: WidgetDef['kind']; label: string; needs?: ModuleDef['type
   { kind: 'quest.board', label: 'Panneau des quêtes' },
   { kind: 'player.sheet', label: 'Fiche du joueur (XP, quête en cours)' },
   { kind: 'ranking', label: 'Tableau d’honneur' },
-  { kind: 'map', label: 'Exploration (carte du monde, à la boussole)' },
+  { kind: 'map', label: 'Exploration (carte du monde, pas à pas ou à la boussole)' },
+  { kind: 'nav', label: 'Se déplacer (vie quotidienne, par menus : village, sorties, région, points de collecte)' },
+  { kind: 'expedition', label: 'Expéditions (préparer, partir explorer pas à pas, découvertes, rentrer)' },
   { kind: 'map.book', label: 'Livre du village (lieux décrits par les joueurs)' },
   { kind: 'building.upgrade', label: 'Améliorer le bâtiment (niveaux)' },
   { kind: 'player.properties', label: 'Mes bâtiments (ceux que possède le joueur)' },
@@ -1087,6 +1096,8 @@ function newWidget(kind: WidgetDef['kind'], b: BuildingDef, w: WorldDef, screen:
       return { kind, lordship: mod('lordship') };
     case 'map':
     case 'map.book':
+    case 'nav':
+    case 'expedition':
     case 'building.upgrade':
     case 'player.properties':
     case 'economy.mint':

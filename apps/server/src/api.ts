@@ -485,9 +485,13 @@ export function registerApi(router: Router, deps: ApiDeps) {
       built: snap.map?.built ?? {},
       sites: snap.map?.sites ?? {},
       book: snap.map?.book ?? [],
+      // Refonte du monde : instances des bâtiments reproductibles, points de collecte découverts, terres sauvages vues.
+      instances: snap.map?.instances ?? {},
+      spots: snap.map?.spots ?? {},
+      wild: snap.map?.wild ?? {},
       players: engine.playerIds().map((id) => {
         const p = engine.player(id)!;
-        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, facing: p.map?.facing ?? 'n', trip: p.map?.trip ?? null, passages: p.map?.passages ?? [] };
+        return { id, name: meta.get(id)?.name ?? id, seen: p.map?.seen ?? [], pos: p.map?.pos ?? null, facing: p.map?.facing ?? 'n', trip: p.map?.trip ?? null, passages: p.map?.passages ?? [], expedition: p.map?.expedition ?? null };
       }),
     };
   });

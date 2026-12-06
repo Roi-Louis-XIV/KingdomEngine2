@@ -246,6 +246,7 @@ test('carte : monde « Royaume — exploration », état en direct, intervention
   assert.equal(m.status, 200);
   assert.equal(m.data.map.width, 21);
   assert.deepEqual(m.data.book, []);
+  assert.deepEqual([m.data.instances, m.data.spots, m.data.wild], [{}, {}, {}], 'refonte du monde : instances, découvertes, terres sauvages');
   // Révéler des cases à un joueur, puis refuser une intervention inconnue ou un chantier absent.
   const rev = await louis.post(`/api/servers/${id}/map/intervention`, { kind: 'reveal', player: '42', x: 10, y: 9, radius: 1 });
   assert.equal(rev.status, 200);
