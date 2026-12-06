@@ -49,7 +49,7 @@ export interface MapBounds {
 /** La carte, plus les terres sauvages découvertes et les joueurs partis au loin (40 cases au plus au-delà du bord). */
 export function mapBounds(m: MapDef, live: LiveMap): MapBounds {
   let x0 = 0, y0 = 0, x1 = m.width - 1, y1 = m.height - 1;
-  if (m.wild) {
+  if (m.wild?.showOnMap) {
     for (const k of [...Object.keys(live.wild ?? {}), ...(live.players ?? []).flatMap((p) => (p.pos ? [p.pos] : []))]) {
       const [kx, ky] = k.split(',').map(Number);
       x0 = Math.max(-40, Math.min(x0, kx! - 1));

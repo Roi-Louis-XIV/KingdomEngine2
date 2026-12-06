@@ -287,6 +287,7 @@ export function wildSection(w: WorldDef, m: MapDef, changed: Changed): HTMLEleme
             'div',
             { class: 'form' },
             h('div', { class: 'row-fields' }, field(wd, 'radius', { label: 'Étendue max. au-delà du bord (cases)', type: 'number', min: 5, max: 1000 }, changed), field(wd, 'scale', { label: 'Taille des grands ensembles (cases)', type: 'number', min: 2, max: 50 }, changed), field(wd, 'spotChance', { label: 'Chance qu’une case cache un point de collecte (%)', type: 'number', min: 0, max: 100 }, changed)),
+            check('Montrer les terres parcourues sur la carte (sinon, les expéditions n’agrandissent pas la carte)', !!wd.showOnMap, (v) => ((wd.showOnMap = v || undefined), changed())),
             h(
               'div',
               { class: 'row-fields' },

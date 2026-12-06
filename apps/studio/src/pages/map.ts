@@ -136,7 +136,7 @@ export async function mapPage(main: HTMLElement) {
   const head = h(
     'header',
     { class: 'page-head' },
-    h('div', null, h('h1', null, 'Carte'), h('p', { class: 'muted' }, 'La carte du monde. Les joueurs ne la voient jamais : au quotidien ils circulent par menus (village, sorties, régions, points de collecte) ; en expédition ils avancent pas à pas et font naître les terres sauvages au-delà du bord. Elle n’est affichée qu’ici, avec les joueurs, les découvertes et les expéditions en direct.')),
+    h('div', null, h('h1', null, 'Carte'), h('p', { class: 'muted' }, 'La carte du monde. Les joueurs ne la voient jamais : au quotidien ils vont de salon vocal en salon vocal (village, portes, lieux des régions) ; en expédition, ils marchent pas à pas au-delà des portes, dans des terres qui n’agrandissent pas la carte. Elle n’est affichée qu’ici, avec les joueurs et les découvertes en direct.')),
   );
   if (!w.map) {
     clear(
@@ -216,7 +216,7 @@ export async function mapPage(main: HTMLElement) {
     const cells: HTMLElement[] = [];
     // Terres sauvages : la grille s'étend à ce qui a été découvert (et aux joueurs partis au loin), 40 cases au plus.
     let x0 = 0, y0 = 0, x1 = m.width - 1, y1 = m.height - 1;
-    if (m.wild) {
+    if (m.wild?.showOnMap) {
       const keys = [...Object.keys(live.wild ?? {}), ...(live.players ?? []).flatMap((p) => (p.pos ? [p.pos] : []))];
       for (const k of keys) {
         const [kx, ky] = k.split(',').map(Number);

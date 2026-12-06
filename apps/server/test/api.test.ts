@@ -498,3 +498,12 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   assert.notEqual((await intrus.post(`/api/servers/${id}/crown/king`, { player: '1' })).status, 200);
   assert.notEqual((await intrus.post(`/api/servers/${id}/treasury`, { player: '42', stat: 'ecus', amount: 10 })).status, 200);
 });
+
+test('carte du Studio et du téléphone : les expéditions n’agrandissent pas la carte (sauf réglage « montrer les terres parcourues »)', async () => {
+  const { mapBounds } = await import('../../studio/src/mapview.ts');
+  const m = { width: 21, height: 21, wild: { enabled: true } } as never as Parameters<typeof mapBounds>[0];
+  const live = { map: m, wild: { '10,-5': 'foret' }, players: [{ id: 'a', name: 'A', pos: '10,-5' }] } as never as Parameters<typeof mapBounds>[1];
+  assert.deepEqual(mapBounds(m, live), { x0: 0, y0: 0, x1: 20, y1: 20 });
+  (m as { wild: { showOnMap?: boolean } }).wild.showOnMap = true;
+  assert.equal(mapBounds(m, live).y0, -6);
+});

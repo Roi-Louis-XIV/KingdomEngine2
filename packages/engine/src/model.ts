@@ -497,6 +497,11 @@ export interface WildDef {
    * des lieux lointains (points découverts, buts d'expédition).
    */
   pillage?: { everyHours: number; percent: number };
+  /**
+   * Montrer les terres parcourues sur la carte du Studio et du téléphone (la carte s'étend). Par défaut non : les
+   * expéditions n'agrandissent pas la carte du monde (Louis, 6 décembre 2026).
+   */
+  showOnMap?: boolean;
 }
 
 /** Point de collecte à découvrir dans les terres sauvages (le rendement est tiré dans `yieldRange`). */
