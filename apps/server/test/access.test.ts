@@ -14,6 +14,10 @@ import {
   textChannelBase,
   voiceMove,
   removedBuildings,
+  textFollowingVoice,
+  sameOverwrites,
+  voiceOverwrites,
+  nearOverwrites,
 } from '../src/discord/access.ts';
 import { toDiscord } from '../src/discord/render.ts';
 import { loadWorld, makeEngine } from '../../../packages/engine/test/harness.ts';
@@ -142,4 +146,25 @@ test('bâtiment disparu : ses salons sont à supprimer (retiré du monde ou plus
   const exists = (id: string) => e.world.buildings.some((b) => b.id === id);
   // La taverne n'est pas construite, le camp est un modèle (sans salon), camp~3 et l'ancien lieu n'existent plus.
   assert.deepEqual(removedBuildings(known, exists, (id) => e.isUnbuilt(id)), ['taverne', 'camp', 'camp~3', 'ancien-lieu']);
+});
+
+test('salon texte : visible en même temps que son salon vocal, en lecture seule (habitants, lieu de près)', () => {
+  const sees = (list: ReturnType<typeof textFollowingVoice>, id: string) => !!list.find((o) => o.id === id && (o.allow & P.ViewChannel));
+  const writes = (list: ReturnType<typeof textFollowingVoice>, id: string) => !!list.find((o) => o.id === id && (o.allow & P.SendMessages));
+  // Bâtiment réservé aux habitants : le rôle des habitants voit le salon texte, @everyone non ; personne n'écrit sauf le bot.
+  const gated = textFollowingVoice(voiceOverwrites('everyone', 'habitants', 'bot'), 'everyone', 'bot');
+  assert.ok(sees(gated, 'habitants'));
+  assert.ok(!sees(gated, 'everyone'));
+  assert.ok(gated.find((o) => o.id === 'everyone')!.deny & P.SendMessages);
+  assert.ok(gated.find((o) => o.id === 'habitants')!.deny & P.SendMessages);
+  assert.ok(writes(gated, 'bot'));
+  // Lieu visible de près : les joueurs à portée voient aussi le salon texte, les autres non.
+  const near = textFollowingVoice(nearOverwrites('everyone', 'bot', [], null, ['alice']), 'everyone', 'bot');
+  assert.ok(sees(near, 'alice'));
+  assert.ok(!sees(near, 'bob'));
+  assert.ok(!writes(near, 'alice'));
+  // Monde sans serment : le salon vocal est ouvert à tous, le salon texte aussi (en lecture).
+  const open = textFollowingVoice([], 'everyone', 'bot');
+  assert.ok(!(open.find((o) => o.id === 'everyone')!.deny & P.ViewChannel));
+  assert.ok(sameOverwrites(open, [...open].reverse()));
 });

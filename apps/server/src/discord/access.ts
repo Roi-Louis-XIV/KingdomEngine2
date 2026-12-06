@@ -3,11 +3,12 @@
  *
  * Mécanique (héritée de KingdomEngine2) :
  * - on n'entre dans un bâtiment que par son salon vocal ;
- * - rejoindre le salon vocal donne accès en lecture à son salon texte, qui ne contient
- *   qu'un message : l'entrée du bâtiment (panneau commun avec un bouton « Entrer ») ;
+ * - le salon texte ne contient qu'un message : l'entrée du bâtiment (panneau commun avec un bouton « Entrer ») ;
+ *   il est visible en même temps que son salon vocal (Louis, 6 décembre 2026 : plus besoin d'être dans le
+ *   salon vocal pour le voir), mais on n'entre qu'en étant dans le salon vocal ;
  * - personne n'écrit dans ce salon, tout se fait au clic, aucune commande slash ;
  * - le clic ouvre une interface personnelle (visible du seul joueur) qui se modifie à chaque clic ;
- * - en quittant le salon vocal, l'accès et les interfaces disparaissent ; au retour, seule l'entrée est visible.
+ * - en quittant le salon vocal, les interfaces disparaissent ; au retour, seule l'entrée est visible.
  */
 import type { BuildingChannels } from '../voice/planner.ts';
 
@@ -70,6 +71,32 @@ export function textChannelBase(everyoneRoleId: string, botId: string): Overwrit
     { id: everyoneRoleId, type: 'role', allow: 0n, deny: PermissionFlagsBits.ViewChannel | NO_WRITING },
     { id: botId, type: 'member', allow: BOT_TEXT_ALLOW, deny: 0n },
   ];
+}
+
+/**
+ * Permissions du salon texte d'un bâtiment d'après celles de son salon vocal : qui voit le salon vocal voit aussi
+ * le salon texte (lecture seule) ; personne n'y écrit, sauf le bot.
+ */
+export function textFollowingVoice(voice: Overwrite[], everyoneRoleId: string, botId: string): Overwrite[] {
+  const read = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.ReadMessageHistory;
+  const out: Overwrite[] = [];
+  const ev = voice.find((o) => o.id === everyoneRoleId);
+  const evHidden = !!ev && (ev.deny & PermissionFlagsBits.ViewChannel) !== 0n;
+  const evShown = !!ev && (ev.allow & PermissionFlagsBits.ViewChannel) !== 0n;
+  out.push({ id: everyoneRoleId, type: 'role', allow: evShown ? read : 0n, deny: NO_WRITING | (evHidden ? PermissionFlagsBits.ViewChannel : 0n) });
+  out.push({ id: botId, type: 'member', allow: BOT_TEXT_ALLOW, deny: 0n });
+  for (const o of voice) {
+    if (o.id === everyoneRoleId || o.id === botId) continue;
+    if (o.allow & PermissionFlagsBits.ViewChannel) out.push({ id: o.id, type: o.type, allow: read, deny: NO_WRITING });
+    else if (o.deny & PermissionFlagsBits.ViewChannel) out.push({ id: o.id, type: o.type, allow: 0n, deny: PermissionFlagsBits.ViewChannel });
+  }
+  return out;
+}
+
+/** Les mêmes permissions, quel que soit l'ordre (pour ne rien réécrire inutilement). */
+export function sameOverwrites(a: Overwrite[], b: Overwrite[]): boolean {
+  const key = (l: Overwrite[]) => l.map((o) => `${o.id}:${o.allow}:${o.deny}`).sort().join('|');
+  return key(a) === key(b);
 }
 
 /** Droit accordé à un joueur présent dans le salon vocal : voir et lire, sans écrire. */

@@ -30,7 +30,6 @@ import type { BuildingChannels } from '../voice/planner.ts';
 import { COMPONENTS_V2_FLAG, toDiscord } from './render.ts';
 import {
   OATH_MARKER,
-  PLAYER_ACCESS,
   categoryName,
   entrancePanel,
   isOath,
@@ -39,7 +38,6 @@ import {
   oathRequired,
   panelCleanup,
   parseEnter,
-  reconcileAccess,
   textChannelBase,
   voiceMove,
   voiceOverwrites,
@@ -47,7 +45,7 @@ import {
   type Overwrite,
 } from './access.ts';
 import { splitMessage } from './split.ts';
-import { nearOverwrites, removedBuildings } from './access.ts';
+import { nearOverwrites, removedBuildings, sameOverwrites, textFollowingVoice } from './access.ts';
 
 const EPHEMERAL = 64;
 /** Un jeton d'interaction Discord vit 15 minutes : au-delà, on ne peut plus modifier ni effacer l'interface. */
@@ -264,7 +262,7 @@ export class CoreBot implements DiscordBridge {
       const cat = await this.ensureCategory(g, serverId, null, categoryName(b), access.overwrites, categories[b.id]);
       categories[b.id] = cat;
       const label = `${b.emoji ? b.emoji + '・' : ''}${b.name}`.slice(0, 90);
-      // Le salon texte naît caché et en lecture seule : seul le salon vocal y donne accès.
+      // Le salon texte naît caché et en lecture seule ; il prend ensuite les permissions de son salon vocal.
       const text = await this.ensureChannel(g, known[b.id]?.text, label, ChannelType.GuildText, cat, this.baseOverwrites(g));
       const voice = await this.ensureChannel(g, known[b.id]?.voice, label, ChannelType.GuildVoice, cat, access.overwrites);
       out[b.id] = { text, voice };
@@ -379,16 +377,6 @@ export class CoreBot implements DiscordBridge {
     return out;
   }
 
-  /** Rôles du jeu (habitants, Voice Workers, régions) : aucun ne doit ouvrir un salon texte de bâtiment. */
-  private gameRoles(serverId: string): Set<string> {
-    const ids = [
-      this.platform.setting<string | null>(serverId, 'discord.playerRole', null),
-      this.platform.setting<string | null>(serverId, 'discord.voiceRole', null),
-      ...Object.values(this.platform.setting<Record<string, string>>(serverId, 'discord.zoneRoles', {})),
-    ];
-    return new Set(ids.filter((x): x is string => !!x));
-  }
-
   /**
    * Accès au salon vocal et à la catégorie d'un bâtiment : celui d'une région est réservé au rôle de la région
    * (et plus au rôle des habitants) ; les autres restent ouverts aux habitants. `drop` : rôles à retirer.
@@ -448,11 +436,13 @@ export class CoreBot implements DiscordBridge {
     for (const b of engine.world.buildings) {
       if (!engine.isProximity(b.id)) continue;
       const open = near.includes(b.id);
-      for (const id of [categories[b.id], channels[b.id]?.voice]) {
+      for (const id of [categories[b.id], channels[b.id]?.voice, channels[b.id]?.text]) {
         const ch = id ? g.channels.cache.get(id) : undefined;
-        if (!ch || (ch.type !== ChannelType.GuildCategory && ch.type !== ChannelType.GuildVoice)) continue;
+        if (!ch || (ch.type !== ChannelType.GuildCategory && ch.type !== ChannelType.GuildVoice && ch.type !== ChannelType.GuildText)) continue;
         const has = ch.permissionOverwrites.cache.get(playerId);
-        if (open && !has?.allow.has(PermissionFlagsBits.ViewChannel)) await ch.permissionOverwrites.edit(playerId, { ViewChannel: true, Connect: true, Speak: true }, { reason: 'KingdomEngine : lieu à portée', type: 1 });
+        // Le salon texte suit le salon vocal : visible de près, en lecture seule.
+        const perms = ch.type === ChannelType.GuildText ? { ViewChannel: true, ReadMessageHistory: true, SendMessages: false } : { ViewChannel: true, Connect: true, Speak: true };
+        if (open && !has?.allow.has(PermissionFlagsBits.ViewChannel)) await ch.permissionOverwrites.edit(playerId, perms, { reason: 'KingdomEngine : lieu à portée', type: 1 });
         else if (!open && has) await ch.permissionOverwrites.delete(playerId, 'KingdomEngine : lieu hors de portée');
       }
     }
@@ -545,7 +535,6 @@ export class CoreBot implements DiscordBridge {
     }
     if (engine.regionChannels() && !Object.keys(zoneRoles).length) out.push({ level: 'warning', label: 'Rôles de région pas encore créés', detail: 'Discord & voix → Créer les salons.' });
     const channels = this.channelsOf(serverId);
-    const forbidden = this.gameRoles(serverId);
     let missing = 0;
     let open = 0;
     for (const b of engine.world.buildings) {
@@ -555,11 +544,17 @@ export class CoreBot implements DiscordBridge {
         missing++;
         continue;
       }
+      // Le salon texte doit montrer les mêmes rôles que son salon vocal, et personne n'y écrit.
       const t = g.channels.cache.get(c.text);
-      if (t && 'permissionOverwrites' in t && [...t.permissionOverwrites.cache.values()].some((o) => o.type === 0 && (forbidden.has(o.id) || (o.id !== g.roles.everyone.id && o.allow.has(PermissionFlagsBits.ViewChannel))))) open++;
+      const v = g.channels.cache.get(c.voice);
+      if (t && v && 'permissionOverwrites' in t && 'permissionOverwrites' in v) {
+        const seesV = new Set([...v.permissionOverwrites.cache.values()].filter((o) => o.type === 0 && o.allow.has(PermissionFlagsBits.ViewChannel)).map((o) => o.id));
+        const roles = [...t.permissionOverwrites.cache.values()].filter((o) => o.type === 0);
+        if (roles.some((o) => o.allow.has(PermissionFlagsBits.SendMessages)) || [...seesV].some((id) => !roles.find((o) => o.id === id)?.allow.has(PermissionFlagsBits.ViewChannel))) open++;
+      }
     }
     out.push(missing ? { level: 'warning', label: `${missing} lieu(x) sans salons`, detail: 'Discord & voix → Créer les salons.' } : { level: 'ok', label: 'Chaque lieu a son salon texte et son salon vocal' });
-    out.push(open ? { level: 'warning', label: `${open} salon(s) texte ouvert(s) à un rôle`, detail: 'Discord & voix → « Remettre les salons en ordre » les referme.' } : { level: 'ok', label: 'Salons texte fermés : seuls les joueurs présents en vocal les voient' });
+    out.push(open ? { level: 'warning', label: `${open} salon(s) texte à remettre d’accord avec leur salon vocal`, detail: 'Discord & voix → « Remettre les salons en ordre ».' } : { level: 'ok', label: 'Salons texte visibles avec leur salon vocal, en lecture seule' });
     const king = engine.snapshot().king;
     if (king) {
       const rid = this.platform.setting<string | null>(serverId, 'discord.kingRole', null);
@@ -723,25 +718,18 @@ export class CoreBot implements DiscordBridge {
     return textChannelBase(g.roles.everyone.id, this.client.user!.id).map((o) => ({ id: o.id, type: o.type === 'role' ? 0 : 1, allow: o.allow, deny: o.deny }));
   }
 
-  /** Permissions du salon texte : base + joueurs présents dans le salon vocal ; les autres rôles configurés sont conservés. */
-  private async lockChannel(g: Guild, ch: TextChannel, voiceId: string | undefined, serverId: string) {
+  /**
+   * Permissions du salon texte : les mêmes que son salon vocal, en lecture seule (qui voit le salon vocal voit le
+   * salon texte ; Louis, 6 décembre 2026). Sans salon vocal : caché à tous, ouvert au bot.
+   */
+  private async lockChannel(g: Guild, ch: TextChannel, voiceId: string | undefined, _serverId: string) {
     const me = this.client.user!.id;
-    const present = voiceId ? [...g.voiceStates.cache.values()].filter((v) => v.channelId === voiceId && !v.member?.user.bot).map((v) => v.id) : [];
-    const current = [...ch.permissionOverwrites.cache.values()];
-    const granted = current.filter((o) => o.type === 1 && o.id !== me).map((o) => o.id);
-    const everyone = current.find((o) => o.id === g.roles.everyone.id);
-    const { grant, revoke } = reconcileAccess({ granted, present, botId: me });
-    // Rôles qui ne doivent jamais ouvrir le salon texte : seuls les joueurs présents dans le salon vocal le voient
-    // (une catégorie synchronisée à la main dans Discord y recopie le rôle des habitants : on le retire).
-    const forbidden = this.gameRoles(serverId);
-    const leaked = current.some((o) => o.type === 0 && (forbidden.has(o.id) || (o.id !== g.roles.everyone.id && o.allow.has(PermissionFlagsBits.ViewChannel))));
-    const baseOk = !leaked && !!everyone?.deny.has(PermissionFlagsBits.ViewChannel) && !!everyone?.deny.has(PermissionFlagsBits.SendMessages) && current.some((o) => o.id === me);
-    if (baseOk && !grant.length && !revoke.length) return;
-    const keep: OverwriteResolvable[] = current
-      .filter((o) => o.type === 0 && o.id !== g.roles.everyone.id && !forbidden.has(o.id) && !o.allow.has(PermissionFlagsBits.ViewChannel))
-      .map((o) => ({ id: o.id, type: 0, allow: o.allow.bitfield, deny: o.deny.bitfield }));
-    const players: OverwriteResolvable[] = present.map((id) => ({ id, type: 1, allow: PLAYER_ACCESS.allow, deny: PLAYER_ACCESS.deny }));
-    await ch.permissionOverwrites.set([...this.baseOverwrites(g), ...keep, ...players], 'KingdomEngine : accès par le salon vocal');
+    const voice = voiceId ? await g.channels.fetch(voiceId).catch(() => null) : null;
+    const asOverwrite = (o: { id: string; type: number; allow: { bitfield: bigint }; deny: { bitfield: bigint } }): Overwrite => ({ id: o.id, type: o.type === 0 ? 'role' : 'member', allow: o.allow.bitfield, deny: o.deny.bitfield });
+    const desired = voice && voice.type === ChannelType.GuildVoice ? textFollowingVoice([...voice.permissionOverwrites.cache.values()].map(asOverwrite), g.roles.everyone.id, me) : textChannelBase(g.roles.everyone.id, me);
+    const current = [...ch.permissionOverwrites.cache.values()].map(asOverwrite);
+    if (sameOverwrites(current, desired)) return;
+    await ch.permissionOverwrites.set(desired.map((o) => ({ id: o.id, type: o.type === 'role' ? 0 : 1, allow: o.allow, deny: o.deny })), 'KingdomEngine : salon texte visible avec son salon vocal');
   }
 
   /** Garde un seul message dans le salon : le panneau d'entrée. */
@@ -846,21 +834,10 @@ export class CoreBot implements DiscordBridge {
     if (!server) return;
     const channels = this.channelsOf(server.id);
     const { left, joined } = voiceMove(channels, before.channelId, after.channelId);
-    if (left) {
-      await this.closeInterfaces(server.id, member.id, left);
-      await this.setAccess(after.guild, channels[left]?.text, member.id, false);
-    }
-    if (joined) await this.setAccess(after.guild, channels[joined]?.text, member.id, true);
+    // Le salon texte reste visible avec son salon vocal : quitter le salon vocal ferme seulement les interfaces.
+    if (left) await this.closeInterfaces(server.id, member.id, left);
     // Déplacements par salon vocal : le joueur est désormais dans ce lieu (le moteur ouvre les salons visibles d'ici).
     if (joined) this.runtimes.arrive(server.id, member.id, joined);
-  }
-
-  private async setAccess(g: Guild, textId: string | undefined, memberId: string, open: boolean) {
-    if (!textId) return;
-    const ch = g.channels.cache.get(textId);
-    if (!ch || ch.type !== ChannelType.GuildText) return;
-    if (open) await ch.permissionOverwrites.create(memberId, permOptions(PLAYER_ACCESS.allow, PLAYER_ACCESS.deny), { reason: 'KingdomEngine : entrée dans le salon vocal', type: 1 });
-    else if (ch.permissionOverwrites.cache.has(memberId)) await ch.permissionOverwrites.delete(memberId, 'KingdomEngine : sortie du salon vocal');
   }
 
   /** Efface les interfaces personnelles du joueur et ferme ses sessions : au retour, il retrouve l'entrée. */

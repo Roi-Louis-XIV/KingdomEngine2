@@ -396,3 +396,13 @@ La gazette du 6 décembre disait « journée calme » alors que Nartox et Attila
 3. **Chaque case explorée comptait double** (repère général et repère du terrain), et elle comptait comme une « expédition ».
 
 De plus, les annonces publiques de toutes les actions, y compris celles du Studio, entrent dans les nouvelles du jour. Ce qui a été effacé le 6 au matin ne peut pas être retrouvé.
+
+## 15. Expéditions dans le Studio ; salons texte visibles (6 décembre au soir)
+
+- **Studio › Carte › 🧭 Expéditions** : chaque expédition se règle sans code :
+  - nom, description et but annoncé ;
+  - salon d'expédition et case de départ ;
+  - conditions de départ : niveau, équipement, vivres, objets à avoir sur soi, coûts ;
+  - le but : son nom, sa case (avec la distance depuis le départ), le récit à l'arrivée, ce que reçoit chacun la première fois, la réserve commune et le butin ;
+  - les rencontres : leur chance, une condition éventuelle et ce qui arrive sinon.
+- **Salons texte des bâtiments** : ils sont visibles en même temps que leur salon vocal, en lecture seule. Il n'est plus nécessaire d'être dans le salon vocal pour voir le salon texte. On n'entre toujours dans le bâtiment qu'en étant dans le salon vocal. Pour les lieux visibles de près, le salon texte apparaît et disparaît avec le salon vocal. Les salons existants se remettent en ordre avec Discord & voix › « Créer les salons ».

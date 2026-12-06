@@ -92,10 +92,10 @@ Chaque requête vérifie le droit côté serveur. Un monde inaccessible répond 
 
 Mécanique reprise de KingdomEngine2. **Aucune commande slash : tout se fait au clic.**
 
-1. Chaque bâtiment a un **salon vocal** (la porte, avec l’ambiance) et un **salon texte** caché à tous et en lecture seule.
-2. Rejoindre le salon vocal donne au joueur le droit de **voir** le salon texte (permission propre au membre, sans droit d’écrire). Il y trouve un seul message : le **panneau d’entrée** commun (`entrancePanel`, texte et bouton réglables dans l’onglet Général du bâtiment).
+1. Chaque bâtiment a un **salon vocal** (la porte, avec l’ambiance) et un **salon texte** en lecture seule.
+2. Le salon texte est **visible en même temps que son salon vocal** (depuis le 6 décembre 2026, demande de Louis) : il reprend les permissions du salon vocal en lecture seule (`textFollowingVoice`), y compris les joueurs à portée d’un lieu « de près ». Il y a un seul message : le **panneau d’entrée** commun (`entrancePanel`, texte et bouton réglables dans l’onglet Général du bâtiment). On n’entre qu’en étant dans le salon vocal.
 3. « Entrer » ouvre l’**interface personnelle** du joueur (message éphémère, visible de lui seul) sur l’écran d’accueil. Chaque clic **modifie ce message sur place**. Une seule interface par joueur et par bâtiment.
-4. Quitter le salon vocal **efface** ses interfaces, ferme ses sessions et retire l’accès au salon texte. Au retour, il ne voit que l’entrée.
+4. Quitter le salon vocal **efface** ses interfaces et ferme ses sessions. Au retour, il ne voit que l’entrée.
 
 **Arrivée et catégories.** Si le monde demande un serment (`world.onboarding`, Studio › Objets & règles › Serment d’arrivée), « Créer les salons manquants » crée une catégorie d’accueil avec le salon du serment (lisible par tous, personne n’y écrit) et le rôle des habitants. Le bouton « Je le jure » (`ke:oath`) donne ce rôle et verse la dotation une seule fois (`Engine.acceptOath`). Chaque bâtiment a **sa propre catégorie** (salon texte + salon vocal côte à côte) ; avec un serment, catégories et salons vocaux ne sont visibles que des habitants. Les salons existants sont déplacés dans la catégorie de leur bâtiment. Le rôle du bot doit être placé au-dessus du rôle des habitants.
 
