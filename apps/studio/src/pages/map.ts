@@ -14,6 +14,7 @@ import { can, draft, touch, server } from '../store.ts';
 import { conditionEditor, effectsEditor, opts, qtyMapEditor, textEditor } from '../editors.ts';
 import { get, post } from '../api.ts';
 import { parseCoord, spotsSection, villageSection, wildSection } from './monde.ts';
+import { expeditionsSection } from './expeditions.ts';
 
 type Live = {
   map: MapDef | null;
@@ -727,8 +728,9 @@ export async function mapPage(main: HTMLElement) {
           : 'Des régions fermées, chacune avec ses terrains et son rôle. Une case hors de toute zone est une frontière infranchissable. On ne change de zone que par un passage, et dans une zone on n’a accès qu’à ses bâtiments (pense à y placer un point d’arrivée avec un bâtiment pour explorer). Sans zone, toute la carte est ouverte.'),
         zoneBox,
       ),
-      h('section', { class: 'block' }, h('h2', null, '🏘️ Village et sorties'), h('p', { class: 'muted' }, 'Au quotidien, les joueurs circulent par menus (widget « Se déplacer ») : au village de bâtiment en bâtiment, puis par une sortie vers une région et ses points de collecte. L’exploration pas à pas est réservée aux expéditions (widget « Expéditions »).'), villageSection(w, m, () => (changed(), drawGrid()))),
+      h('section', { class: 'block' }, h('h2', null, '🏘️ Village et sorties'), h('p', { class: 'muted' }, 'Au quotidien, les joueurs circulent de salon vocal en salon vocal (ou par menus, widget « Se déplacer ») : au village, puis par une porte vers les lieux de sa région. L’exploration pas à pas est réservée aux expéditions.'), villageSection(w, m, () => (changed(), drawGrid()))),
       h('section', { class: 'block' }, h('h2', null, '📍 Points de collecte'), h('p', { class: 'muted' }, 'Une particularité naturelle exploitable : récolte à la main, bâtiments que l’on peut y bâtir (un camp par forêt…), rendement et ce qu’elle donne aux travaux de ces bâtiments. Deux points de la même sorte peuvent différer.'), spotsSection(w, m, () => (changed(), drawGrid()))),
+      h('section', { class: 'block' }, h('h2', null, '🧭 Expéditions'), h('p', { class: 'muted' }, 'Chaque salon d’expédition propose ses expéditions : conditions de départ (niveau, équipement, vivres, objets), un but à atteindre au-delà de la carte avec sa réserve commune, et des rencontres en chemin.'), expeditionsSection(w, m, () => (changed(), drawGrid()))),
       h('section', { class: 'block' }, h('h2', null, '🌍 Terres sauvages'), h('p', { class: 'muted' }, 'Au-delà du bord de la carte, le monde se génère pendant les expéditions : cohérent (forêts, massifs, rivières, littoral), le même pour tous, et figé une fois découvert.'), wildSection(w, m, () => (changed(), drawGrid()))),
       h('section', { class: 'block' }, h('h2', null, 'Passages'), h('p', { class: 'muted' }, 'Pont, porte, sentier secret… Un passage caché se découvre en fouillant sa case de départ.'), passBox),
       h('section', { class: 'block' }, h('h2', null, 'Bâtiments à construire'), h('p', { class: 'muted' }, 'Un bâtiment cité ici n’existe qu’une fois construit sur la carte : ses salons Discord sont alors créés. Crée d’abord le bâtiment dans la page Bâtiments.'), planBox),
