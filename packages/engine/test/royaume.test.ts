@@ -230,6 +230,27 @@ test('Royaume — le résultat d’une récolte reste dans sa forêt : rien dans
   assert.match(q.text, /Forêt de bouleaux de l’Ouest/);
 });
 
+test('Royaume — sacs et vêtements : tannerie et tailleur au village ; chaque matière de l’arbre a une source', () => {
+  const w = load();
+  for (const b of ['tannerie', 'tailleur']) {
+    assert.ok(w.buildings.some((x) => x.id === b), b);
+    assert.ok(w.map!.plans!.some((p) => p.building === b && p.item === `parchemin-plan-${b}` && p.at?.length), `plan et terrain : ${b}`);
+  }
+  // Tout ce qui donne un objet : travaux des bâtiments, rencontres et buts d'expédition, récoltes.
+  const given = new Set<string>();
+  const scan = (v: unknown) => JSON.stringify(v).replace(/"type":"item\.give","item":"([^"]+)"/g, (_m, id: string) => (given.add(id), '')).replace(/"item":"([^"]+)","chance"/g, (_m, id: string) => (given.add(id), ''));
+  scan(w.buildings);
+  scan(w.map);
+  const acts = (b: string) => w.buildings.find((x) => x.id === b)!.modules.flatMap((m) => (m as { activities?: { costs: { type: string; item?: string }[] }[] }).activities ?? []);
+  for (const b of ['tannerie', 'tailleur'])
+    for (const a of acts(b)) for (const c of a.costs) if (c.type === 'item.take') assert.ok(given.has(c.item!), `${b} : ${c.item} doit venir de quelque part`);
+  // Le meilleur sac seul compte ; les vêtements protègent en expédition.
+  assert.equal(w.items.find((i) => i.id === 'grand_sac')!.bagSlot, 'sac');
+  const enc = w.map!.expeditions!.flatMap((x) => x.encounters ?? []);
+  assert.deepEqual(enc.find((e) => e.id === 'blizzard')!.when, { type: 'equipment', slot: 'dos' });
+  assert.deepEqual(enc.find((e) => e.id === 'sangsues')!.when, { type: 'equipment', slot: 'pieds' });
+});
+
 test('Royaume — expédition Nord : voyager vers les montagnes, les explorations et leurs conditions, partir au-delà de la carte', () => {
   const w = load();
   const clock = new Clock();

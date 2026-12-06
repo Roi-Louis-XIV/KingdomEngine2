@@ -44,7 +44,7 @@ const INFO = {
   meteo: '🌦️ **Météo :** {var.meteo.label}',
 };
 /** Couleur de chaque lieu (comme dans la bêta, chacun la sienne). */
-const COLORS = { charpentier: 0x8b5a2b, carriere: 0x8a7f6a, camp: 0x7a5230, scierie: 0x9a6a2f, moulin: 0xc9a227, port: 0x2f6fa8, place: 0x0a6b45, 'camp-oree': 0x2f7a3a, refuge: 0x6b6b7a, cabane: 0x4a6b3a, ponton: 0x2f5fa8 };
+const COLORS = { tannerie: 0x6b4226, tailleur: 0x7a4b8c, charpentier: 0x8b5a2b, carriere: 0x8a7f6a, camp: 0x7a5230, scierie: 0x9a6a2f, moulin: 0xc9a227, port: 0x2f6fa8, place: 0x0a6b45, 'camp-oree': 0x2f7a3a, refuge: 0x6b6b7a, cabane: 0x4a6b3a, ponton: 0x2f5fa8 };
 const loot = (item, chance, min, max = min) => ({ item, chance, min, max });
 
 /** Activité temporisée simple. */
@@ -137,7 +137,7 @@ items.push(...knowledge.map(parchemin));
 // Stock de plans du colporteur : pas plus que d'emplacements sur la carte (un bâtiment par point de collecte :
 // 5 forêts pour les camps et les maisons forestières, 3 carrières, 2 gisements visibles, 4 plaines). On ne bâtit
 // pas sur les lieux découverts au loin (Louis : plus tard, une nouvelle place de village pour fonder une ville).
-const PLAN_STOCK = { 'parchemin-plan-camp': 3, 'parchemin-plan-foret': 2, 'parchemin-plan-carriere': 3, 'parchemin-plan-mine': 2, 'parchemin-plan-ferme': 4, 'parchemin-plan-scierie': 1, 'parchemin-plan-charpentier': 1 };
+const PLAN_STOCK = { 'parchemin-plan-camp': 3, 'parchemin-plan-foret': 2, 'parchemin-plan-carriere': 3, 'parchemin-plan-mine': 2, 'parchemin-plan-ferme': 4, 'parchemin-plan-scierie': 1, 'parchemin-plan-charpentier': 1, 'parchemin-plan-tannerie': 1, 'parchemin-plan-tailleur': 1 };
 
 // Plans de bâtiments (Louis, 6 décembre au soir) : un parchemin à avoir sur soi. Sans lui, le bâtiment n'apparaît pas
 // parmi ceux qu'on peut bâtir ; ouvrir le chantier l'utilise. Les plans simples se vendent chez le colporteur, les
@@ -150,6 +150,8 @@ const PLAN_ITEMS = [
   ['foret', 'Plan de la maison forestière', 'La cabane du garde, ses pépinières et ses ruches.', 40],
   ['scierie', 'Plan de la scierie', 'Une roue, une grande scie et un hangar à planches.', 60],
   ['charpentier', 'Plan de l’atelier du charpentier', 'Des établis, un tour et une cour pour les charrettes.', 75],
+  ['tannerie', 'Plan de la tannerie', 'Des cuves, des séchoirs et un grand chevalet pour les peaux.', 60],
+  ['tailleur', 'Plan de l’atelier du tailleur', 'Un rouet, un métier à tisser et une grande table de coupe.', 75],
   ['forge', 'Plan de la forge', 'Le foyer, le soufflet, l’enclume.', 100],
   ['moulin', 'Plan du moulin', 'Les ailes, la meule, le grenier.', 100],
   ['port', 'Plan du port de pêche', 'Un ponton sur pilotis et des séchoirs à filets.', 100],
@@ -158,6 +160,28 @@ const PLAN_ITEMS = [
   ['eglise', 'Plan de l’église', 'Le grand œuvre : nef, clocher et vitraux.', 250],
 ];
 const planItem = (b) => `parchemin-plan-${b}`;
+
+// Sacs et vêtements (Louis, 6 décembre au soir) : la tannerie fait le cuir, l'atelier du tailleur la toile, le drap,
+// les sacs et les vêtements. Lin et laine à la ferme, peaux à la maison forestière (collets) et en expédition.
+// Les vêtements protègent en expédition : la cape du blizzard, les bottes des sangsues.
+items.push(
+  { id: 'peau', name: 'Peau de bête', emoji: '🟫', category: 'Matières premières', description: 'Une peau brute, à tanner.', baseValue: 6 },
+  { id: 'laine', name: 'Laine', emoji: '🐑', category: 'Matières premières', description: 'Tondue à la ferme.', baseValue: 4 },
+  { id: 'lin', name: 'Lin', emoji: '🌱', category: 'Matières premières', description: 'Des tiges de lin, à filer.', baseValue: 3 },
+  { id: 'cuir', name: 'Cuir', emoji: '🟤', category: 'Matières premières', description: 'Une peau tannée, souple et solide.', baseValue: 15 },
+  { id: 'cuir_epais', name: 'Cuir épais', emoji: '🟫', category: 'Matières premières', description: 'Plusieurs couches de cuir, pour ce qui doit durer.', baseValue: 45 },
+  { id: 'laniere', name: 'Lanière de cuir', emoji: '➰', category: 'Matières premières', description: 'Pour coudre, attacher et porter.', baseValue: 4 },
+  { id: 'fil', name: 'Fil de lin', emoji: '🧵', category: 'Matières premières', baseValue: 3 },
+  { id: 'toile', name: 'Toile de lin', emoji: '🏳️', category: 'Matières premières', description: 'Une toile légère et solide.', baseValue: 14 },
+  { id: 'drap', name: 'Drap de laine', emoji: '🧶', category: 'Matières premières', description: 'Un drap épais et chaud.', baseValue: 18 },
+  { id: 'sac_toile', name: 'Besace de toile', emoji: '👝', category: 'Transport', description: 'Agrandit ton sac de 15 places (le meilleur sac seul compte).', baseValue: 30, bagBonus: 15, bagSlot: 'sac', bulk: 0 },
+  { id: 'sac_voyage', name: 'Sac à dos du voyageur', emoji: '🎒', category: 'Transport', description: 'Agrandit ton sac de 50 places (le meilleur sac seul compte).', baseValue: 160, bagBonus: 50, bagSlot: 'sac', bulk: 0 },
+  { id: 'grand_sac', name: 'Grand sac à dos d’expédition', emoji: '🎒', category: 'Transport', description: 'Agrandit ton sac de 80 places (le meilleur sac seul compte).', baseValue: 400, bagBonus: 80, bagSlot: 'sac', bulk: 0 },
+  { id: 'cape', name: 'Cape de voyage', emoji: '🧥', category: 'Vêtements', description: 'Protège du vent et du froid en expédition.', baseValue: 70, equipment: { slot: 'dos', defense: 1 } },
+  { id: 'bottes', name: 'Bottes de cuir', emoji: '🥾', category: 'Vêtements', description: 'Pour marcher dans la boue sans craindre les sangsues.', baseValue: 60, equipment: { slot: 'pieds', defense: 1 } },
+  { id: 'gants', name: 'Gants de cuir', emoji: '🧤', category: 'Vêtements', description: 'Pour travailler sans s’écorcher les mains.', baseValue: 45, equipment: { slot: 'mains', defense: 1 } },
+  { id: 'tunique', name: 'Tunique matelassée', emoji: '👕', category: 'Vêtements', description: 'Toile et drap cousus en couches.', baseValue: 80, equipment: { slot: 'armure', defense: 1 } },
+);
 items.push(...PLAN_ITEMS.map(([b, name, description, baseValue]) => ({ id: planItem(b), name, emoji: '📜', category: 'Plans', description: `${description} À avoir sur soi pour ouvrir le chantier : il est utilisé.`, baseValue, bulk: 0 })));
 const knows = (id) => ({ type: 'knows', knowledge: id });
 
@@ -169,6 +193,8 @@ const jobs = [
   { id: 'artisan', name: 'Artisan', emoji: '🔨', xpPerLevel: 120, maxLevel: 5 },
   { id: 'cuisinier', name: 'Cuisinier', emoji: '🧑‍🍳', xpPerLevel: 120, maxLevel: 5 },
   { id: 'charpentier', name: 'Charpentier', emoji: '🪚', xpPerLevel: 120, maxLevel: 5 },
+  { id: 'tanneur', name: 'Tanneur', emoji: '🟤', xpPerLevel: 120, maxLevel: 5 },
+  { id: 'tailleur', name: 'Tailleur', emoji: '🧵', xpPerLevel: 120, maxLevel: 5 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -315,6 +341,8 @@ const tiles = [
   { x: 11, y: 11, terrain: 'plaine', name: 'Le terrain du charpentier', description: 'À côté de la scierie, pour les planches.' },
   { x: 10, y: 8, terrain: 'plaine', name: 'Le terrain de l’église', description: 'Face à la Place : le grand œuvre du Royaume.' },
   { x: 8, y: 8, terrain: 'plaine', name: 'Le terrain du moulin', description: 'Sur la butte, là où le vent souffle.' },
+  { x: 8, y: 12, terrain: 'plaine', name: 'Le terrain de la tannerie', description: 'Près de la Porte Sud et de l’eau, loin des maisons : à cause de l’odeur.' },
+  { x: 12, y: 8, terrain: 'plaine', name: 'Le terrain du tailleur', description: 'Une maison claire, avec de grandes fenêtres pour coudre.' },
   // Les lieux d'arrivée des régions.
   { x: 10, y: 5, terrain: 'colline', name: 'Le relais du Nord', description: 'Un abri de pierre au pied des collines.', building: 'refuge' },
   { x: 10, y: 15, terrain: 'berge', name: 'Le ponton du Sud', description: 'Un ponton de bois sur la rivière.', building: 'ponton' },
@@ -559,7 +587,7 @@ function workshop(id, name, emoji, intro, acts, extra = {}) {
 const navScreen = (accent, back = 'accueil') => ({ id: 'deplacer', name: 'Se déplacer', blocks: [notice(), widget({ kind: 'nav', accent }), buttons([go('↩️ Retour', back), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'deplacer')])] });
 const moveButton = go('🧭 Se déplacer', 'deplacer', { style: 'primary' });
 // Au village, pas de bouton « Se déplacer » (Louis, 6 décembre) : on change de salon vocal.
-const VILLAGE_BUILDINGS = ['taverne', 'forge', 'scierie', 'charpentier', 'eglise', 'moulin'];
+const VILLAGE_BUILDINGS = ['taverne', 'forge', 'scierie', 'charpentier', 'tannerie', 'tailleur', 'eglise', 'moulin'];
 /** Écran « Améliorer » : chantier collectif vers le niveau suivant. */
 const upgradeScreen = (accent) => ({ id: 'ameliorer', name: 'Améliorer', blocks: [notice(), widget({ kind: 'building.upgrade', accent }), buttons([go('↩️ Retour', 'accueil'), go('🎒 Mon inventaire', 'inventaire'), go('🔄 Actualiser', 'ameliorer')])] });
 /**
@@ -666,6 +694,25 @@ const charpentier = workshop('charpentier', 'Charpentier', '🪚', 'Des copeaux 
   activity('transport', 'Charrette de transport', '🚚', { duration: 1200, costs: [energy(25), take('planche_sapin', 80), take('planche_chene', 60), take('lingot', 20), take('corde', 4)], job: 'charpentier', jobXp: 80, actions: [give('charrette_transport')], label: 'une charrette de transport (+700)', description: '80 planches de sapin + 60 de chêne + 20 lingots + 4 cordes → +700 places · charpentier niv. 5', when: both(lvlJob('charpentier', 5), atLevel('charpentier', 3)) }),
   activity('prestige', 'Charrette de prestige', '👑', { duration: 1200, costs: [energy(25), take('planche_chene', 50), take('lingot_or', 3), take('banniere', 1)], job: 'charpentier', jobXp: 80, actions: [give('charrette_prestige')], label: 'une charrette de prestige (+500)', description: '50 planches de chêne + 3 lingots d’or + 1 bannière → +500 places, et du panache · charpentier niv. 5', when: both(lvlJob('charpentier', 5), atLevel('charpentier', 3)) }),
 ], { levels: workshopLevels({ planche: 80, pierre: 40 }, { planche_chene: 120, pierre: 150, lingot: 15 }) });
+// La tannerie et l'atelier du tailleur (Louis, 6 décembre au soir) : l'arbre des sacs et des vêtements.
+const tannerie = workshop('tannerie', 'Tannerie', '🟤', 'Des peaux tendues sur des cadres, des cuves qui fument : ici, on fait le cuir.', [
+  activity('tanner', 'Tanner des peaux', '🟤', { duration: 150, costs: [energy(5), take('peau', 2), take('herbes', 2)], job: 'tanneur', jobXp: 6, actions: [give('cuir', 2)], label: '2 cuirs', description: '2 peaux + 2 herbes → 2 cuirs' }),
+  activity('lanieres', 'Découper des lanières', '➰', { duration: 60, costs: [energy(2), take('cuir', 1)], job: 'tanneur', jobXp: 3, actions: [give('laniere', 4)], label: '4 lanières', description: '1 cuir → 4 lanières' }),
+  activity('gants', 'Coudre des gants', '🧤', { duration: 150, costs: [energy(4), take('cuir', 2), take('laniere', 1)], job: 'tanneur', jobXp: 8, actions: [give('gants')], label: 'des gants de cuir', description: '2 cuirs + 1 lanière' }),
+  activity('bottes', 'Coudre des bottes', '🥾', { duration: 200, costs: [energy(5), take('cuir', 3), take('laniere', 2)], job: 'tanneur', jobXp: 10, actions: [give('bottes')], label: 'des bottes de cuir', description: '3 cuirs + 2 lanières' }),
+  activity('sac', 'Coudre un sac de cuir', '🎒', { duration: 300, costs: [energy(6), take('cuir', 4), take('laniere', 4)], job: 'tanneur', jobXp: 15, actions: [give('sac')], label: 'un sac de cuir (+30)', description: '4 cuirs + 4 lanières (tanneur niveau 2)', when: lvlJob('tanneur', 2) }),
+  activity('epais', 'Faire du cuir épais', '🟫', { duration: 300, costs: [energy(8), take('cuir', 3), take('charbon', 1)], job: 'tanneur', jobXp: 15, actions: [give('cuir_epais')], label: '1 cuir épais', description: '3 cuirs + 1 charbon de bois (tannerie niveau 2, tanneur niveau 3)', when: both(atLevel('tannerie', 2), lvlJob('tanneur', 3)) }),
+], { levels: workshopLevels({ planche: 60, pierre: 40 }, { planche: 150, pierre: 150, lingot: 5 }) });
+const tailleur = workshop('tailleur', 'Atelier du tailleur', '🧵', 'Le rouet ronronne, le métier à tisser claque : sacs et vêtements prennent forme.', [
+  activity('filer', 'Filer le lin', '🧵', { duration: 90, costs: [energy(3), take('lin', 4)], job: 'tailleur', jobXp: 3, actions: [give('fil', 2)], label: '2 fils', description: '4 lins → 2 fils' }),
+  activity('tisser', 'Tisser de la toile', '🏳️', { duration: 150, costs: [energy(4), take('fil', 4)], job: 'tailleur', jobXp: 6, actions: [give('toile')], label: '1 toile', description: '4 fils → 1 toile de lin' }),
+  activity('drap', 'Fouler du drap de laine', '🧶', { duration: 150, costs: [energy(4), take('laine', 4)], job: 'tailleur', jobXp: 6, actions: [give('drap')], label: '1 drap', description: '4 laines → 1 drap de laine' }),
+  activity('besace', 'Coudre une besace', '👝', { duration: 200, costs: [energy(5), take('toile', 2), take('laniere', 2)], job: 'tailleur', jobXp: 10, actions: [give('sac_toile')], label: 'une besace de toile (+15)', description: '2 toiles + 2 lanières' }),
+  activity('voyage', 'Sac à dos du voyageur', '🎒', { duration: 600, costs: [energy(10), take('cuir', 6), take('toile', 3), take('laniere', 6)], job: 'tailleur', jobXp: 30, actions: [give('sac_voyage')], label: 'un sac à dos du voyageur (+50)', description: '6 cuirs + 3 toiles + 6 lanières (atelier niveau 2, tailleur niveau 4)', when: both(atLevel('tailleur', 2), lvlJob('tailleur', 4)) }),
+  activity('expedition', 'Grand sac à dos d’expédition', '🎒', { duration: 900, costs: [energy(15), take('cuir_epais', 4), take('drap', 4), take('laniere', 8), take('lingot', 1)], job: 'tailleur', jobXp: 50, actions: [give('grand_sac')], label: 'un grand sac à dos d’expédition (+80)', description: '4 cuirs épais + 4 draps + 8 lanières + 1 lingot (atelier niveau 3, tailleur niveau 8)', when: both(atLevel('tailleur', 3), lvlJob('tailleur', 8)) }),
+  activity('cape', 'Coudre une cape de voyage', '🧥', { duration: 240, costs: [energy(5), take('drap', 3), take('laniere', 1)], job: 'tailleur', jobXp: 12, actions: [give('cape')], label: 'une cape de voyage', description: '3 draps + 1 lanière' }),
+  activity('tunique', 'Coudre une tunique matelassée', '👕', { duration: 300, costs: [energy(6), take('toile', 3), take('drap', 2)], job: 'tailleur', jobXp: 15, actions: [give('tunique')], label: 'une tunique matelassée', description: '3 toiles + 2 draps' }),
+], { levels: workshopLevels({ planche: 80, pierre: 40 }, { planche: 200, pierre: 150, lingot: 10 }) });
 const port = workshop('port', 'Port de pêche', '⚓', 'Un ponton de planches et des filets qui sèchent au soleil.', [
   activity('pecher', 'Pêcher depuis le ponton', '🎣', {
     duration: 150,
@@ -843,7 +890,7 @@ const place = {
         { id: 'buche', name: 'Bûche', emoji: '🪵', category: 'Matériaux', stockItem: 'buche', price: 4, effects: [], takeaway: { item: 'buche', surcharge: 0 } },
         { id: 'pierre', name: 'Pierre', emoji: '🪨', category: 'Matériaux', stockItem: 'pierre', price: 4, effects: [], takeaway: { item: 'pierre', surcharge: 0 } },
         { id: 'planche', name: 'Planche', emoji: '🟫', category: 'Matériaux', stockItem: 'planche', price: 8, effects: [], takeaway: { item: 'planche', surcharge: 0 } },
-        ...[['camp', 60, '🪓'], ['carriere', 60, '🪨'], ['mine', 90, '⛏️'], ['ferme', 120, '🌾'], ['foret', 120, '🌳'], ['scierie', 180, '🪚'], ['charpentier', 220, '🛠️']].map(([b, price, emoji]) => ({ id: planItem(b), name: PLAN_ITEMS.find((x) => x[0] === b)[1], emoji, category: 'Plans', stockItem: planItem(b), price, effects: [], takeaway: { item: planItem(b), surcharge: 0 } })),
+        ...[['camp', 60, '🪓'], ['carriere', 60, '🪨'], ['mine', 90, '⛏️'], ['ferme', 120, '🌾'], ['foret', 120, '🌳'], ['scierie', 180, '🪚'], ['charpentier', 220, '🛠️'], ['tannerie', 180, '🟤'], ['tailleur', 220, '🧵']].map(([b, price, emoji]) => ({ id: planItem(b), name: PLAN_ITEMS.find((x) => x[0] === b)[1], emoji, category: 'Plans', stockItem: planItem(b), price, effects: [], takeaway: { item: planItem(b), surcharge: 0 } })),
         { id: 'blason', name: 'Blason familial', emoji: '🛡️', category: 'Prestige', stockItem: 'blason', price: 2000, effects: [], takeaway: { item: 'blason', surcharge: 0 } },
         { id: 'banniere', name: 'Bannière brodée', emoji: '🚩', category: 'Prestige', stockItem: 'banniere', price: 5000, effects: [], takeaway: { item: 'banniere', surcharge: 0 } },
         { id: 'statue', name: 'Statue à ton effigie', emoji: '🗿', category: 'Prestige', stockItem: 'statue', price: 20000, effects: [], takeaway: { item: 'statue', surcharge: 0 } },
@@ -1020,6 +1067,8 @@ const AMBIENCE = {
   eglise: 'eglise-calme',
   carriere: 'mine-calme',
   charpentier: 'forge-calme',
+  tannerie: 'ferme-calme',
+  tailleur: 'place-calme',
   'sortie-nord': 'place-calme',
   'sortie-sud': 'place-calme',
   'sortie-est': 'place-calme',
@@ -1047,6 +1096,8 @@ const plans = [
   { building: 'foret', terrains: [], atSpots: true, costs: { buche: 30, pierre: 12 }, onBuilt: [xp(25)], item: planItem('foret') },
   { building: 'ferme', terrains: [], atSpots: true, costs: { buche: 30, pierre: 15, gerbe: 10 }, onBuilt: [xp(25)], item: planItem('ferme') },
   { building: 'scierie', terrains: [], at: lot(9, 11), costs: { buche: 40, pierre: 20 }, onBuilt: [xp(30)], item: planItem('scierie') },
+  { building: 'tannerie', terrains: [], at: lot(8, 12), costs: { buche: 40, planche: 20, pierre: 20 }, onBuilt: [xp(40)], item: planItem('tannerie') },
+  { building: 'tailleur', terrains: [], at: lot(12, 8), costs: { planche: 40, pierre: 20 }, onBuilt: [xp(40)], item: planItem('tailleur') },
   { building: 'charpentier', terrains: [], at: lot(11, 11), costs: { buche: 50, planche: 30, pierre: 20 }, onBuilt: [xp(40)], when: { type: 'built', building: 'scierie' }, item: planItem('charpentier') },
   // Deuxième palier : planches, minerai, et le plan à trouver.
   { building: 'forge', terrains: [], at: lot(11, 9), costs: { pierre: 80, buche: 50, minerai: 20 }, onBuilt: [xp(50)], item: planItem('forge') },
@@ -1150,6 +1201,10 @@ const quests = {
     q('q58', 'Le charroi', 'Le Roi', 3, [count('charrette', 'Fabriquer une charrette chez le charpentier', ['rudimentaire', 'simple', 'renforcee', 'grande', 'transport', 'prestige'].map((c) => `activity:charpentier/${c}`), 1)], { description: 'Plus de place dans le sac, pour rapporter davantage des expéditions.' }),
     q('q59', 'Sans trembler', 'Le Roi', 3, [count('victoires', 'Repousser 2 dangers en expédition (loups, pillards…)', ['loups', 'pillards', 'grand-loup'].map((e) => `expedition:encounter:${e}:won`), 2)], { description: 'Une arme dans le sac, et les loups comme les pillards reculent.' }),
     q('q60', 'Arpenteur des terres inconnues', 'Le Roi', 3, [count('sauvage', 'Explorer 30 lieux des terres inconnues', 'map:wild', 30)], { description: 'Expédition après expédition, tu connais les terres au-delà des portes mieux que personne.', rewards: [give('carte_tresor')] }),
+    q('q61', 'L’odeur de la tannerie', 'Agathe', 2, [count('tanner', 'Tanner des peaux', 'activity:tannerie/tanner', 3)], { description: 'Des peaux (collets de la maison forestière, chasse en expédition) et des herbes : la tannerie en fait du cuir.' }),
+    q('q62', 'Une besace pour la route', 'Maëlis', 2, [count('besace', 'Coudre une besace de toile', 'activity:tailleur/besace', 1)], { description: 'Lin de la ferme → fil → toile, chez le tailleur ; lanières à la tannerie.' }),
+    q('q63', 'Bien couvert', 'Le Roi', 2, [count('vetements', 'Fabriquer 2 vêtements', ['activity:tailleur/cape', 'activity:tailleur/tunique', 'activity:tannerie/gants', 'activity:tannerie/bottes'], 2)], { description: 'La cape protège du blizzard, les bottes des sangsues.' }),
+    q('q64', 'Le grand voyageur', 'Le Roi', 3, [count('sac', 'Coudre un sac à dos du voyageur', ['activity:tailleur/voyage', 'activity:tailleur/expedition'], 1)], { description: 'Un atelier du tailleur amélioré, et de l’expérience de tailleur.', rewards: [give('laniere', 6)] }),
     q('q14', 'Bâtisseur du Royaume', 'Le Roi', 3, [count('construire', 'Poser la dernière pierre d’un bâtiment', plans.map((p) => `map:build:${p.building}`), 1)]),
   ],
   // Quêtes du Royaume (Louis, 4 décembre) : communes à tous, en parcours de construction. Accomplies dès que le
@@ -1161,6 +1216,8 @@ const quests = {
     royal('r-ferme', 'La ferme', '🌾', 'ferme', ['r-camp'], 'La plaine fertile du Sud rend le mieux ; la prairie de l’Est donne de l’orge. Du bois, de la pierre et quelques gerbes.'),
     royal('r-scierie', 'La scierie', '🪚', 'scierie', ['r-foret'], 'Sur son terrain du village (Place → 🏗️ Lots à bâtir) : avec elle, les bûches deviennent des planches.'),
     royal('r-charpentier', 'Le charpentier', '🪚', 'charpentier', ['r-scierie'], 'Sur son terrain du village : charrettes, torches et charbon de bois.'),
+    royal('r-tannerie', 'La tannerie', '🟤', 'tannerie', ['r-scierie'], 'Sur son terrain du village, près de la Porte Sud : cuir, lanières, gants, bottes et sacs de cuir.'),
+    royal('r-tailleur', 'L’atelier du tailleur', '🧵', 'tailleur', ['r-tannerie'], 'Sur son terrain du village : toile, drap, sacs et vêtements.'),
     royal('r-forge', 'La forge', '🔨', 'forge', ['r-mine', 'r-scierie'], 'Il faut d’abord trouver le plan de la forge (ruines, collines). Puis pierre, bois et un peu de minerai de la mine.'),
     royal('r-moulin', 'Le moulin', '🌀', 'moulin', ['r-ferme', 'r-scierie'], 'Il faut d’abord trouver le plan du moulin (ruines). Puis planches de la scierie, pierre et gerbes de la ferme.'),
     royal('r-taverne', 'La taverne', '🍺', 'taverne', ['r-scierie'], 'Il faut d’abord trouver le plan de la taverne (ruines). Un toit pour se retrouver : planches, pierre et bois.'),
@@ -1240,7 +1297,7 @@ const world = {
     channel: 'la-gazette-du-royaume',
   },
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'fourres', terrains, tiles, passages, plans, spots, wild, village: 'village', exits },
-  buildings: [place, ...gates, ...hubs, camp, carriere, scierie, charpentier, moulin, port, ...betaBuildings].map(withAudio),
+  buildings: [place, ...gates, ...hubs, camp, carriere, scierie, charpentier, tannerie, tailleur, moulin, port, ...betaBuildings].map(withAudio),
 };
 
 // Déplacements par salon vocal (Louis, 6 décembre, après-midi). Plus de déplacement par menus : le joueur est là
@@ -1267,7 +1324,7 @@ const world = {
   const GATE = { nord: 'sortie-nord', sud: 'sortie-sud', est: 'sortie-est', ouest: 'sortie-ouest' };
   const HUB = { nord: 'refuge', sud: 'ponton', est: 'cabane', ouest: 'camp-oree' };
   const TRAVEL = { nord: ['Voyager vers les montagnes', '🏔️'], sud: ['Voyager vers la mer', '⛵'], est: ['Voyager vers les collines lointaines', '🏜️'], ouest: ['Voyager vers les grandes forêts', '🌲'] };
-  const VILLAGE_IDS = ['place', 'taverne', 'forge', 'scierie', 'charpentier', 'eglise', 'moulin', ...Object.values(GATE)];
+  const VILLAGE_IDS = ['place', 'taverne', 'forge', 'scierie', 'charpentier', 'tannerie', 'tailleur', 'eglise', 'moulin', ...Object.values(GATE)];
   const by = (id) => world.buildings.find((b) => b.id === id);
   // Au village, on voit tout le village et ses quatre portes.
   for (const id of VILLAGE_IDS) if (by(id)) by(id).links = VILLAGE_IDS.filter((x) => x !== id);
@@ -1314,15 +1371,15 @@ const world = {
     exp('nord', 'nord-campement', 'Le campement des mineurs', '⛺', 'Au-delà des collines, les anciens mineurs avaient un camp. Personne n’y est retourné depuis l’hiver noir.', 'Retrouver le campement abandonné des mineurs, quelque part au nord.', { x: 10, y: -1 },
       { x: 13, y: -9, name: 'Le campement des mineurs', emoji: '⛺', text: 'Des tentes déchirées, un foyer froid, et sous une bâche, les outils des mineurs.', actions: [xp(40), give('minerai', 6), give('torche', 2)], loot: [loot('pioche', 35, 1), loot('carte_tresor', 30, 1), loot('minerai_cuivre', 60, 2, 4), loot(planItem('forge'), 40, 1)] },
       { vivres: 2, encounters: [
-        enc('chevres', 'Des chèvres sauvages', '🐐', 18, 'Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.', [give('viande', 1)]),
+        enc('chevres', 'Des chèvres sauvages', '🐐', 18, 'Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande et sa peau.', [give('viande', 1), give('peau', 1)]),
         enc('prospecteur', 'Un vieux prospecteur', '🧔', 14, '« Le camp ? Plus au nord. Tiens, tu en auras besoin. » Il te tend une torche.', [give('torche', 1)]),
         enc('eboulis', 'Un éboulis', '🪨', 14, 'Des pierres dévalent la pente : tu t’abrites de justesse.', [energy(8)]),
       ] }),
     exp('nord', 'nord-crocs', 'Le filon des Crocs', '🏔️', 'Tout là-haut, entre les pics qu’on appelle les Crocs, brille un filon que personne n’a jamais exploité.', 'Atteindre le filon des Crocs, loin au nord, dans les montagnes.', { x: 8, y: -3 },
       { x: 6, y: -22, name: 'Le filon des Crocs', emoji: '💎', text: 'La roche scintille sous le givre : argent, or, et une gemme grosse comme un œuf.', actions: [xp(120), give('minerai_argent', 3), give('minerai_or', 1)], loot: [loot('gemme', 60, 1), loot('diamant', 10, 1)] },
       { level: 3, arme: true, vivres: 5, energy: 20, items: { torche: 1 }, encounters: [
-        enc('loups', 'Une meute de loups', '🐺', 30, 'Les loups encerclent ton campement ; ton arme au poing, tu les repousses. Leur chef s’enfuit en boitant.', [xp(15), give('viande', 2)], { when: arme, otherwise: { text: 'Sans arme, tu fuis à toutes jambes et laisses ton sac s’ouvrir dans la neige.', actions: [energy(20)] } }),
-        enc('blizzard', 'Un blizzard', '🌨️', 18, 'Le vent te plaque contre la roche ; tu attends qu’il passe, transi.', [energy(12)]),
+        enc('loups', 'Une meute de loups', '🐺', 30, 'Les loups encerclent ton campement ; ton arme au poing, tu les repousses. Leur chef s’enfuit en boitant.', [xp(15), give('viande', 2), give('peau', 2)], { when: arme, otherwise: { text: 'Sans arme, tu fuis à toutes jambes et laisses ton sac s’ouvrir dans la neige.', actions: [energy(20)] } }),
+        enc('blizzard', 'Un blizzard', '🌨️', 18, 'Le vent glacé hurle, mais ta cape te protège : tu passes sans t’arrêter.', [], { when: { type: 'equipment', slot: 'dos' }, otherwise: { text: 'Le vent te plaque contre la roche ; tu attends qu’il passe, transi. Une cape de voyage t’aurait protégé.', actions: [energy(12)] } }),
       ] }),
     // ── Sud ──
     exp('sud', 'sud-epave', 'L’épave de la crique', '⚓', 'Les pêcheurs parlent d’un navire échoué dans une crique, au sud de la côte. Sa cale serait encore pleine.', 'Trouver l’épave échouée, au sud, le long de la côte.', { x: 6, y: 22 },
@@ -1334,7 +1391,7 @@ const world = {
     exp('sud', 'sud-marais', 'Les marais salants', '🐸', 'Au sud-est, une étendue d’eau et de roseaux où l’on se perd vite. Les herboristes y paient cher ce qu’on rapporte.', 'Traverser les marais jusqu’à la cabane des sauniers, loin au sud.', { x: 10, y: 21 },
       { x: 14, y: 31, name: 'La cabane des sauniers', emoji: '🛖', text: 'Une cabane sur pilotis, abandonnée. Des herbes séchées pendent au plafond, des nasses pleines dans l’eau.', actions: [xp(70), give('herbes', 6), give('ecrevisses', 4)], loot: [loot('anguille', 70, 1, 2), loot('gemme', 15, 1), loot(planItem('pont'), 40, 1), loot(planItem('port'), 25, 1)] },
       { level: 2, vivres: 4, items: { corde: 1 }, encounters: [
-        enc('sangsues', 'Des sangsues', '🩸', 20, 'Tu sors de l’eau couvert de sangsues. Beurk.', [energy(10)]),
+        enc('sangsues', 'Des sangsues', '🩸', 20, 'Tu traverses l’eau boueuse : tes bottes de cuir te protègent des sangsues.', [], { when: { type: 'equipment', slot: 'pieds' }, otherwise: { text: 'Tu sors de l’eau couvert de sangsues. Beurk. Des bottes t’auraient protégé.', actions: [energy(10)] } }),
         enc('feu-follet', 'Un feu follet', '✨', 12, 'Une lueur danse sur l’eau ; tu la suis… et trouves un éclat brillant dans la vase.', [give('eclat', 1)]),
       ] }),
     // ── Est ──
@@ -1354,7 +1411,7 @@ const world = {
     exp('ouest', 'ouest-chene', 'Le chêne millénaire', '🌳', 'Au cœur des grandes forêts se dresse, dit-on, un chêne si vieux que le Royaume est né à son ombre.', 'Trouver le chêne millénaire, à l’ouest, au cœur des forêts.', { x: -1, y: 10 },
       { x: -5, y: 12, name: 'Le chêne millénaire', emoji: '🌳', text: 'Un tronc que dix hommes n’entoureraient pas. Le vent a abattu ses plus hautes branches : du chêne superbe.', actions: [xp(40), give('buche_chene', 10), give('bois_noble', 4)], loot: [loot('miel', 60, 1, 2), loot('plume', 50, 2, 4), loot(planItem('moulin'), 40, 1)] },
       { vivres: 2, encounters: [
-        enc('biche', 'Une biche', '🦌', 16, 'Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.', [give('viande', 1)]),
+        enc('biche', 'Une biche', '🦌', 16, 'Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande et sa peau.', [give('viande', 1), give('peau', 1)]),
         enc('ruche', 'Une ruche sauvage', '🐝', 14, 'Tu voles un rayon de miel… et quelques piqûres.', [give('miel', 1), energy(5)]),
       ] }),
     exp('ouest', 'ouest-taniere', 'La tanière du grand loup', '🐺', 'Un loup énorme décime les troupeaux de l’Ouest. Les bûcherons disent qu’il a sa tanière loin dans les bois.', 'Trouver la tanière du grand loup, au fond des bois, à l’ouest.', { x: -1, y: 8 },
@@ -1372,6 +1429,14 @@ const world = {
 // niveau 2, 2 640 au total pour le 3, ~6 400 pour le 5, ~25 000 pour le 10, ~185 000 pour le 20. Les bonus des
 // niveaux seront réglés plus tard en conséquence.
 world.jobs = world.jobs.map((j) => ({ ...j, xpPerLevel: 1200, xpGrowth: 1.2, maxLevel: 20 }));
+
+// Matières des sacs et vêtements : lin et laine à la ferme, peaux à la maison forestière.
+{
+  const acts = (b, m) => world.buildings.find((x) => x.id === b)?.modules.find((y) => y.id === m)?.activities;
+  acts('ferme', 'champs')?.push(activity('lin', 'Récolter le lin', '🌱', { duration: 120, costs: [energy(5)], job: 'fermier', jobXp: 5, actions: [give('lin', 4)], label: '4 lins', description: 'Pour le fil et la toile du tailleur' }));
+  acts('ferme', 'basse-cour')?.push(activity('tonte', 'Tondre les moutons', '🐑', { duration: 120, costs: [energy(5)], job: 'fermier', jobXp: 5, actions: [give('laine', 4)], label: '4 laines', description: 'Pour le drap du tailleur' }));
+  acts('foret', 'sombre')?.push(activity('collets', 'Poser des collets', '🪤', { duration: 150, costs: [energy(5)], job: 'bucheron', jobXp: 5, results: [{ weight: 70, label: '2 peaux et de la viande', actions: [give('peau', 2), give('viande', 1)] }, { weight: 30, label: 'une peau', actions: [give('peau', 1)] }], description: 'Des peaux pour la tannerie' }));
+}
 
 // Marche pas à pas (Louis, 5 décembre) : traverser la carte doit prendre du temps. Une case de plaine se traverse
 // en 2 pas, une colline en 3, une forêt ou un marais en 4 ; chaque pas dure 6 à 9 s selon le terrain.

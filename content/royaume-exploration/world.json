@@ -1499,6 +1499,158 @@
       }
     },
     {
+      "id": "peau",
+      "name": "Peau de bête",
+      "emoji": "🟫",
+      "category": "Matières premières",
+      "description": "Une peau brute, à tanner.",
+      "baseValue": 6
+    },
+    {
+      "id": "laine",
+      "name": "Laine",
+      "emoji": "🐑",
+      "category": "Matières premières",
+      "description": "Tondue à la ferme.",
+      "baseValue": 4
+    },
+    {
+      "id": "lin",
+      "name": "Lin",
+      "emoji": "🌱",
+      "category": "Matières premières",
+      "description": "Des tiges de lin, à filer.",
+      "baseValue": 3
+    },
+    {
+      "id": "cuir",
+      "name": "Cuir",
+      "emoji": "🟤",
+      "category": "Matières premières",
+      "description": "Une peau tannée, souple et solide.",
+      "baseValue": 15
+    },
+    {
+      "id": "cuir_epais",
+      "name": "Cuir épais",
+      "emoji": "🟫",
+      "category": "Matières premières",
+      "description": "Plusieurs couches de cuir, pour ce qui doit durer.",
+      "baseValue": 45
+    },
+    {
+      "id": "laniere",
+      "name": "Lanière de cuir",
+      "emoji": "➰",
+      "category": "Matières premières",
+      "description": "Pour coudre, attacher et porter.",
+      "baseValue": 4
+    },
+    {
+      "id": "fil",
+      "name": "Fil de lin",
+      "emoji": "🧵",
+      "category": "Matières premières",
+      "baseValue": 3
+    },
+    {
+      "id": "toile",
+      "name": "Toile de lin",
+      "emoji": "🏳️",
+      "category": "Matières premières",
+      "description": "Une toile légère et solide.",
+      "baseValue": 14
+    },
+    {
+      "id": "drap",
+      "name": "Drap de laine",
+      "emoji": "🧶",
+      "category": "Matières premières",
+      "description": "Un drap épais et chaud.",
+      "baseValue": 18
+    },
+    {
+      "id": "sac_toile",
+      "name": "Besace de toile",
+      "emoji": "👝",
+      "category": "Transport",
+      "description": "Agrandit ton sac de 15 places (le meilleur sac seul compte).",
+      "baseValue": 30,
+      "bagBonus": 15,
+      "bagSlot": "sac",
+      "bulk": 0
+    },
+    {
+      "id": "sac_voyage",
+      "name": "Sac à dos du voyageur",
+      "emoji": "🎒",
+      "category": "Transport",
+      "description": "Agrandit ton sac de 50 places (le meilleur sac seul compte).",
+      "baseValue": 160,
+      "bagBonus": 50,
+      "bagSlot": "sac",
+      "bulk": 0
+    },
+    {
+      "id": "grand_sac",
+      "name": "Grand sac à dos d’expédition",
+      "emoji": "🎒",
+      "category": "Transport",
+      "description": "Agrandit ton sac de 80 places (le meilleur sac seul compte).",
+      "baseValue": 400,
+      "bagBonus": 80,
+      "bagSlot": "sac",
+      "bulk": 0
+    },
+    {
+      "id": "cape",
+      "name": "Cape de voyage",
+      "emoji": "🧥",
+      "category": "Vêtements",
+      "description": "Protège du vent et du froid en expédition.",
+      "baseValue": 70,
+      "equipment": {
+        "slot": "dos",
+        "defense": 1
+      }
+    },
+    {
+      "id": "bottes",
+      "name": "Bottes de cuir",
+      "emoji": "🥾",
+      "category": "Vêtements",
+      "description": "Pour marcher dans la boue sans craindre les sangsues.",
+      "baseValue": 60,
+      "equipment": {
+        "slot": "pieds",
+        "defense": 1
+      }
+    },
+    {
+      "id": "gants",
+      "name": "Gants de cuir",
+      "emoji": "🧤",
+      "category": "Vêtements",
+      "description": "Pour travailler sans s’écorcher les mains.",
+      "baseValue": 45,
+      "equipment": {
+        "slot": "mains",
+        "defense": 1
+      }
+    },
+    {
+      "id": "tunique",
+      "name": "Tunique matelassée",
+      "emoji": "👕",
+      "category": "Vêtements",
+      "description": "Toile et drap cousus en couches.",
+      "baseValue": 80,
+      "equipment": {
+        "slot": "armure",
+        "defense": 1
+      }
+    },
+    {
       "id": "parchemin-plan-camp",
       "name": "Plan du camp de bûcherons",
       "emoji": "📜",
@@ -1558,6 +1710,24 @@
       "emoji": "📜",
       "category": "Plans",
       "description": "Des établis, un tour et une cour pour les charrettes. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 75,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-tannerie",
+      "name": "Plan de la tannerie",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Des cuves, des séchoirs et un grand chevalet pour les peaux. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
+      "baseValue": 60,
+      "bulk": 0
+    },
+    {
+      "id": "parchemin-plan-tailleur",
+      "name": "Plan de l’atelier du tailleur",
+      "emoji": "📜",
+      "category": "Plans",
+      "description": "Un rouet, un métier à tisser et une grande table de coupe. À avoir sur soi pour ouvrir le chantier : il est utilisé.",
       "baseValue": 75,
       "bulk": 0
     },
@@ -1735,6 +1905,22 @@
       "id": "charpentier",
       "name": "Charpentier",
       "emoji": "🪚",
+      "xpPerLevel": 1200,
+      "maxLevel": 20,
+      "xpGrowth": 1.2
+    },
+    {
+      "id": "tanneur",
+      "name": "Tanneur",
+      "emoji": "🟤",
+      "xpPerLevel": 1200,
+      "maxLevel": 20,
+      "xpGrowth": 1.2
+    },
+    {
+      "id": "tailleur",
+      "name": "Tailleur",
+      "emoji": "🧵",
       "xpPerLevel": 1200,
       "maxLevel": 20,
       "xpGrowth": 1.2
@@ -5520,6 +5706,93 @@
         "unique": true
       },
       {
+        "id": "q61",
+        "name": "L’odeur de la tannerie",
+        "giver": "Agathe",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "tanner",
+            "kind": "count",
+            "label": "Tanner des peaux",
+            "tags": [
+              "activity:tannerie/tanner"
+            ],
+            "target": 3
+          }
+        ],
+        "rewards": [],
+        "description": "Des peaux (collets de la maison forestière, chasse en expédition) et des herbes : la tannerie en fait du cuir."
+      },
+      {
+        "id": "q62",
+        "name": "Une besace pour la route",
+        "giver": "Maëlis",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "besace",
+            "kind": "count",
+            "label": "Coudre une besace de toile",
+            "tags": [
+              "activity:tailleur/besace"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [],
+        "description": "Lin de la ferme → fil → toile, chez le tailleur ; lanières à la tannerie."
+      },
+      {
+        "id": "q63",
+        "name": "Bien couvert",
+        "giver": "Le Roi",
+        "difficulty": 2,
+        "steps": [
+          {
+            "id": "vetements",
+            "kind": "count",
+            "label": "Fabriquer 2 vêtements",
+            "tags": [
+              "activity:tailleur/cape",
+              "activity:tailleur/tunique",
+              "activity:tannerie/gants",
+              "activity:tannerie/bottes"
+            ],
+            "target": 2
+          }
+        ],
+        "rewards": [],
+        "description": "La cape protège du blizzard, les bottes des sangsues."
+      },
+      {
+        "id": "q64",
+        "name": "Le grand voyageur",
+        "giver": "Le Roi",
+        "difficulty": 3,
+        "steps": [
+          {
+            "id": "sac",
+            "kind": "count",
+            "label": "Coudre un sac à dos du voyageur",
+            "tags": [
+              "activity:tailleur/voyage",
+              "activity:tailleur/expedition"
+            ],
+            "target": 1
+          }
+        ],
+        "rewards": [
+          {
+            "type": "item.give",
+            "item": "laniere",
+            "qty": 6
+          }
+        ],
+        "description": "Un atelier du tailleur amélioré, et de l’expérience de tailleur.",
+        "unique": true
+      },
+      {
         "id": "q14",
         "name": "Bâtisseur du Royaume",
         "giver": "Le Roi",
@@ -5536,6 +5809,8 @@
               "map:build:foret",
               "map:build:ferme",
               "map:build:scierie",
+              "map:build:tannerie",
+              "map:build:tailleur",
               "map:build:charpentier",
               "map:build:forge",
               "map:build:moulin",
@@ -5709,6 +5984,60 @@
           }
         ],
         "success": "🏰 **Quête du Royaume accomplie : 🪚 Le charpentier** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-tannerie",
+        "name": "La tannerie",
+        "emoji": "🟤",
+        "after": [
+          "r-scierie"
+        ],
+        "description": "Sur son terrain du village, près de la Porte Sud : cuir, lanières, gants, bottes et sacs de cuir.",
+        "goal": {
+          "type": "built",
+          "building": "tannerie"
+        },
+        "site": "tannerie",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🟤 La tannerie** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
+      },
+      {
+        "id": "r-tailleur",
+        "name": "L’atelier du tailleur",
+        "emoji": "🧵",
+        "after": [
+          "r-tannerie"
+        ],
+        "description": "Sur son terrain du village : toile, drap, sacs et vêtements.",
+        "goal": {
+          "type": "built",
+          "building": "tailleur"
+        },
+        "site": "tailleur",
+        "rewards": [
+          {
+            "type": "stat.add",
+            "stat": "ecus",
+            "amount": 25
+          },
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 25
+          }
+        ],
+        "success": "🏰 **Quête du Royaume accomplie : 🧵 L’atelier du tailleur** ! Chaque habitant peut venir chercher sa part au panneau des quêtes."
       },
       {
         "id": "r-forge",
@@ -6983,6 +7312,20 @@
         "description": "Sur la butte, là où le vent souffle."
       },
       {
+        "x": 8,
+        "y": 12,
+        "terrain": "plaine",
+        "name": "Le terrain de la tannerie",
+        "description": "Près de la Porte Sud et de l’eau, loin des maisons : à cause de l’odeur."
+      },
+      {
+        "x": 12,
+        "y": 8,
+        "terrain": "plaine",
+        "name": "Le terrain du tailleur",
+        "description": "Une maison claire, avec de grandes fenêtres pour coudre."
+      },
+      {
         "x": 10,
         "y": 5,
         "terrain": "colline",
@@ -7394,6 +7737,51 @@
           }
         ],
         "item": "parchemin-plan-scierie"
+      },
+      {
+        "building": "tannerie",
+        "terrains": [],
+        "at": [
+          {
+            "x": 8,
+            "y": 12
+          }
+        ],
+        "costs": {
+          "buche": 40,
+          "planche": 20,
+          "pierre": 20
+        },
+        "onBuilt": [
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 40
+          }
+        ],
+        "item": "parchemin-plan-tannerie"
+      },
+      {
+        "building": "tailleur",
+        "terrains": [],
+        "at": [
+          {
+            "x": 12,
+            "y": 8
+          }
+        ],
+        "costs": {
+          "planche": 40,
+          "pierre": 20
+        },
+        "onBuilt": [
+          {
+            "type": "stat.add",
+            "stat": "xp",
+            "amount": 40
+          }
+        ],
+        "item": "parchemin-plan-tailleur"
       },
       {
         "building": "charpentier",
@@ -9775,11 +10163,16 @@
             "name": "Des chèvres sauvages",
             "emoji": "🐐",
             "chance": 18,
-            "text": "Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande.",
+            "text": "Un troupeau détale sur les rochers ; l’une d’elles s’est blessée. Tu rapportes de la viande et sa peau.",
             "actions": [
               {
                 "type": "item.give",
                 "item": "viande",
+                "qty": 1
+              },
+              {
+                "type": "item.give",
+                "item": "peau",
                 "qty": 1
               }
             ]
@@ -9909,6 +10302,11 @@
                 "type": "item.give",
                 "item": "viande",
                 "qty": 2
+              },
+              {
+                "type": "item.give",
+                "item": "peau",
+                "qty": 2
               }
             ],
             "when": {
@@ -9931,14 +10329,22 @@
             "name": "Un blizzard",
             "emoji": "🌨️",
             "chance": 18,
-            "text": "Le vent te plaque contre la roche ; tu attends qu’il passe, transi.",
-            "actions": [
-              {
-                "type": "stat.add",
-                "stat": "energie",
-                "amount": -12
-              }
-            ]
+            "text": "Le vent glacé hurle, mais ta cape te protège : tu passes sans t’arrêter.",
+            "actions": [],
+            "when": {
+              "type": "equipment",
+              "slot": "dos"
+            },
+            "otherwise": {
+              "text": "Le vent te plaque contre la roche ; tu attends qu’il passe, transi. Une cape de voyage t’aurait protégé.",
+              "actions": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -12
+                }
+              ]
+            }
           }
         ]
       },
@@ -10148,14 +10554,22 @@
             "name": "Des sangsues",
             "emoji": "🩸",
             "chance": 20,
-            "text": "Tu sors de l’eau couvert de sangsues. Beurk.",
-            "actions": [
-              {
-                "type": "stat.add",
-                "stat": "energie",
-                "amount": -10
-              }
-            ]
+            "text": "Tu traverses l’eau boueuse : tes bottes de cuir te protègent des sangsues.",
+            "actions": [],
+            "when": {
+              "type": "equipment",
+              "slot": "pieds"
+            },
+            "otherwise": {
+              "text": "Tu sors de l’eau couvert de sangsues. Beurk. Des bottes t’auraient protégé.",
+              "actions": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -10
+                }
+              ]
+            }
           },
           {
             "id": "feu-follet",
@@ -10488,11 +10902,16 @@
             "name": "Une biche",
             "emoji": "🦌",
             "chance": 16,
-            "text": "Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande.",
+            "text": "Une biche boiteuse se laisse approcher, puis s’écroule. Tu rapportes de la viande et sa peau.",
             "actions": [
               {
                 "type": "item.give",
                 "item": "viande",
+                "qty": 1
+              },
+              {
+                "type": "item.give",
+                "item": "peau",
                 "qty": 1
               }
             ]
@@ -10706,7 +11125,9 @@
             "parchemin-plan-mine": 2,
             "parchemin-plan-ferme": 4,
             "parchemin-plan-scierie": 1,
-            "parchemin-plan-charpentier": 1
+            "parchemin-plan-charpentier": 1,
+            "parchemin-plan-tannerie": 1,
+            "parchemin-plan-tailleur": 1
           },
           "targets": {
             "buche": 60,
@@ -10932,6 +11353,32 @@
               "effects": [],
               "takeaway": {
                 "item": "parchemin-plan-charpentier",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-tannerie",
+              "name": "Plan de la tannerie",
+              "emoji": "🟤",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-tannerie",
+              "price": 180,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-tannerie",
+                "surcharge": 0
+              }
+            },
+            {
+              "id": "parchemin-plan-tailleur",
+              "name": "Plan de l’atelier du tailleur",
+              "emoji": "🧵",
+              "category": "Plans",
+              "stockItem": "parchemin-plan-tailleur",
+              "price": 220,
+              "effects": [],
+              "takeaway": {
+                "item": "parchemin-plan-tailleur",
                 "surcharge": 0
               }
             },
@@ -12119,6 +12566,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -12515,6 +12964,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-sud",
@@ -12922,6 +13373,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -13330,6 +13783,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -13736,6 +14191,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -17034,6 +17491,8 @@
         "taverne",
         "forge",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -17887,6 +18346,1506 @@
         "taverne",
         "forge",
         "scierie",
+        "tannerie",
+        "tailleur",
+        "eglise",
+        "moulin",
+        "sortie-nord",
+        "sortie-sud",
+        "sortie-est",
+        "sortie-ouest"
+      ]
+    },
+    {
+      "id": "tannerie",
+      "name": "Tannerie",
+      "emoji": "🟤",
+      "accentColor": 7029286,
+      "entrance": {
+        "text": "Des peaux tendues sur des cadres, des cuves qui fument : ici, on fait le cuir.",
+        "button": "Entrer : Tannerie",
+        "buttonEmoji": "🟤"
+      },
+      "modules": [
+        {
+          "type": "activity",
+          "id": "travaux",
+          "name": "🟤 Travaux",
+          "activities": [
+            {
+              "id": "tanner",
+              "name": "Tanner des peaux",
+              "emoji": "🟤",
+              "description": "2 peaux + 2 herbes → 2 cuirs",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                },
+                {
+                  "type": "item.take",
+                  "item": "peau",
+                  "qty": 2
+                },
+                {
+                  "type": "item.take",
+                  "item": "herbes",
+                  "qty": 2
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "2 cuirs",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "cuir",
+                      "qty": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "lanieres",
+              "name": "Découper des lanières",
+              "emoji": "➰",
+              "description": "1 cuir → 4 lanières",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -2
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 3
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "4 lanières",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "laniere",
+                      "qty": 4
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "gants",
+              "name": "Coudre des gants",
+              "emoji": "🧤",
+              "description": "2 cuirs + 1 lanière",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -4
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 2
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 8
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "des gants de cuir",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "gants",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "bottes",
+              "name": "Coudre des bottes",
+              "emoji": "🥾",
+              "description": "3 cuirs + 2 lanières",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 2
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 10
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "des bottes de cuir",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "bottes",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sac",
+              "name": "Coudre un sac de cuir",
+              "emoji": "🎒",
+              "description": "4 cuirs + 4 lanières (tanneur niveau 2)",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -6
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 4
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 4
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 15
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "un sac de cuir (+30)",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "sac",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "jobLevel",
+                "job": "tanneur",
+                "op": "gte",
+                "value": 2
+              }
+            },
+            {
+              "id": "epais",
+              "name": "Faire du cuir épais",
+              "emoji": "🟫",
+              "description": "3 cuirs + 1 charbon de bois (tannerie niveau 2, tanneur niveau 3)",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -8
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "charbon",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "tanneur",
+                "xp": 15
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "1 cuir épais",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "cuir_epais",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "all",
+                "conditions": [
+                  {
+                    "type": "buildingLevel",
+                    "building": "tannerie",
+                    "op": "gte",
+                    "value": 2
+                  },
+                  {
+                    "type": "jobLevel",
+                    "job": "tanneur",
+                    "op": "gte",
+                    "value": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## 🟤 TANNERIE\n*Des peaux tendues sur des cadres, des cuves qui fument : ici, on fait le cuir.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                }
+              ],
+              "accent": 7029286
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "activity.board",
+                "activity": "travaux",
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "deplacer",
+          "name": "Se déplacer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "nav",
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "deplacer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 7029286
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 60,
+            "pierre": 40
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 150,
+            "pierre": 150,
+            "lingot": 5
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ],
+      "audio": {
+        "ambience": "ferme-calme",
+        "volume": 0.5
+      },
+      "links": [
+        "place",
+        "taverne",
+        "forge",
+        "scierie",
+        "charpentier",
+        "tailleur",
+        "eglise",
+        "moulin",
+        "sortie-nord",
+        "sortie-sud",
+        "sortie-est",
+        "sortie-ouest"
+      ]
+    },
+    {
+      "id": "tailleur",
+      "name": "Atelier du tailleur",
+      "emoji": "🧵",
+      "accentColor": 8014732,
+      "entrance": {
+        "text": "Le rouet ronronne, le métier à tisser claque : sacs et vêtements prennent forme.",
+        "button": "Entrer : Atelier du tailleur",
+        "buttonEmoji": "🧵"
+      },
+      "modules": [
+        {
+          "type": "activity",
+          "id": "travaux",
+          "name": "🧵 Travaux",
+          "activities": [
+            {
+              "id": "filer",
+              "name": "Filer le lin",
+              "emoji": "🧵",
+              "description": "4 lins → 2 fils",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -3
+                },
+                {
+                  "type": "item.take",
+                  "item": "lin",
+                  "qty": 4
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 3
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "2 fils",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "fil",
+                      "qty": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tisser",
+              "name": "Tisser de la toile",
+              "emoji": "🏳️",
+              "description": "4 fils → 1 toile de lin",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -4
+                },
+                {
+                  "type": "item.take",
+                  "item": "fil",
+                  "qty": 4
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "1 toile",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "toile",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "drap",
+              "name": "Fouler du drap de laine",
+              "emoji": "🧶",
+              "description": "4 laines → 1 drap de laine",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -4
+                },
+                {
+                  "type": "item.take",
+                  "item": "laine",
+                  "qty": 4
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 6
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "1 drap",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "drap",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "besace",
+              "name": "Coudre une besace",
+              "emoji": "👝",
+              "description": "2 toiles + 2 lanières",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                },
+                {
+                  "type": "item.take",
+                  "item": "toile",
+                  "qty": 2
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 2
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 10
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "une besace de toile (+15)",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "sac_toile",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "voyage",
+              "name": "Sac à dos du voyageur",
+              "emoji": "🎒",
+              "description": "6 cuirs + 3 toiles + 6 lanières (atelier niveau 2, tailleur niveau 4)",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -10
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir",
+                  "qty": 6
+                },
+                {
+                  "type": "item.take",
+                  "item": "toile",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 6
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 30
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "un sac à dos du voyageur (+50)",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "sac_voyage",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "all",
+                "conditions": [
+                  {
+                    "type": "buildingLevel",
+                    "building": "tailleur",
+                    "op": "gte",
+                    "value": 2
+                  },
+                  {
+                    "type": "jobLevel",
+                    "job": "tailleur",
+                    "op": "gte",
+                    "value": 4
+                  }
+                ]
+              }
+            },
+            {
+              "id": "expedition",
+              "name": "Grand sac à dos d’expédition",
+              "emoji": "🎒",
+              "description": "4 cuirs épais + 4 draps + 8 lanières + 1 lingot (atelier niveau 3, tailleur niveau 8)",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -15
+                },
+                {
+                  "type": "item.take",
+                  "item": "cuir_epais",
+                  "qty": 4
+                },
+                {
+                  "type": "item.take",
+                  "item": "drap",
+                  "qty": 4
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 8
+                },
+                {
+                  "type": "item.take",
+                  "item": "lingot",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 50
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "un grand sac à dos d’expédition (+80)",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "grand_sac",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "type": "all",
+                "conditions": [
+                  {
+                    "type": "buildingLevel",
+                    "building": "tailleur",
+                    "op": "gte",
+                    "value": 3
+                  },
+                  {
+                    "type": "jobLevel",
+                    "job": "tailleur",
+                    "op": "gte",
+                    "value": 8
+                  }
+                ]
+              }
+            },
+            {
+              "id": "cape",
+              "name": "Coudre une cape de voyage",
+              "emoji": "🧥",
+              "description": "3 draps + 1 lanière",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                },
+                {
+                  "type": "item.take",
+                  "item": "drap",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "laniere",
+                  "qty": 1
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 12
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "une cape de voyage",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "cape",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tunique",
+              "name": "Coudre une tunique matelassée",
+              "emoji": "👕",
+              "description": "3 toiles + 2 draps",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -6
+                },
+                {
+                  "type": "item.take",
+                  "item": "toile",
+                  "qty": 3
+                },
+                {
+                  "type": "item.take",
+                  "item": "drap",
+                  "qty": 2
+                }
+              ],
+              "job": {
+                "id": "tailleur",
+                "xp": 15
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "une tunique matelassée",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "tunique",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "trade",
+          "id": "echange",
+          "name": "Échange",
+          "emoji": "🤝",
+          "currency": "ecus",
+          "expireSec": 60,
+          "screen": "echange"
+        }
+      ],
+      "screens": [
+        {
+          "id": "accueil",
+          "name": "Accueil",
+          "blocks": [
+            {
+              "type": "container",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "## 🧵 ATELIER DU TAILLEUR\n*Le rouet ronronne, le métier à tisser claque : sacs et vêtements prennent forme.*"
+                },
+                {
+                  "type": "text",
+                  "text": "🏰 **Niveau {building.level}** · {building.levelName}\n💰 **Votre bourse :** {player.stat.ecus} écus · ⚡ **Endurance :** {player.stat.energie}/100\n🎒 **Sac :** {player.bag} · 👷 **Métier :** {player.job}"
+                }
+              ],
+              "accent": 8014732
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "activity.board",
+                "activity": "travaux",
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🔨 Améliorer",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ameliorer",
+          "name": "Améliorer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "building.upgrade",
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "ameliorer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "deplacer",
+          "name": "Se déplacer",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "nav",
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🎒 Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "deplacer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inventaire",
+          "name": "Mon inventaire",
+          "blocks": [
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.sheet",
+                "stats": [
+                  "ecus",
+                  "energie",
+                  "xp"
+                ],
+                "jobs": true,
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.consumables",
+                "title": "🎒 Mon inventaire",
+                "all": true,
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Retour",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "accueil"
+                    }
+                  }
+                },
+                {
+                  "label": "🤝 Échanger",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  },
+                  "style": "success"
+                },
+                {
+                  "label": "📚 Carnet de recettes",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                },
+                {
+                  "label": "🏠 Mes bâtiments",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  },
+                  "visibleIf": {
+                    "type": "lord"
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "proprietes",
+          "name": "Mes bâtiments",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "player.properties",
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "proprietes"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carnet",
+          "name": "Carnet de recettes",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "recipes.book",
+                "accent": 8014732
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "carnet"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echange",
+          "name": "Échange",
+          "blocks": [
+            {
+              "type": "notice"
+            },
+            {
+              "type": "widget",
+              "widget": {
+                "kind": "trade",
+                "trade": "echange"
+              }
+            },
+            {
+              "type": "buttons",
+              "buttons": [
+                {
+                  "label": "↩️ Mon inventaire",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "inventaire"
+                    }
+                  }
+                },
+                {
+                  "label": "🔄 Actualiser",
+                  "rule": {
+                    "onSuccess": {
+                      "goto": "echange"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "homeScreen": "accueil",
+      "levels": [
+        {
+          "name": "Agrandi",
+          "description": "Plus d’outils, plus de bras : les travaux vont plus vite et rapportent plus.",
+          "costs": {
+            "planche": 80,
+            "pierre": 40
+          },
+          "speed": 0.75,
+          "yield": 1.25
+        },
+        {
+          "name": "Renommé",
+          "description": "Le meilleur de la région : encore plus vite, encore plus.",
+          "costs": {
+            "planche": 200,
+            "pierre": 150,
+            "lingot": 10
+          },
+          "speed": 0.6,
+          "yield": 1.5
+        }
+      ],
+      "audio": {
+        "ambience": "place-calme",
+        "volume": 0.5
+      },
+      "links": [
+        "place",
+        "taverne",
+        "forge",
+        "scierie",
+        "charpentier",
+        "tannerie",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -18490,6 +20449,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "sortie-nord",
         "sortie-sud",
@@ -23195,6 +25156,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -32448,6 +34411,8 @@
         "taverne",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "eglise",
         "moulin",
         "sortie-nord",
@@ -33572,6 +35537,55 @@
                 }
               ],
               "lockedText": "Pas avant le début de la fête, ni pendant la tempête"
+            },
+            {
+              "id": "collets",
+              "name": "Poser des collets",
+              "emoji": "🪤",
+              "description": "Des peaux pour la tannerie",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                }
+              ],
+              "job": {
+                "id": "bucheron",
+                "xp": 5
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 70,
+                  "label": "2 peaux et de la viande",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "peau",
+                      "qty": 2
+                    },
+                    {
+                      "type": "item.give",
+                      "item": "viande",
+                      "qty": 1
+                    }
+                  ]
+                },
+                {
+                  "weight": 30,
+                  "label": "une peau",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "peau",
+                      "qty": 1
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -35543,6 +37557,39 @@
                 }
               ],
               "lockedText": "Pas avant le début de la fête, ni pendant la tempête"
+            },
+            {
+              "id": "lin",
+              "name": "Récolter le lin",
+              "emoji": "🌱",
+              "description": "Pour le fil et la toile du tailleur",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                }
+              ],
+              "job": {
+                "id": "fermier",
+                "xp": 5
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "4 lins",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "lin",
+                      "qty": 4
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -35986,6 +38033,39 @@
                 }
               ],
               "lockedText": "Pas avant le début de la fête, ni pendant la tempête"
+            },
+            {
+              "id": "tonte",
+              "name": "Tondre les moutons",
+              "emoji": "🐑",
+              "description": "Pour le drap du tailleur",
+              "durationSec": 20,
+              "cooldownSec": 0,
+              "costs": [
+                {
+                  "type": "stat.add",
+                  "stat": "energie",
+                  "amount": -5
+                }
+              ],
+              "job": {
+                "id": "fermier",
+                "xp": 5
+              },
+              "rolls": 1,
+              "results": [
+                {
+                  "weight": 1,
+                  "label": "4 laines",
+                  "actions": [
+                    {
+                      "type": "item.give",
+                      "item": "laine",
+                      "qty": 4
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -40460,6 +42540,8 @@
         "forge",
         "scierie",
         "charpentier",
+        "tannerie",
+        "tailleur",
         "moulin",
         "sortie-nord",
         "sortie-sud",

@@ -408,3 +408,24 @@ De plus, les annonces publiques de toutes les actions, y compris celles du Studi
 - **Salons texte des bâtiments** : ils sont visibles en même temps que leur salon vocal, en lecture seule. Il n'est plus nécessaire d'être dans le salon vocal pour voir le salon texte. On n'entre toujours dans le bâtiment qu'en étant dans le salon vocal. Pour les lieux visibles de près, le salon texte apparaît et disparaît avec le salon vocal. Les salons existants se remettent en ordre avec Discord & voix › « Créer les salons ».
 - **La Place n'est plus visible de partout** : comme tout autre lieu, on ne la voit que d'un lieu voisin (le village et ses portes). Depuis une forêt de l'Ouest, on ne voit que la Porte Ouest, ses voisins et les bâtiments construits là. En prêtant serment, le nouvel habitant voit tout de suite la Place et les salons du village. Sans serment, la Place reste ouverte à tous, puisqu'elle est alors la porte d'entrée du jeu.
 - **Les expéditions n'agrandissent pas la carte** (Louis) : la carte du Studio et celle du téléphone restent celles du Royaume (21 × 21 cases). Les terres parcourues en expédition restent gardées par le jeu, pour que chacun les retrouve, ainsi que leurs lieux et leurs réserves, mais elles ne s'affichent pas sur la carte. Un réglage générique, « Montrer les terres parcourues sur la carte » (`WildDef.showOnMap`, Studio › Terres sauvages), désactivé par défaut, permettrait de les montrer.
+
+## 16. Stocks dans le Studio ; sacs et vêtements (nuit du 6 au 7 décembre)
+
+**Gérer les stocks** :
+- **Le stock de départ** d'une réserve se règle dans Studio › Bâtiments › le bâtiment › module « Réserve » : stock de départ, objectifs, stock maximum. Il ne s'applique qu'à une réserve qui n'existe pas encore dans la partie, par exemple à la construction du bâtiment ou après une réinitialisation.
+- **Le stock en cours de partie** se règle dans Studio › En direct › le bâtiment › la réserve : ± sur chaque objet, « ＋ Ajouter un objet ». Il y a maintenant aussi un bouton **↺ Compléter jusqu'au stock de départ**, qui ajoute ce qui manque. C'est ce qu'il faut faire pour la réserve de la Place : elle existait déjà quand les plans y ont été ajoutés.
+- **Le colporteur** est un module de la Place : il vend ce qu'il y a dans la réserve de la Place. Ses prix se règlent dans Studio › Bâtiments › Place du village › module « Colporteur » ; son stock, comme celui de toute réserve.
+
+**L'arbre des sacs et des vêtements** :
+- **Matières** :
+  - lin et laine à la ferme (« Récolter le lin », « Tondre les moutons ») ;
+  - peaux à la maison forestière (« Poser des collets »), et en expédition (chèvres, biche, loups).
+- **Tannerie** (nouveau bâtiment du village, près de la Porte Sud ; plan chez le colporteur, 180 écus) : tanner les peaux (avec des herbes), découper des lanières, coudre gants, bottes et sac de cuir (+30), faire du cuir épais (tannerie niveau 2).
+- **Atelier du tailleur** (nouveau bâtiment du village ; plan chez le colporteur, 220 écus) :
+  - filer le lin, tisser la toile, fouler le drap de laine ;
+  - les sacs : besace de toile (+15), sac à dos du voyageur (+50 ; atelier niveau 2, tailleur niveau 4), grand sac à dos d'expédition (+80 ; atelier niveau 3, tailleur niveau 8) ;
+  - les vêtements : cape de voyage, tunique matelassée.
+- **Les vêtements servent en expédition** : la cape protège du blizzard (vers les Crocs), les bottes protègent des sangsues (marais salants). Chaque vêtement donne aussi +1 en défense. Comme pour les charrettes, seul le meilleur sac compte.
+- Deux nouveaux métiers, **tanneur** et **tailleur** ; deux quêtes du Royaume, « La tannerie » et « L'atelier du tailleur » ; quatre quêtes personnelles : tanner des peaux, coudre une besace, deux vêtements, un sac à dos du voyageur.
+
+Un test vérifie que chaque matière de l'arbre a une source dans le jeu.
