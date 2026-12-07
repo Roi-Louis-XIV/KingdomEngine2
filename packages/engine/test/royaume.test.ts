@@ -20,7 +20,11 @@ test('Royaume — exploration : monde valide ; la Place, les quatre sorties et l
   // Par salon vocal ; les salons d'expédition sont cachés (on y va en voyageant depuis une porte).
   assert.equal(w.map!.navigation, 'salons');
   for (const id of ['refuge', 'ponton', 'cabane', 'camp-oree']) assert.equal(w.buildings.find((b) => b.id === id)!.hidden, true, id);
-  assert.equal(w.map!.expeditions!.length, 8);
+  // Une petite cinquantaine d'expéditions, réparties entre les quatre portes.
+  assert.ok(w.map!.expeditions!.length >= 48, `${w.map!.expeditions!.length} expéditions`);
+  for (const hub of ['refuge', 'ponton', 'cabane', 'camp-oree']) assert.ok(w.map!.expeditions!.filter((x) => x.from === hub).length >= 10, hub);
+  // Au moins 500 quêtes.
+  assert.ok(w.quests!.quests.length >= 500, `${w.quests!.quests.length} quêtes`);
   assert.equal(w.map!.passages?.length ?? 0, 0, 'plus de passages secrets');
   for (const b of w.buildings.filter((x) => !fixed.has(x.id))) assert.equal(e.isUnbuilt(b.id), true, b.id);
   assert.deepEqual(w.buildings.filter((b) => b.repeatable).map((b) => b.id).sort(), ['camp', 'carriere', 'ferme', 'foret', 'mine', 'port']);
@@ -209,7 +213,7 @@ test('Royaume — gazette : récoltes et expéditions comptées (une fois), et l
   assert.match(text, /Le Royaume repart de zéro/);
   assert.match(text, /🧭 \*\*Explorateur du jour\*\* : Attila \(1 expédition\)/);
   assert.match(text, /🧺 \*\*Récolteur du jour\*\* : Nartox \(1 récolte\)/);
-  assert.match(text, /🗺️ \*\*Arpenteur du jour\*\* : Attila \(1 lieu parcouru/);
+  assert.match(text, /🗺️ \*\*Arpenteur du jour\*\* : Attila \(\d+ lieux? parcourus?/);
   assert.match(text, /2 habitants actifs/);
 });
 
@@ -285,8 +289,12 @@ test('Royaume — expédition Nord : voyager vers les montagnes, les exploration
   const x = new Player(engine, 'a', 'refuge', 'Alice');
   assert.match(x.text, /EXPÉDITION NORD/);
   assert.match(x.text, /Le campement des mineurs[\s\S]*🎯 Retrouver le campement[\s\S]*❌ Vivres : 2 à emporter/);
+  // Les expéditions de la porte sont dans un menu : on en choisit une pour voir ses conditions.
+  assert.ok(x.options(/expéditions : choisir/).length >= 10);
+  x.choose(/expéditions : choisir/, 'nord-crocs');
   assert.match(x.text, /Le filon des Crocs[\s\S]*❌ Niveau : 🏕️ Pionnier au moins[\s\S]*❌ ⚔️ Une arme[\s\S]*❌ 1 × 🔥 Torche/);
   assert.deepEqual(validateRendered(x.message), []);
+  x.choose(/expéditions : choisir/, 'nord-campement');
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 2 }]);
   x.refresh().click('Partir');
   assert.equal(engine.player('a')!.items.pain ?? 0, 0, 'les vivres sont emportés');

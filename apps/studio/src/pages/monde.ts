@@ -302,6 +302,8 @@ export function wildSection(w: WorldDef, m: MapDef, changed: Changed): HTMLEleme
               selectField('Littoral', wd.coast ?? '', terr('')[1], (v) => ((wd.coast = v || undefined), changed()), { allowEmpty: 'Aucun' }),
               selectField('Rivières', wd.river ?? '', terr('')[1], (v) => ((wd.river = v || undefined), changed()), { allowEmpty: 'Pas de rivière' }),
               field(wd, 'riverWidth', { label: 'Largeur des rivières (0–0,1)', type: 'number', min: 0, max: 0.1, step: 0.005 }, changed),
+              selectField('Gués (passages sur les rivières)', wd.ford ?? '', terr('')[1], (v) => ((wd.ford = v || undefined), changed()), { allowEmpty: 'Pas de gué' }),
+              field(wd, 'fordChance', { label: 'Part des tronçons de rivière avec un gué (%)', type: 'number', min: 0, max: 100 }, changed),
             ),
             h('h4', null, '🗻 Terrains selon le relief et l’humidité (le premier qui convient)'),
             h('p', { class: 'muted small' }, 'Relief et humidité vont de 0 à 1. Laisse une ligne sans limites à la fin : c’est le terrain par défaut. La tendance de chaque région (plus montagneuse, plus humide…) se règle dans les zones.'),

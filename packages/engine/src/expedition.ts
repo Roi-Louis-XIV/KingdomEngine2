@@ -148,8 +148,13 @@ export function handleExpedition(env: MapEnv, verb: string, arg: string, values:
       return { notice: departExpedition(ctx, arg || values[0] || '') };
     case 'return':
       return { notice: returnExpedition(ctx, env.random) };
+    case 'pick': {
+      const ui = env.ui('exp', () => ({ found: false, pick: '' }));
+      ui.pick = values[0] ?? arg;
+      return {};
+    }
     case 'found': {
-      const ui = env.ui('exp', () => ({ found: false }));
+      const ui = env.ui('exp', () => ({ found: false, pick: '' }));
       ui.found = !ui.found;
       return {};
     }
@@ -200,7 +205,7 @@ export function explorationChecks(ctx: Ctx, x: ExplorationDef): { lines: string[
   }
   return { lines, ok };
 }
-const SLOT_LABEL: Record<string, string> = { arme: '⚔️ Une arme', tir: '🏹 Une arme de tir', armure: '🛡️ Une armure', bouclier: '🛡️ Un bouclier', tete: '⛑️ Un casque' };
+const SLOT_LABEL: Record<string, string> = { arme: '⚔️ Une arme', tir: '🏹 Une arme de tir', armure: '🛡️ Une armure', bouclier: '🛡️ Un bouclier', tete: '⛑️ Un casque', dos: '🧥 Une cape', pieds: '🥾 Des bottes', mains: '🧤 Des gants' };
 
 function renderExplorations(env: MapEnv, accent?: number): RTopLevel[] {
   const { ctx } = env;
@@ -215,15 +220,39 @@ function renderExplorations(env: MapEnv, accent?: number): RTopLevel[] {
   }
   const head: RContainer = { type: 'container', accent, children: [text(['### 🧭 Préparer une expédition', ...equipmentLines(ctx)].join('\n'))] };
   out.push(head);
-  const box: RContainer = { type: 'container', accent, children: [] };
-  for (const x of list.slice(0, 6)) {
-    const c = explorationChecks(ctx, x);
-    if (box.children.length) box.children.push({ type: 'separator' });
+  // Un menu pour choisir parmi toutes les expéditions du salon (jusqu'à 25), puis le détail de celle choisie.
+  const ui = env.ui('exp', () => ({ found: false, pick: '' }));
+  const shown = list.slice(0, 25);
+  const state = (x: ExplorationDef) => {
     const done = !!x.destination && !!pm.once?.includes(`exp:${x.id}`);
-    box.children.push({ type: 'section', texts: [text([`**${x.emoji ?? '🧭'} ${x.name}**${done ? ' · 🏁 déjà accomplie' : ''}${x.description ? `\n*${x.description}*` : ''}${x.objective ? `\n🎯 ${x.objective}` : ''}`, ...c.lines].join('\n').slice(0, 1500))], accessory: button(env.id('explore', x.id), c.ok ? 'Partir' : 'Pas encore', c.ok ? 'success' : 'secondary', x.emoji ?? '🧭', !c.ok) });
-  }
-  out.push(box);
-  const ui = env.ui('exp', () => ({ found: false }));
+    const ok = explorationChecks(ctx, x).ok;
+    return { done, ok };
+  };
+  const chosen = shown.find((x) => x.id === ui.pick) ?? shown.find((x) => state(x).ok && !state(x).done) ?? shown[0]!;
+  const c = explorationChecks(ctx, chosen);
+  const done = state(chosen).done;
+  const lvl = (x: ExplorationDef) => (x.minLevel && x.minLevel > 1 ? `niveau ${x.minLevel}` : 'débutant');
+  out.push({
+    type: 'row',
+    items: [
+      {
+        type: 'select',
+        customId: env.id('pick'),
+        placeholder: `🗺️ ${list.length} expédition${list.length > 1 ? 's' : ''} : choisir…`,
+        options: shown.map((x) => {
+          const st = state(x);
+          return { value: x.id, label: `${st.done ? '🏁' : st.ok ? '✅' : '🔒'} ${x.name}`.slice(0, 100), description: `${lvl(x)}${x.objective ? ` · ${x.objective}` : ''}`.slice(0, 100), emoji: x.emoji ?? '🧭', default: x.id === chosen.id };
+        }),
+      },
+    ],
+  });
+  out.push({
+    type: 'container',
+    accent,
+    children: [
+      { type: 'section', texts: [text([`**${chosen.emoji ?? '🧭'} ${chosen.name}**${done ? ' · 🏁 déjà accomplie' : ''}${chosen.description ? `\n*${chosen.description}*` : ''}${chosen.objective ? `\n🎯 ${chosen.objective}` : ''}`, ...c.lines].join('\n').slice(0, 1800))], accessory: button(env.id('explore', chosen.id), c.ok ? 'Partir' : 'Pas encore', c.ok ? 'success' : 'secondary', chosen.emoji ?? '🧭', !c.ok) },
+    ],
+  });
   if (ui.found) out.push({ type: 'container', accent, children: [text(discoveries(ctx).join('\n').slice(0, 3000))] });
   out.push({ type: 'row', items: [button(env.id('found'), ui.found ? 'Cacher mes découvertes' : 'Mes découvertes', 'secondary', '📜')] });
   return out;

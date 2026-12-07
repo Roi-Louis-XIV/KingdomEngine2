@@ -865,7 +865,7 @@ export function validateWorld(w: WorldDef): Issue[] {
     }
     if (m.wild) {
       const ww = m.wild;
-      for (const id of [ww.sea, ww.coast, ww.river]) if (id && !terrains.has(id)) err('Carte › terres sauvages', `terrain inconnu : ${id}`);
+      for (const id of [ww.sea, ww.coast, ww.river, ww.ford]) if (id && !terrains.has(id)) err('Carte › terres sauvages', `terrain inconnu : ${id}`);
       if (!ww.biomes.length) err('Carte › terres sauvages', 'aucune règle de terrain');
       for (const b of ww.biomes) if (!terrains.has(b.terrain)) err('Carte › terres sauvages', `terrain inconnu : ${b.terrain}`);
       if (!ww.biomes.some((b) => !b.elevation && !b.moisture)) warn('Carte › terres sauvages', 'aucune règle « par défaut » (sans relief ni humidité) : le premier terrain franchissable servira');

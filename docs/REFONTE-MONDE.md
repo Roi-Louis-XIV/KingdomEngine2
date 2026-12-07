@@ -430,3 +430,39 @@ De plus, les annonces publiques de toutes les actions, y compris celles du Studi
 
 Un test vérifie que chaque matière de l'arbre a une source dans le jeu.
 - **Récoltes sans délai** (7 décembre) : il n'y a plus de délai entre deux récoltes (forêts, carrières, plaines, bords d'eau, lieux lointains). On récolte pendant la durée de la récolte, puis on peut recommencer tout de suite. La fouille d'une case en expédition garde son délai. Chaque récolte coûte toujours de l'endurance. Le délai se règle par point de collecte (Studio › Carte › Points de collecte › récolte, « délai »).
+
+## 17. 52 expéditions et 586 quêtes (7 décembre)
+
+Louis a demandé « une petite cinquantaine d'expéditions et au moins 500 quêtes, pour faire vivre le jeu même sans lore ».
+
+**Expéditions** : 52 au total, 13 par porte. Ce sont les 8 premières plus 44 nouvelles.
+- **Thèmes par porte** :
+  - Nord, montagnes : cairn, source chaude, tour de guet, lac gelé, monastère, mine effondrée, sommet du Géant…
+  - Sud, mer : phare éteint, village déserté, crique des contrebandiers, grotte marine, épave du galion, lagune…
+  - Est, collines : relais, vignes, champ de bataille, tour du mage, arènes, mine d'or, cité oubliée…
+  - Ouest, forêts : clairière des fées, cercle de pierres, if sacré, hutte de la sorcière, pont des trolls, cœur de la forêt…
+- **Emplacement des buts** : ils sont posés sur des cases atteignables à pied. L'outil `scripts/content/royaume-sites.ts` les calcule et les écrit dans `royaume-sites.json`. La marche va de 4 à 42 pas.
+- **Ce qui suit la distance** : le niveau demandé (1 à 4), les vivres (2 à 6), l'endurance, l'XP et les écus à l'arrivée.
+- **Ce qui suit le thème** :
+  - l'équipement demandé (arme, cape, bottes) et les objets à emporter (torche, corde) ;
+  - la réserve commune du but : les plans rares sont dans les expéditions lointaines.
+- **Rencontres** : elles viennent d'un répertoire commun de 26 (`royaume-expeditions.mjs`), avec les mêmes identifiants partout. Certaines dépendent de l'équipement :
+  - avec une arme : loups, pillards, sanglier, ours, brigands ;
+  - avec une cape : blizzard, nuit glaciale ;
+  - avec des bottes : sangsues, serpent.
+- **Choisir une expédition** : le salon d'expédition propose maintenant un menu « N expéditions : choisir… », jusqu'à 25 par salon. L'expédition choisie s'affiche dessous, avec ses conditions et le bouton Partir.
+- **Gués** (générique, `WildDef.ford` / `fordChance`, Studio › Terres sauvages) : une rivière des terres sauvages peut avoir des gués, un par bloc de 7 × 7 cases selon la probabilité réglée. Le Royaume en met 45 %, car l'Ouest était fermé par une rivière à 9 cases de la porte.
+
+**Quêtes** : 586 au total, 64 écrites à la main et 522 générées (`scripts/content/royaume-quests.mjs`) à partir de ce que le monde contient :
+- récolter dans chaque lieu de récolte, en trois paliers ;
+- les travaux de chaque bâtiment, en trois paliers. Ces quêtes ne sont proposées que si le bâtiment est construit, avec le même métier ou la même recette que le travail. Les travaux qui dépendent du niveau d'un bâtiment ou du scénario de la bêta n'ont pas de quête.
+- chaque expédition : proposée à partir du niveau qu'elle demande ;
+- l'ensemble des expéditions d'une porte, et toutes les expéditions ;
+- les rencontres : les rencontres « gagnées » demandent le bon équipement ;
+- les fouilles par terrain, les terres inconnues, la découverte de chaque lieu lointain ;
+- la vie du village : commandes, annonces, échoppe, échanges, chantiers, améliorations, taverne, dés, repas, lectures ;
+- le tour de chaque région et les « journées » (trois lieux d'une même région).
+
+Les récompenses sont celles de leur difficulté (Studio › Quêtes). Un test vérifie qu'il y a au moins 48 expéditions et 500 quêtes, et que chaque quête vise quelque chose qui existe.
+
+**Mise en ligne** : Studio › « Reprendre le modèle », puis « Publier ».

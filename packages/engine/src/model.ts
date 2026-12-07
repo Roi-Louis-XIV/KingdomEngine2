@@ -486,6 +486,12 @@ export interface WildDef {
   /** Rivières : terrain `river`, sur une largeur 0–0.1 (défaut 0.03). */
   river?: Id;
   riverWidth?: number;
+  /**
+   * Gués : sur certains tronçons de rivière (par carrés de 7 × 7 cases), le terrain `ford` (franchissable) remplace
+   * la rivière. `fordChance` : part des tronçons (0–100, défaut 0 : pas de gué).
+   */
+  ford?: Id;
+  fordChance?: number;
   /** Terrains selon le relief et l'humidité (0–1) : le premier qui convient. */
   biomes: { terrain: Id; elevation?: [number, number]; moisture?: [number, number] }[];
   /** Points de collecte que l'on peut découvrir dans les terres générées. */

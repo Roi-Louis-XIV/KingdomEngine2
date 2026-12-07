@@ -1,0 +1,334 @@
+{
+ "nord": {
+  "start": {
+   "x": 10,
+   "y": -1
+  },
+  "sites": [
+   {
+    "x": 8,
+    "y": -3,
+    "d": 4,
+    "terrain": "foret"
+   },
+   {
+    "x": 12,
+    "y": -5,
+    "d": 6,
+    "terrain": "gue"
+   },
+   {
+    "x": 6,
+    "y": -6,
+    "d": 9,
+    "terrain": "colline"
+   },
+   {
+    "x": 11,
+    "y": -11,
+    "d": 11,
+    "terrain": "colline"
+   },
+   {
+    "x": 2,
+    "y": -5,
+    "d": 12,
+    "terrain": "colline"
+   },
+   {
+    "x": 15,
+    "y": -10,
+    "d": 14,
+    "terrain": "colline"
+   },
+   {
+    "x": 7,
+    "y": -15,
+    "d": 17,
+    "terrain": "plaine"
+   },
+   {
+    "x": 19,
+    "y": -8,
+    "d": 20,
+    "terrain": "colline"
+   },
+   {
+    "x": 7,
+    "y": -22,
+    "d": 24,
+    "terrain": "colline"
+   },
+   {
+    "x": 19,
+    "y": -18,
+    "d": 26,
+    "terrain": "colline"
+   },
+   {
+    "x": 0,
+    "y": -23,
+    "d": 32,
+    "terrain": "colline"
+   },
+   {
+    "x": 11,
+    "y": -30,
+    "d": 34,
+    "terrain": "colline"
+   },
+   {
+    "x": -6,
+    "y": -26,
+    "d": 41,
+    "terrain": "plaine"
+   }
+  ]
+ },
+ "sud": {
+  "start": {
+   "x": 10,
+   "y": 21
+  },
+  "sites": [
+   {
+    "x": 7,
+    "y": 23,
+    "d": 5,
+    "terrain": "prairie"
+   },
+   {
+    "x": 10,
+    "y": 27,
+    "d": 6,
+    "terrain": "prairie"
+   },
+   {
+    "x": 10,
+    "y": 32,
+    "d": 11,
+    "terrain": "prairie"
+   },
+   {
+    "x": 5,
+    "y": 29,
+    "d": 13,
+    "terrain": "foret"
+   },
+   {
+    "x": 15,
+    "y": 32,
+    "d": 16,
+    "terrain": "plaine"
+   },
+   {
+    "x": 7,
+    "y": 35,
+    "d": 17,
+    "terrain": "foret"
+   },
+   {
+    "x": 14,
+    "y": 39,
+    "d": 22,
+    "terrain": "foret"
+   },
+   {
+    "x": 1,
+    "y": 37,
+    "d": 25,
+    "terrain": "berge"
+   },
+   {
+    "x": 12,
+    "y": 45,
+    "d": 26,
+    "terrain": "foret"
+   },
+   {
+    "x": -5,
+    "y": 28,
+    "d": 30,
+    "terrain": "foret"
+   },
+   {
+    "x": 18,
+    "y": 49,
+    "d": 36,
+    "terrain": "berge"
+   },
+   {
+    "x": 0,
+    "y": 53,
+    "d": 42,
+    "terrain": "foret"
+   }
+  ]
+ },
+ "est": {
+  "start": {
+   "x": 21,
+   "y": 10
+  },
+  "sites": [
+   {
+    "x": 25,
+    "y": 11,
+    "d": 5,
+    "terrain": "colline"
+   },
+   {
+    "x": 22,
+    "y": 16,
+    "d": 7,
+    "terrain": "plaine"
+   },
+   {
+    "x": 29,
+    "y": 13,
+    "d": 11,
+    "terrain": "plaine"
+   },
+   {
+    "x": 27,
+    "y": 16,
+    "d": 12,
+    "terrain": "prairie"
+   },
+   {
+    "x": 32,
+    "y": 15,
+    "d": 16,
+    "terrain": "foret"
+   },
+   {
+    "x": 37,
+    "y": 10,
+    "d": 18,
+    "terrain": "colline"
+   },
+   {
+    "x": 29,
+    "y": 22,
+    "d": 20,
+    "terrain": "gue"
+   },
+   {
+    "x": 40,
+    "y": 13,
+    "d": 24,
+    "terrain": "foret"
+   },
+   {
+    "x": 32,
+    "y": 26,
+    "d": 27,
+    "terrain": "gue"
+   },
+   {
+    "x": 42,
+    "y": 2,
+    "d": 31,
+    "terrain": "colline"
+   },
+   {
+    "x": 49,
+    "y": 11,
+    "d": 35,
+    "terrain": "plaine"
+   },
+   {
+    "x": 32,
+    "y": -5,
+    "d": 40,
+    "terrain": "colline"
+   }
+  ]
+ },
+ "ouest": {
+  "start": {
+   "x": -1,
+   "y": 10
+  },
+  "sites": [
+   {
+    "x": -4,
+    "y": 8,
+    "d": 5,
+    "terrain": "foret"
+   },
+   {
+    "x": -3,
+    "y": 15,
+    "d": 7,
+    "terrain": "foret"
+   },
+   {
+    "x": -3,
+    "y": 4,
+    "d": 8,
+    "terrain": "colline"
+   },
+   {
+    "x": -7,
+    "y": 13,
+    "d": 11,
+    "terrain": "foret"
+   },
+   {
+    "x": -5,
+    "y": 1,
+    "d": 13,
+    "terrain": "colline"
+   },
+   {
+    "x": -8,
+    "y": 17,
+    "d": 14,
+    "terrain": "plaine"
+   },
+   {
+    "x": -7,
+    "y": -3,
+    "d": 19,
+    "terrain": "colline"
+   },
+   {
+    "x": -12,
+    "y": 20,
+    "d": 21,
+    "terrain": "plaine"
+   },
+   {
+    "x": -12,
+    "y": 0,
+    "d": 23,
+    "terrain": "plaine"
+   },
+   {
+    "x": -13,
+    "y": 25,
+    "d": 27,
+    "terrain": "berge"
+   },
+   {
+    "x": -20,
+    "y": -3,
+    "d": 32,
+    "terrain": "colline"
+   },
+   {
+    "x": -18,
+    "y": 5,
+    "d": 34,
+    "terrain": "colline"
+   },
+   {
+    "x": -23,
+    "y": -8,
+    "d": 40,
+    "terrain": "colline"
+   }
+  ]
+ }
+}

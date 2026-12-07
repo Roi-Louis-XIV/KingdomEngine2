@@ -109,7 +109,11 @@ export function wildTerrain(m: MapDef, x: number, y: number): TerrainDef {
   const sea = w.seaLevel ?? 0.28;
   if (e < sea && byId(w.sea)) return byId(w.sea)!;
   if (e < sea + 0.05 && byId(w.coast)) return byId(w.coast)!;
-  if (byId(w.river) && Math.abs(river - 0.5) < (w.riverWidth ?? 0.03) && e < 0.8) return byId(w.river)!;
+  if (byId(w.river) && Math.abs(river - 0.5) < (w.riverWidth ?? 0.03) && e < 0.8) {
+    // Un gué par endroits : tout le tronçon (carré de 7 × 7) devient franchissable, d'une rive à l'autre.
+    if (byId(w.ford) && hash(`${m.seed}|ford|${Math.floor(x / 7)}|${Math.floor(y / 7)}`) * 100 < (w.fordChance ?? 0)) return byId(w.ford)!;
+    return byId(w.river)!;
+  }
   for (const b of w.biomes) {
     const [e0, e1] = b.elevation ?? [0, 1];
     const [m0, m1] = b.moisture ?? [0, 1];

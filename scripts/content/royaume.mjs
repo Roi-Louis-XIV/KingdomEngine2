@@ -8,6 +8,8 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { moreExpeditions } from './royaume-expeditions.mjs';
+import { moreQuests } from './royaume-quests.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../content/royaume-exploration/world.json');
 
@@ -446,6 +448,9 @@ const wild = {
   coast: 'berge',
   river: 'riviere',
   riverWidth: 0.025,
+  // Des gués par endroits (7 décembre) : sinon la rivière fermait les terres de l'Ouest à 9 cases de la porte.
+  ford: 'gue',
+  fordChance: 45,
   biomes: [
     { terrain: 'montagne', elevation: [0.8, 1] },
     { terrain: 'colline', elevation: [0.62, 0.8] },
@@ -1354,14 +1359,14 @@ const world = {
     costs: [energy(o.energy ?? 10)],
     provisions: { items: VIVRES, qty: o.vivres ?? 2 },
     ...(o.level ? { minLevel: o.level } : {}),
-    ...(o.arme ? { equipment: ['arme'] } : {}),
+    ...(o.arme || o.equipment?.length ? { equipment: [...(o.arme ? ['arme'] : []), ...(o.equipment ?? [])] } : {}),
     ...(o.items ? { items: o.items } : {}),
     encounters: o.encounters ?? [],
   });
   const shared = (x) => {
     // Le but d'une expédition : XP et écus pour chacun (la première fois) ; les objets, dans une réserve commune.
     const d = x.destination;
-    d.stock = [...(d.actions ?? []).filter((a) => a.type === 'item.give').map((a) => loot(a.item, 100, a.qty, a.qty)), ...(d.loot ?? [])];
+    d.stock = [...(d.stock ?? []), ...(d.actions ?? []).filter((a) => a.type === 'item.give').map((a) => loot(a.item, 100, a.qty, a.qty)), ...(d.loot ?? [])];
     d.actions = (d.actions ?? []).filter((a) => a.type !== 'item.give');
     delete d.loot;
     return x;
@@ -1422,6 +1427,10 @@ const world = {
       ] }),
   ];
   world.map.expeditions.forEach(shared);
+  // Une petite cinquantaine d'expéditions (Louis, 7 décembre) : les autres, sur les emplacements calculés par
+  // royaume-sites.ts (cases atteignables à pied au-delà de chaque porte).
+  const SITES = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'royaume-sites.json'), 'utf8'));
+  world.map.expeditions.push(...moreExpeditions(SITES, world.map.expeditions.map((x) => x.destination), { exp, give, xp, stat, energy, loot }).map(shared));
 }
 
 // Métiers (Louis, 6 décembre) : la montée était bien trop rapide (Attila, bûcheron niveau maximum en 3 h de jeu).
@@ -1452,6 +1461,10 @@ for (const t of world.map.terrains) {
 // Récoltes sans délai entre deux (Louis, 7 décembre : attendre 20 s de récolte puis encore 20 s, c'était trop). On
 // récolte, puis on peut recommencer tout de suite ; la fouille d'une case en expédition garde son délai.
 for (const s of [...world.map.spots, ...world.map.wild.spots]) if (s.gather) s.gather.cooldownSec = 0;
+
+// Au moins 500 quêtes (Louis, 7 décembre), tirées de ce que le monde contient : de quoi faire vivre le jeu en
+// attendant les quêtes de lore.
+world.quests.quests.push(...moreQuests(world, world.quests.quests));
 
 if (RAPIDE) {
   // Trajet : 5 s par case ; exploration : 15 s, donc 20 s pour une case voisine. Fouille, délai et travaux : 20 s.

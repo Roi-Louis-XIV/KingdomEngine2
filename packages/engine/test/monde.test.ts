@@ -354,9 +354,13 @@ test('par salon vocal : voyager vers les montagnes mène au salon d’expéditio
   assert.equal(engine.placeOf('a'), 'refuge');
   const x = new Player(engine, 'a', 'refuge', 'Alice');
   assert.match(x.text, /Préparer une expédition/);
+  // Un menu liste toutes les expéditions du salon ; le détail montre celle choisie.
+  assert.deepEqual(x.options(/expéditions : choisir/).map((o) => o.label), ['🔒 Les contreforts', '🔒 Les cimes']);
   assert.match(x.text, /Les contreforts[\s\S]*❌ Vivres : 2 à emporter \(tu en as 0/);
+  x.choose(/expéditions : choisir/, 'cimes');
   assert.match(x.text, /Les cimes[\s\S]*❌ Niveau : 🧭 Éclaireur au moins \(toi : 🥾 Vagabond\)[\s\S]*❌ ⚔️ Une arme/);
-  assert.deepEqual(x.buttons.filter((b) => /Partir|Pas encore/.test(b)), ['Pas encore', 'Pas encore']);
+  assert.deepEqual(x.buttons.filter((b) => /Partir|Pas encore/.test(b)), ['Pas encore']);
+  x.choose(/expéditions : choisir/, 'contreforts');
   engine.adminApply('a', undefined, [{ type: 'item.give', item: 'pain', qty: 3 }]);
   x.refresh().click('Partir');
   assert.equal(engine.player('a')!.items.pain, 1, 'deux vivres emportés');
