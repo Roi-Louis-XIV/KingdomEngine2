@@ -446,7 +446,7 @@ Louis a demandé « une petite cinquantaine d'expéditions et au moins 500 quêt
 - **Ce qui suit le thème** :
   - l'équipement demandé (arme, cape, bottes) et les objets à emporter (torche, corde) ;
   - la réserve commune du but : les plans rares sont dans les expéditions lointaines.
-- **Rencontres** : elles viennent d'un répertoire commun de 26 (`royaume-expeditions.mjs`), avec les mêmes identifiants partout. Certaines dépendent de l'équipement :
+- **Rencontres** : elles viennent d'un répertoire commun de 27 (`royaume-expeditions.mjs`), avec les mêmes identifiants partout. Certaines dépendent de l'équipement :
   - avec une arme : loups, pillards, sanglier, ours, brigands ;
   - avec une cape : blizzard, nuit glaciale ;
   - avec des bottes : sangsues, serpent.
