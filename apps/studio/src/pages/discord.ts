@@ -217,7 +217,7 @@ export async function discordPage(main: HTMLElement) {
 
 /** Gazette : aperçu de la prochaine édition (monde en ligne) et publication immédiate. */
 export async function drawGazette(box: HTMLElement, serverId: string, compact = false) {
-  let g: { text: string; hour: number; enabled: boolean; published: boolean; lastAt?: number; channel?: string | null };
+  let g: { text: string; hour: number; minute?: number; enabled: boolean; published: boolean; lastAt?: number; channel?: string | null };
   try {
     g = await get(`/api/servers/${serverId}/gazette`);
   } catch (e) {
@@ -232,7 +232,7 @@ export async function drawGazette(box: HTMLElement, serverId: string, compact = 
   clear(
     box,
     h('h2', null, '📰 Gazette du Royaume'),
-    h('p', { class: 'muted' }, `Publiée chaque jour vers ${g.hour} h dans le salon de la gazette${g.channel ? '' : ' (créé à la première édition)'}.${g.lastAt ? ` Dernière édition ${ago(g.lastAt)}.` : ''}`),
+    h('p', { class: 'muted' }, `Publiée chaque jour vers ${g.hour} h${g.minute ? ` ${String(g.minute).padStart(2, '0')}` : ''} dans le salon de la gazette${g.channel ? '' : ' (créé à la première édition)'}.${g.lastAt ? ` Dernière édition ${ago(g.lastAt)}.` : ''}`),
     compact ? null : h('details', null, h('summary', null, 'Aperçu de la prochaine édition'), preview),
     can('manager')
       ? h(

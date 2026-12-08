@@ -639,8 +639,8 @@ export class Engine {
   }
 
   /** Aperçu de la prochaine édition de la gazette (rien n'est publié). */
-  gazettePreview(): { text: string; hour: number; enabled: boolean; lastAt?: number } {
-    return { text: composeGazette(this.world, this.state, this.now(), this.tz, true) ?? '', hour: this.world.gazette?.hour ?? 20, enabled: !!this.world.gazette && this.world.gazette.enabled !== false, lastAt: this.state.gazette?.lastAt };
+  gazettePreview(): { text: string; hour: number; minute: number; enabled: boolean; lastAt?: number } {
+    return { text: composeGazette(this.world, this.state, this.now(), this.tz, true) ?? '', hour: this.world.gazette?.hour ?? 20, minute: this.world.gazette?.minute ?? 0, enabled: !!this.world.gazette && this.world.gazette.enabled !== false, lastAt: this.state.gazette?.lastAt };
   }
 
   /** Publie l'édition tout de suite (et repart de zéro pour la suivante). */

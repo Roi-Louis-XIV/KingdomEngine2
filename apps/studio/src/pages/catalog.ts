@@ -520,6 +520,7 @@ function gazetteSettings(w: WorldDef, changed: () => void): HTMLElement {
               'div',
               { class: 'row-fields' },
               field(g as Record<string, unknown>, 'hour', { label: 'Heure de publication (0 à 23)', type: 'number', min: 0, max: 23 }, changed),
+              field(g as Record<string, unknown>, 'minute', { label: 'Minute (0 à 59)', type: 'number', min: 0, max: 59 }, changed),
               field(g as Record<string, unknown>, 'title', { label: 'Titre (défaut « 📰 La Gazette du Royaume »)' }, changed),
               field(g as Record<string, unknown>, 'channel', { label: 'Nom du salon (défaut la-gazette-du-royaume)' }, changed),
             ),

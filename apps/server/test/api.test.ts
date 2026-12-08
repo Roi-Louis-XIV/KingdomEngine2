@@ -469,7 +469,8 @@ test('vie du Royaume : commandes postées et retirées à la main, seigneur, gaz
   // Gazette : aperçu, publication immédiate, journal.
   const g = await admin2.get(`/api/servers/${id}/gazette`);
   assert.equal(g.data.enabled, true);
-  assert.equal(g.data.hour, 20);
+  assert.equal(g.data.hour, 19);
+  assert.equal(g.data.minute, 30);
   assert.match(g.data.text, /La Gazette du Royaume/);
   const p = await admin2.post(`/api/servers/${id}/gazette/publish`, {});
   assert.equal(p.data.summary, 'Gazette publiée.');

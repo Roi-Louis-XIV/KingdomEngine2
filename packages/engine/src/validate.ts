@@ -388,6 +388,8 @@ export function validateWorld(w: WorldDef): Issue[] {
   if (w.gazette) {
     const h = w.gazette.hour;
     if (h !== undefined && !(Number.isInteger(h) && h >= 0 && h <= 23)) err('Gazette', 'heure de publication de 0 à 23');
+    const mi = w.gazette.minute;
+    if (mi !== undefined && !(Number.isInteger(mi) && mi >= 0 && mi <= 59)) err('Gazette', 'minute de publication de 0 à 59');
     if (w.gazette.channel !== undefined && !/^[a-z0-9-]{2,90}$/.test(w.gazette.channel)) err('Gazette', 'nom de salon : minuscules, chiffres et tirets');
   }
   for (const i of w.items) if (i.bulk !== undefined && i.bulk < 0) err(`Objet ${i.id}`, 'encombrement négatif');

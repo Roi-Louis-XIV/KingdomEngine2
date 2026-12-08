@@ -466,3 +466,11 @@ Louis a demandé « une petite cinquantaine d'expéditions et au moins 500 quêt
 Les récompenses sont celles de leur difficulté (Studio › Quêtes). Un test vérifie qu'il y a au moins 48 expéditions et 500 quêtes, et que chaque quête vise quelque chose qui existe.
 
 **Mise en ligne** : Studio › « Reprendre le modèle », puis « Publier ».
+
+## 18. La gazette paraît à 19 h 30 (8 décembre)
+
+À la demande de Louis, la gazette du Royaume paraît maintenant chaque soir à **19 h 30** (heure de Paris), au lieu de 20 h. Le texte de fin de la gazette donne la nouvelle heure.
+
+Nouveau réglage générique : la gazette a maintenant une **minute de publication** (`GazetteDef.minute`), en plus de l'heure. Les deux se règlent dans Studio › Catalogue › Règles du monde › Gazette, et Discord & voix affiche « vers 19 h 30 ».
+
+**Mise en ligne** : Studio › « Reprendre le modèle », puis « Publier ».

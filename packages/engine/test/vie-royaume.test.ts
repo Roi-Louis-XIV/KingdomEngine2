@@ -340,6 +340,30 @@ test('gazette : nouvelles et habitants à l’honneur, publiée une fois par jou
   assert.match((now[0] as { text: string }).text, /Journée calme/);
 });
 
+test('gazette : heure et minute de publication (19 h 30)', () => {
+  const w = world();
+  w.gazette = { ...w.gazette, hour: 19, minute: 30 };
+  assert.deepEqual(validateWorld(w).filter((i) => i.level === 'error'), []);
+  const clock = new Clock();
+  const engine = new Engine(w, undefined, { now: clock.now, random: seeded() });
+  engine.tick();
+  // Une commande remplie : la journée n'est pas calme.
+  engine.adminApply('a', undefined, [{ type: 'item.give', item: 'buche', qty: 10 }]);
+  const a = new Player(engine, 'a', 'scierie', 'Alice');
+  engine.interact('a', a.selectId(/Accepter une commande/), [a.options(/Accepter une commande/).find((o) => /Bûche/.test(o.label))!.value]);
+  engine.interact('a', a.refresh().buttonId(/Livrer 10/));
+  assert.equal(engine.gazettePreview().minute, 30);
+  // 13 h → 19 h 20 à Paris : pas encore.
+  clock.advance(6 * 3600 + 20 * 60);
+  assert.equal(engine.tick().filter((e) => e.type === 'gazette').length, 0);
+  // 19 h 31 : l'édition sort.
+  clock.advance(11 * 60);
+  assert.equal(engine.tick().filter((e) => e.type === 'gazette').length, 1);
+  // Une minute hors bornes est refusée.
+  w.gazette.minute = 75;
+  assert.ok(validateWorld(w).some((i) => i.level === 'error' && /minute/.test(i.message)));
+});
+
 test('quêtes : tirage sans remise, chaque quête finit par être proposée avant qu’une autre revienne', () => {
   const w = world();
   w.quests = {

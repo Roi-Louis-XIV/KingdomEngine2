@@ -1243,6 +1243,8 @@ export interface GazetteDef {
   enabled?: boolean;
   /** Heure de publication, de 0 à 23 (défaut 20), dans le fuseau du monde. */
   hour?: number;
+  /** Minute de publication, de 0 à 59 (défaut 0) : `hour: 19, minute: 30` = 19 h 30. */
+  minute?: number;
   /** Titre (défaut « 📰 La Gazette du Royaume »). */
   title?: string;
   /** Texte d'ouverture et de fin ({date} = date du jour). */

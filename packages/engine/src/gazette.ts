@@ -131,7 +131,8 @@ export function tickGazette(world: WorldDef, state: WorldState, now: number, tz:
   const g = gz(state, now);
   const today = dayKey(now, tz);
   if (!force) {
-    if (g.lastDay === today || zoned(now, tz).h < (world.gazette?.hour ?? 20)) return null;
+    const z = zoned(now, tz);
+    if (g.lastDay === today || z.h * 60 + z.mi < (world.gazette?.hour ?? 20) * 60 + (world.gazette?.minute ?? 0)) return null;
   }
   const text = composeGazette(world, state, now, tz, force);
   state.gazette = { since: now, lastDay: force ? g.lastDay : today, lastAt: text ? now : g.lastAt, news: [], acts: {}, names: { ...g.names } };

@@ -1296,9 +1296,10 @@ const world = {
   },
   // Gazette du Royaume (Louis, 4 décembre) : chaque soir dans le salon « la-gazette-du-royaume », créé automatiquement.
   gazette: {
-    hour: 20,
+    hour: 19,
+    minute: 30,
     intro: '*Oyez, oyez, habitants du Royaume ! Voici ce qui s’est dit et fait en ce {date}.*',
-    outro: '-# La gazette paraît chaque soir à 20 h. Vos exploits feront peut-être la une de demain !',
+    outro: '-# La gazette paraît chaque soir à 19 h 30. Vos exploits feront peut-être la une de demain !',
     channel: 'la-gazette-du-royaume',
   },
   map: { width: W, height: H, seed: 2026, origin: ORIGIN, movement: 'marche', deliverRewards: [stat('ecus', 1), xp(1)], reserve: { building: 'place', inventory: 'reserve' }, travelSecPerTile: 30, viewRadius: 4, nearRadius: 1, book: { maxEntries: 500 }, zones, zoneBorder: 'fourres', terrains, tiles, passages, plans, spots, wild, village: 'village', exits },
